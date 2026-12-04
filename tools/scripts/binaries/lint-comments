@@ -167,7 +167,7 @@ function has_spdx_header(content: string) -> boolean {
             }
             if text.contains("SPDX-FileCopyrightText:") {
                 copyright = true
-            } else if text.contains("SPDX-License-Identifier:") {
+            } else if text.contains("SPDX-License-Identifier" + ":") {
                 licence = true
             } else if not text.contains("SPDX-") {
                 break
