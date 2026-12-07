@@ -13,13 +13,15 @@ dotnet test -c Release
 reuse lint
 tools/scripts/binaries/lint-comments     # comment form and the SPDX header of every code file
 tools/scripts/binaries/gate.scs          # one VERDICT line, exit 0/1
+tools/scripts/binaries/gate.scs --aot    # publish the Unix probe (x86-64-v3) and run its self-test
 ```
 
 The gate needs Git, this file and the Scripts interpreter on `PATH` (`scripts
 run`); it does not change tracked files. It checks the comment form of the lines
 added since the base and the SPDX header of every code file, builds before it
 tests, and fails the tests when the build fails. The `CI` workflow installs the
-interpreter from its pinned release and runs the same gate.
+interpreter from its pinned release, runs the fast gate, and publishes the Unix
+probe in a separate AOT job.
 
 ## Conventions
 

@@ -21,6 +21,8 @@ the first adapter; .NET 10, NativeAOT-compatible and trim-safe.
 
 - .NET SDK 10 (`global.json`)
 - Linux
+- x86-64-v3 (AVX2, BMI2, FMA; Haswell 2013+) for the Native AOT probe and the
+  products; a v4 (AVX-512) build is a separate artifact
 - glibc 2.34 or later (Debian 12+, Ubuntu 22.04+): the spawn uses
   `posix_spawn_file_actions_addchdir_np` (2.29) and
   `posix_spawn_file_actions_addclosefrom_np` (2.34)
@@ -45,7 +47,7 @@ dotnet test -c Release
 reuse lint
 tools/scripts/binaries/lint-comments   # comment form and the SPDX header of code files
 tools/scripts/binaries/gate.scs          # fast gate: build, tests, comments and SPDX, architecture
-tools/scripts/binaries/gate.scs --aot   # manual/nightly AOT probe publish and self-test
+tools/scripts/binaries/gate.scs --aot   # AOT probe publish (x86-64-v3) and self-test
 ```
 
 The gate needs a Git checkout (it uses `git ls-files` and the diff against the
@@ -53,8 +55,9 @@ base), the root `AGENTS.md` and the Scripts interpreter on `PATH` (`scripts
 run`); it is not a source-tarball tool. It builds before it tests, so a red
 build fails the test step instead of running the previous binaries. The `CI`
 workflow installs the Scripts interpreter (pinned version and SHA-256) and
-`reuse`, then runs the same gate; the `desktop` job runs the GUI integration
-suite under Xvfb.
+`reuse`, runs the same fast gate, and publishes the Unix probe in the `aot`
+job; the integration workflow's `desktop` job runs the GUI integration suite
+under Xvfb.
 
 ## Performance
 
@@ -72,14 +75,15 @@ own project file:
 ```
 
 `OptimizationPreference=Speed` selects ILC's speed optimisation (measured 2–7%
-on the Scripts interpreter workloads, at about 8% more binary); the instruction
-set is what activates the AVX2/BMI2 code paths (measured 35–45% on the
-concurrency cursor kernel, and it is what makes `Avx2.IsSupported` true in a
+on the Scripts interpreter workloads, at about 8% more binary size); the
+instruction set is what activates the AVX2/BMI2 code paths (measured 35–45% on
+the concurrency cursor kernel, and it is what makes `Avx2.IsSupported` true in a
 Native AOT binary). A v3 binary does not run on a pre-Haswell CPU. A v4 build
 (AVX-512) is a separate artifact: v4 hardware is not this build host, and
 Native AOT has no per-method runtime ISA dispatch. The Unix probe in
 `tests/Core.Unix.Probe` publishes with the same two settings, so the gate proves
-them; the libraries themselves declare no instruction-set floor.
+them; the library projects do not set the ILC target, the probe and the
+consuming application do.
 
 ## Release
 
