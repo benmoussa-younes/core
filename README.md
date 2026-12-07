@@ -56,7 +56,8 @@ run`); it is not a source-tarball tool. It builds before it tests, so a red
 build fails the test step instead of running the previous binaries. The `CI`
 workflow installs the Scripts interpreter (pinned version and SHA-256) and
 `reuse`, runs the same fast gate, and publishes the Unix probe in the `aot`
-job; the `desktop` job runs the GUI integration suite under Xvfb.
+job; the integration workflow's `desktop` job runs the GUI integration suite
+under Xvfb.
 
 ## Performance
 

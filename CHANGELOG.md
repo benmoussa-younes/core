@@ -16,7 +16,7 @@ and this project adheres to
   and `ChunkCursor.IndexAt` skip the `Int128` multiply when the range cannot
   leave `long`, and the static slice increments instead of adding in `Int128`.
   The AOT cursor kernel measures 0.23–0.54 ns/item for the index mapping, down
-  from 1.36–2.36; the strided path stayed within noise of the unit-step claim
+  from 1.36–2.36; the strided claim stayed within noise of the unit-step claim
   in the merged benchmark (1.866 against 1.858 ns/item).
 - `WorkPartition.ClaimOne` and `ConcurrencyOptions.Partition` state the caller
   contract: a CPU-bound caller keeps the `ClaimChunk` default; `ClaimOne` is
