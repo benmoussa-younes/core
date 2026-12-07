@@ -58,10 +58,11 @@ suite under Xvfb.
 
 ## Performance
 
-The library code keeps portable vector paths (`IndexOfAny`, `Count`); the
-instruction set is chosen where the Native AOT binary is published. The
-products target **x86-64-v3** (AVX2, BMI2, FMA; Haswell 2013+). An application
-sets both the optimisation and the floor in its own project file:
+The library code prefers the BCL vector paths (`IndexOf`, `Count`) over
+hand-written intrinsics; the instruction set is chosen where the Native AOT
+binary is published. The products target **x86-64-v3** (AVX2, BMI2, FMA;
+Haswell 2013+). An application sets both the optimisation and the floor in its
+own project file:
 
 ```xml
 <PropertyGroup>

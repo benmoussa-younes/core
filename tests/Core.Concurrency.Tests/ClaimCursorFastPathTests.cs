@@ -134,6 +134,30 @@ public sealed class ClaimCursorFastPathTests
         Assert.False(cursor.TryClaim(out _));
     }
 
+    [Theory]
+    [InlineData(WorkPartition.StaticChunks)]
+    [InlineData(WorkPartition.ClaimOne)]
+    [InlineData(WorkPartition.ClaimChunk)]
+    public void A_unit_step_range_ending_at_the_long_boundary_runs_every_index(WorkPartition partition)
+    {
+        // WHY: this is the real path for the Wave.Slice unit-step arm; the last index is long.MaxValue - 1, the largest an exclusive end can reach.
+        using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
+
+        var seen = new System.Collections.Concurrent.ConcurrentBag<long>();
+
+        var result = context.For(
+            long.MaxValue - 6,
+            long.MaxValue,
+            1,
+            seen.Add,
+            new ConcurrencyOptions { Partition = partition, ClaimChunkSize = 2 });
+
+        Assert.True(result.IsCompleted);
+        Assert.Equal(
+            [long.MaxValue - 6, long.MaxValue - 5, long.MaxValue - 4, long.MaxValue - 3, long.MaxValue - 2, long.MaxValue - 1],
+            seen.Order().ToArray());
+    }
+
     private static long GeneralIndex(long start, long ordinal, long step) =>
         (long)((Int128)start + ((Int128)ordinal * step));
 }

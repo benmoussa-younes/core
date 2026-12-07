@@ -80,6 +80,7 @@ internal sealed class ChunkCursor
     /// </summary>
     /// <param name="ordinal">The ordinal within the range.</param>
     /// <returns>The index for that ordinal.</returns>
+    // WHY: the chunk loop calls this per item; without the inline the branch costs more than the multiply it removes.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal long IndexAt(long ordinal) => _simple
         ? _start + ordinal
