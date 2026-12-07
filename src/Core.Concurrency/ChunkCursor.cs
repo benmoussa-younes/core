@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
+using System.Runtime.CompilerServices;
+
 namespace Core.Concurrency;
 
 /// <summary>
@@ -29,6 +31,7 @@ internal sealed class ChunkCursor
     private readonly long _start;
     private readonly long _count;
     private readonly long _step;
+    private readonly bool _simple;
 
     private long _claimed;
 
@@ -37,6 +40,9 @@ internal sealed class ChunkCursor
         _start = start;
         _count = count;
         _step = step;
+        // WHY: a unit-step range from a non-negative start cannot overflow when `count <= long.MaxValue - start`.
+        // WHY: the subtraction proves it without the overflow an addition would risk.
+        _simple = step == 1 && start >= 0 && count <= long.MaxValue - start;
     }
 
     /// <summary>Gets the stride between consecutive indices.</summary>
@@ -68,9 +74,14 @@ internal sealed class ChunkCursor
 
     /// <summary>
     /// Maps an ordinal to its index, computing <c>start + ordinal * step</c> in
-    /// <see cref="Int128"/> so a range near the type's edge never wraps.
+    /// <see cref="Int128"/> so a range near the type's edge never wraps. The
+    /// unit-step, non-negative case uses the constructor's proof and skips the
+    /// multiply.
     /// </summary>
     /// <param name="ordinal">The ordinal within the range.</param>
     /// <returns>The index for that ordinal.</returns>
-    internal long IndexAt(long ordinal) => (long)((Int128)_start + ((Int128)ordinal * _step));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal long IndexAt(long ordinal) => _simple
+        ? _start + ordinal
+        : (long)((Int128)_start + ((Int128)ordinal * _step));
 }
