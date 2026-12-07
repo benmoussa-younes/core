@@ -8,8 +8,23 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-07
+
 ### Changed
 
+- The concurrency cursors take a unit-step fast path: `ClaimCursor.TryClaim`
+  and `ChunkCursor.IndexAt` skip the `Int128` multiply when the range cannot
+  leave `long`, and the static slice increments instead of adding in `Int128`.
+  The AOT cursor kernel measures 0.23–0.54 ns/item for the index mapping, down
+  from 1.36–2.36; a strided claim pays 0.5–0.8 ns/item for the branch.
+- `WorkPartition.ClaimOne` and `ConcurrencyOptions.Partition` state the caller
+  contract: a CPU-bound caller keeps the `ClaimChunk` default; `ClaimOne` is
+  for a prompt child abort.
+- Native AOT targets `x86-64-v3` (AVX2, BMI2, FMA; Haswell 2013+), a raised CPU
+  floor. The Unix probe publishes with `OptimizationPreference=Speed` and
+  `IlcInstructionSet=x86-64-v3`; CI checks both in the ILC response file and the
+  README states the consumer contract. A v4 (AVX-512) build is a separate
+  artifact: the build host has no AVX-512.
 - `lint-comments` refuses a code file that does not open with the two SPDX
   header lines, and accepts those lines as licence metadata instead of refusing
   them as narration. Every code file now carries its header: the C# files added
@@ -321,6 +336,8 @@ First public source release.
   headers; non-commentable `.txt` files use `.license` sidecars.
 - The texts in `LICENSES/` are the official Apache, GNU, Creative Commons and
   SPDX License List texts; the project `LICENSE` embeds the official LGPL text.
+
+[0.4.1]: https://github.com/benmoussa-younes/core/releases/tag/v0.4.1
 
 [0.4.0]: https://github.com/benmoussa-younes/core/releases/tag/v0.4.0
 
