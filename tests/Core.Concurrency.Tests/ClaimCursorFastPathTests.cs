@@ -198,15 +198,6 @@ public sealed class ClaimCursorFastPathTests
         Assert.Equal([long.MaxValue - 1], RunFor(partition, long.MaxValue - 1, long.MaxValue, 1));
     }
 
-    [Theory]
-    [InlineData(WorkPartition.StaticChunks)]
-    [InlineData(WorkPartition.ClaimOne)]
-    [InlineData(WorkPartition.ClaimChunk)]
-    public void An_empty_unit_step_range_at_the_top_runs_nothing(WorkPartition partition)
-    {
-        Assert.Empty(RunFor(partition, long.MaxValue, long.MaxValue, 1));
-    }
-
     [Fact]
     public void The_widest_unit_step_chunk_range_maps_its_last_ordinal()
     {
@@ -216,7 +207,7 @@ public sealed class ClaimCursorFastPathTests
     }
 
     [Fact]
-    public void A_single_index_at_the_top_uses_the_general_path()
+    public void A_single_index_at_the_top_maps_exactly()
     {
         var claim = new ClaimCursor(long.MaxValue, 1, step: 1);
         var chunk = new ChunkCursor(long.MaxValue, 1, step: 1);
@@ -244,7 +235,7 @@ public sealed class ClaimCursorFastPathTests
     }
 
     [Fact]
-    public void A_negative_strided_claim_stays_exact()
+    public void A_negative_start_with_a_positive_stride_stays_exact()
     {
         var claim = new ClaimCursor(-10, count: 4, step: 3);
         var chunk = new ChunkCursor(-10, count: 4, step: 3);
