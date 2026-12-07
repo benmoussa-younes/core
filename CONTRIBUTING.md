@@ -19,6 +19,7 @@ complying with the licences when you redistribute or modify the code.
 
 - .NET SDK 10 (`global.json` floor `10.0.100`, `latestFeature`)
 - `reuse` 5.0.2 for the licence check
+- x86-64-v3 (AVX2, BMI2, FMA; Haswell 2013+) for the AOT probe
 - the Scripts interpreter for the repository gate, on `PATH`; no binary is
   placed in `tools/binaries/`.
 
@@ -28,13 +29,16 @@ dotnet test -c Release
 reuse lint
 tools/scripts/binaries/lint-comments
 scripts run tools/scripts/binaries/gate.scs
+scripts run tools/scripts/binaries/gate.scs --aot   # Unix probe publish and self-test
 ```
 
 The gate runs the build, the tests, `reuse lint`, the architecture checks, the
-portable-layer guard and `lint-comments`. It expects a Git checkout (it uses
-`git ls-files` and the diff against the base) and the root `AGENTS.md`. It builds
-before it tests, so a red build cannot pass the test step on the previous
-binaries. CI installs the interpreter and `reuse`, then runs the same gate.
+portable-layer guard and `lint-comments`. The `--aot` mode publishes the Unix
+probe for linux-x64 (x86-64-v3) and runs its self-test. It expects a Git
+checkout (it uses `git ls-files` and the diff against the base) and the root
+`AGENTS.md`. It builds before it tests, so a red build cannot pass the test step
+on the previous binaries. CI installs the interpreter and `reuse`, runs the same
+fast gate, and publishes the Unix probe in a separate AOT job.
 
 ## Maintainer rules
 
