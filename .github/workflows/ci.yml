@@ -81,6 +81,15 @@ jobs:
           fi
           "$RUNNER_TEMP/unix-probe/Core.Unix.Probe" --self-test
 
+      # WHY: the probe is published for x86-64-v3 (the product floor), so the
+      # run below proves the raised floor and the AOT speed build.
+      - name: Verify the AOT speed build
+        run: |
+          rsp="tests/Core.Unix.Probe/obj/Release/net10.0/linux-x64/native/Core.Unix.Probe.ilc.rsp"
+          test -f "$rsp"
+          grep -q -- '--Ot' "$rsp"
+          grep -q -- '--instruction-set:x86-64-v3' "$rsp"
+
   licence:
     runs-on: ubuntu-latest
     timeout-minutes: 10

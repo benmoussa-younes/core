@@ -27,7 +27,10 @@ public sealed record ConcurrencyOptions
     /// The default is <see cref="WorkPartition.ClaimChunk"/>: it is the measured
     /// throughput winner (16.6 ns/item of shared-atomic cost versus <c>Parallel.For</c>'s
     /// 17.0) and, unlike <see cref="WorkPartition.StaticChunks"/>, it keeps the
-    /// lowest-index failure guarantee deterministic.
+    /// lowest-index failure guarantee deterministic. A CPU-bound caller keeps
+    /// this default; <see cref="WorkPartition.ClaimOne"/> is for a prompt child
+    /// abort, where the per-item atomic buys promptness the chunk boundary
+    /// delays.
     /// </remarks>
     public WorkPartition Partition { get; init; } = WorkPartition.ClaimChunk;
 

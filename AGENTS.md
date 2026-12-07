@@ -44,6 +44,11 @@ interpreter from its pinned release and runs the same gate.
 
 - Core is `LGPL-3.0-or-later`; no other source is vendored here, and the gate
   runs the Scripts interpreter from `PATH`.
+- Native AOT targets `x86-64-v3` (AVX2, BMI2, FMA; Haswell 2013+). The Unix
+  probe publishes with `OptimizationPreference=Speed` and
+  `IlcInstructionSet=x86-64-v3`; CI checks both in the ILC response file. A v4
+  build is a separate artifact: the build host has no AVX-512, and Native AOT
+  has no per-method runtime ISA dispatch.
 - The tracked Markdown is `README.md`, `AGENTS.md`, `CHANGELOG.md`,
   `SECURITY.md`, `CONTRIBUTING.md` and the deltas (`src/**/AGENTS.md`,
   `tests/AGENTS.md`, `tools/AGENTS.md`).

@@ -56,6 +56,31 @@ workflow installs the Scripts interpreter (pinned version and SHA-256) and
 `reuse`, then runs the same gate; the `desktop` job runs the GUI integration
 suite under Xvfb.
 
+## Performance
+
+The library code prefers the BCL vector paths (`IndexOf`, `Count`) over
+hand-written intrinsics; the instruction set is chosen where the Native AOT
+binary is published. The products target **x86-64-v3** (AVX2, BMI2, FMA;
+Haswell 2013+). An application sets both the optimisation and the floor in its
+own project file:
+
+```xml
+<PropertyGroup>
+  <OptimizationPreference>Speed</OptimizationPreference>
+  <IlcInstructionSet>x86-64-v3</IlcInstructionSet>
+</PropertyGroup>
+```
+
+`OptimizationPreference=Speed` selects ILC's speed optimisation (measured 2–7%
+on the Scripts interpreter workloads, at about 8% more binary); the instruction
+set is what activates the AVX2/BMI2 code paths (measured 35–45% on the
+concurrency cursor kernel, and it is what makes `Avx2.IsSupported` true in a
+Native AOT binary). A v3 binary does not run on a pre-Haswell CPU. A v4 build
+(AVX-512) is a separate artifact: v4 hardware is not this build host, and
+Native AOT has no per-method runtime ISA dispatch. The Unix probe in
+`tests/Core.Unix.Probe` publishes with the same two settings, so the gate proves
+them; the libraries themselves declare no instruction-set floor.
+
 ## Release
 
 A `v*` tag runs `.github/workflows/release.yml`: it builds, tests, checks the

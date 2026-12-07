@@ -45,7 +45,10 @@ public enum WorkPartition
     /// One shared atomic per item, so this pays the most contention (measured at
     /// 33 ns/item versus 16.6 for <see cref="ClaimChunk"/>); it is the price of a
     /// per-item prompt abort. Pair it with <see cref="AbortMode.Front"/> for the
-    /// promptest abort.
+    /// promptest abort. A CPU-bound caller keeps the <see cref="ClaimChunk"/>
+    /// default; choose this for a prompt child abort (a <c>run_all</c> or
+    /// <c>transform</c> body that launches children), where the per-item atomic
+    /// buys promptness the chunk boundary delays.
     /// </remarks>
     ClaimOne = 1,
 

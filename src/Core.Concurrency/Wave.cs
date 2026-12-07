@@ -27,6 +27,7 @@ internal abstract class Wave
         private readonly long _start;
         private readonly long _end;
         private readonly long _step;
+        private readonly bool _stepIsOne;
         private readonly Action<long> _body;
         private readonly FailureRecord _failures;
         private readonly Action<Exception>? _abortAction;
@@ -42,6 +43,7 @@ internal abstract class Wave
             _start = start;
             _end = end;
             _step = step;
+            _stepIsOne = step == 1;
             _body = body;
             _failures = failures;
             _abortAction = abortAction;
@@ -66,6 +68,13 @@ internal abstract class Wave
                 if (!Body.RunOne(_body, index, _failures, _abortAction))
                 {
                     return;
+                }
+
+                if (_stepIsOne)
+                {
+                    // WHY: a unit step cannot leave the long range here, because the loop condition bounds the index below the exclusive end; the Int128 add exists for a stride that can.
+                    index++;
+                    continue;
                 }
 
                 var next = (Int128)index + _step;
