@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 import "../modules/verdict.scs" as verdict
 import "../modules/repo.scs" as repo
+import "../modules/contract.scs" as contract
 import "../modules/gate-tree.scs" as tree
 import "../modules/gate-secrets.scs" as secrets
 import "../modules/gate-build.scs" as build
@@ -16,13 +17,32 @@ import "../modules/gate-self.scs" as gate_self
 
 # gate — read-only verification of the Core repository.
 #
-#   tools/scripts/binaries/gate.scs [--aot]
+#   tools/scripts/binaries/gate.scs [all|<check>|self] [--list] [--help]
 # It runs the route modules in contract order: the tree, the secret shapes, the
 # build, the format check, the comment checks, the tests, the public API, the AOT
-# probe (with --aot) and `reuse lint`. A failed build stops the tests, so no
-# green test result can come from stale binaries. A route returns its findings
-# and prints nothing; the gate writes them and one verdict. It writes nothing
-# tracked and needs the Scripts interpreter on PATH.
+# probe and `reuse lint`; `all` adds `self`, which proves the contract and the
+# argument guard. A failed build stops the tests, so no green test result can
+# come from stale binaries. A route returns its findings and prints nothing; the
+# gate writes them and one verdict. It writes nothing tracked and needs the
+# Scripts interpreter on PATH.
+
+function usage() -> string {
+    return "usage: gate.scs [all|" + contract.mandatory().join("|") + "]"
+}
+
+function refuse(message: string, argument: string) -> unit {
+    io.write_standard_error_line("gate: " + message + " " + json.encode(argument).value_or("\"?\""))
+    io.write_standard_error_line(usage())
+    process.exit_with_code(2)
+}
+
+function print_help() -> unit {
+    io.write_standard_output_line(usage())
+    io.write_standard_output_line("  all   every check (default)")
+    io.write_standard_output_line("  self  every check, then prove the contract")
+    io.write_standard_output_line("  --list  print the mandatory checks")
+    io.write_standard_output_line("  --aot   alias for all, removed in the next release")
+}
 
 function run_check(name: string, root: path, build_ok: boolean) -> list<string> {
     if name == "tree" {
@@ -55,70 +75,82 @@ function run_check(name: string, root: path, build_ok: boolean) -> list<string> 
     return []
 }
 
-function print_findings(name: string, lines: list<string>) -> boolean {
-    if lines.length() == 0 {
-        io.write_standard_error_line("FAIL {name}: no verdict")
-        return false
+let root: path = repo.root_path_from(process.script_path())
+let mandatory = contract.mandatory()
+let mutable command = "all"
+let mutable selected = false
+for argument in process.arguments() {
+    if argument == "--help" or argument == "-h" or argument == "help" {
+        print_help()
+        process.exit_with_code(0)
+    } else if argument == "--list" {
+        io.write_standard_output_line(mandatory.join(" "))
+        process.exit_with_code(0)
+    } else if argument == "--aot" {
+        if selected {
+            refuse("one subcommand only", argument)
+        }
+        # WHY: the old script passed --aot and expected every check plus the
+        # probe; mapping the alias to all keeps that promise for one release.
+        io.write_standard_error_line("gate: --aot is an alias for all and is removed in the next release")
+        command = "all"
+        selected = true
+    } else if argument.starts_with("-") {
+        refuse("unknown option", argument)
+    } else if selected {
+        refuse("one subcommand only", argument)
+    } else if argument != "all" and not mandatory.contains(argument) {
+        refuse("unknown subcommand", argument)
+    } else {
+        command = argument
+        selected = true
     }
-    let mutable success = true
-    for line in lines {
-        if line.starts_with("FAIL ") {
-            io.write_standard_error_line(line)
-            success = false
-        } else {
-            io.write_standard_output_line(line)
+}
+
+let full_run = command == "all" or command == "self"
+let mutable selected_names: list<string> = []
+if full_run {
+    for name in mandatory {
+        if name != "self" {
+            selected_names.append(name)
         }
     }
-    return success
+} else {
+    selected_names.append(command)
 }
 
-let root: path = repo.root_path_from(process.script_path())
-let mutable success = true
-let mutable aot_mode = false
-# WHY: an ignored argument let a typo or a mode that does not exist run the fast
-# gate under a green verdict, so an unknown argument stops before any check.
-let mutable unknown_arguments: list<string> = []
-for argument in process.arguments() {
-    if argument == "--aot" {
-        aot_mode = true
-    } else {
-        unknown_arguments.append(argument)
-    }
-}
-if unknown_arguments.length() > 0 {
-    # WHY: a raw token can carry a newline and forge a line in the log, so each
-    # one is quoted as JSON text before it is printed.
-    let mutable quoted_arguments: list<string> = []
-    for argument in unknown_arguments {
-        quoted_arguments.append(json.encode(json.from_string(argument)).value_or("\"?\""))
-    }
-    let unknown_detail = quoted_arguments.join(", ")
-    io.write_standard_error_line("FAIL arguments: {unknown_arguments.length()} unknown [{unknown_detail}]")
-    io.write_standard_error_line("usage: gate.scs [--aot]")
-    io.write_standard_output_line(verdict.line(false))
-    process.exit_with_code(verdict.code(false))
-}
-
-let mutable selected: list<string> = ["tree", "secrets", "build", "format", "lint", "tests", "api"]
-if aot_mode {
-    selected.append("aot")
-}
-selected.append("reuse")
-
+let mutable results: list<string> = []
+let mutable executed: list<string> = []
 let mutable build_ok = true
-for name in selected {
+for name in selected_names {
     let lines = run_check(name, root, build_ok)
     if name == "build" {
         build_ok = verdict.all_passed(lines)
     }
-    if not print_findings(name, lines) {
-        success = false
+    if lines.length() == 0 {
+        for line in verdict.finding(false, name, "no verdict") {
+            results.append(line)
+        }
+    } else {
+        executed.append(name)
+        for line in lines {
+            results.append(line)
+        }
+    }
+}
+if full_run {
+    for line in gate_self.check(root, executed) {
+        results.append(line)
     }
 }
 
-if not print_findings("self", gate_self.check(root)) {
-    success = false
+let success = verdict.all_passed(results)
+for line in results {
+    if line.starts_with("FAIL ") {
+        io.write_standard_error_line(line)
+    } else {
+        io.write_standard_output_line(line)
+    }
 }
-
 io.write_standard_output_line(verdict.line(success))
 process.exit_with_code(verdict.code(success))

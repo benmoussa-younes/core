@@ -2,15 +2,15 @@
 # SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 import "../modules/verdict.scs" as verdict
-# test-gate — prove that the gate refuses an argument it does not know.
+# test-gate — prove the gate's parser and its argument guard.
 #
 #   tools/scripts/binaries/test-gate
-# Run from the repository root (the gate does). It runs the gate with a bad
-# argument; the guard stops before any check, so the child never runs the gate's
-# own checks. The child carries a deadline: a gate whose guard stopped working
-# would run its full checks and call this test again, so the deadline kills it
-# and its descendants instead of letting the run nest. One case passes --aot
-# before the unknown token, so a guard that rejects the accepted mode fails.
+# Run from the repository root (the gate does). It runs the gate with an unknown
+# option, an empty token and one carrying a newline; the guard stops before any
+# check, so the child never runs the gate's own checks. The child carries a
+# deadline: a gate whose guard stopped working would run its full checks and call
+# this test again, so the deadline kills it and its descendants instead of
+# letting the run nest. It also proves --list and --help exit 0 without a check.
 # It writes nothing.
 
 function refused(arguments: list<string>, expected_token: string) -> boolean {
@@ -19,18 +19,15 @@ function refused(arguments: list<string>, expected_token: string) -> boolean {
             let combined = "{completed.standard_output}{completed.standard_error}"
             let encoded = json.encode(json.from_string(expected_token)).value_or("?")
             let mutable verdict_lines = 0
-            let mutable verdict_line = ""
             for line in combined.lines() {
-                let trimmed = line.trim_whitespace()
-                if trimmed.starts_with("VERDICT:") {
+                if line.trim_whitespace().starts_with("VERDICT:") {
                     verdict_lines = verdict_lines + 1
-                    verdict_line = trimmed
                 }
             }
-            if completed.exit_code == 1 and combined.contains("FAIL arguments: 1 unknown") and combined.contains(encoded) and verdict_lines == 1 and verdict_line == verdict.line(false) {
+            if completed.exit_code == 2 and completed.standard_output == "" and combined.contains(encoded) and verdict_lines == 0 {
                 return true
             }
-            io.write_standard_error_line("FAIL refuses a bad argument: exit {completed.exit_code}, {verdict_lines} verdict line(s), [{verdict_line}]")
+            io.write_standard_error_line("FAIL refuses a bad argument: exit {completed.exit_code}, {verdict_lines} verdict line(s)")
             for line in combined.lines() {
                 if line != "" {
                     # WHY: the child output is evidence, not a verdict line: an
@@ -42,6 +39,27 @@ function refused(arguments: list<string>, expected_token: string) -> boolean {
         }
         error(failure) => {
             io.write_standard_error_line("FAIL refuses a bad argument: {failure.kind}: {failure.message}")
+            return false
+        }
+    }
+}
+
+function accepts(arguments: list<string>, expected_text: string, name: string) -> boolean {
+    match process.run(process.request("tools/scripts/binaries/gate.scs", arguments).with_timeout(15000)) {
+        ok(completed) => {
+            if completed.exit_code == 0 and completed.standard_output.contains(expected_text) {
+                return true
+            }
+            io.write_standard_error_line("FAIL {name}: exit {completed.exit_code}")
+            for line in completed.standard_output.lines() {
+                if line != "" {
+                    io.write_standard_error_line("  {line}")
+                }
+            }
+            return false
+        }
+        error(failure) => {
+            io.write_standard_error_line("FAIL {name}: {failure.kind}: {failure.message}")
             return false
         }
     }
@@ -60,6 +78,15 @@ if refused(["--aot", "--bogus"], "--bogus") {
 } else {
     success = false
 }
-
+if accepts(["--list"], "tree secrets build format lint tests api aot reuse self", "--list prints the contract") {
+    io.write_standard_output_line("PASS --list prints the contract")
+} else {
+    success = false
+}
+if accepts(["--help"], "usage: gate.scs", "--help prints the usage") {
+    io.write_standard_output_line("PASS --help prints the usage")
+} else {
+    success = false
+}
 io.write_standard_output_line(verdict.line(success))
 process.exit_with_code(verdict.code(success))
