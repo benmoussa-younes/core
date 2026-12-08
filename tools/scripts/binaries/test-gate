@@ -78,6 +78,21 @@ if refused(["--aot", "--bogus"], "--bogus") {
 } else {
     success = false
 }
+if refused(["--log"], "--log") {
+    io.write_standard_output_line("PASS refuses --log without a path")
+} else {
+    success = false
+}
+if refused(["--log", "--bogus"], "--bogus") {
+    io.write_standard_output_line("PASS refuses an option as the --log path")
+} else {
+    success = false
+}
+if refused(["--log", ""], "") {
+    io.write_standard_output_line("PASS refuses an empty --log path")
+} else {
+    success = false
+}
 if accepts(["--list"], "tree secrets build format lint tests api aot reuse self", "--list prints the contract") {
     io.write_standard_output_line("PASS --list prints the contract")
 } else {

@@ -38,7 +38,7 @@ function refuse(message: string, argument: string) -> unit {
 
 function print_help() -> unit {
     io.write_standard_output_line(usage())
-    io.write_standard_output_line("  all   every check (default)")
+    io.write_standard_output_line("  all   every check and the contract proof (default)")
     io.write_standard_output_line("  self  every check, then prove the contract")
     io.write_standard_output_line("  --list  print the mandatory checks")
     io.write_standard_output_line("  --log <path>  write the step log there")
@@ -84,6 +84,11 @@ let mutable log_file = ""
 let mutable log_expected = false
 for argument in process.arguments() {
     if log_expected {
+        # WHY: an empty value or an option-shaped value is not a path; accepting
+        # it would swallow the next token and write a file named like an option.
+        if argument.trim_whitespace() == "" or argument.starts_with("-") {
+            refuse("option --log needs a path", argument)
+        }
         log_file = argument
         log_expected = false
     } else if argument == "--log" {
