@@ -46,8 +46,9 @@ dotnet build -c Release
 dotnet test -c Release
 reuse lint
 tools/scripts/binaries/lint-comments   # comment form and the SPDX header of code files
-tools/scripts/binaries/gate.scs          # fast gate: build, tests, comments and SPDX, architecture
-tools/scripts/binaries/gate.scs --aot   # AOT probe publish (x86-64-v3) and self-test
+tools/scripts/binaries/gate.scs        # all checks: tree, secrets, build, format, lint, tests, api, aot, reuse, self
+tools/scripts/binaries/gate.scs --list # the contract names
+tools/scripts/binaries/gate.scs self   # all checks, then prove the contract
 ```
 
 The gate needs a Git checkout (it uses `git ls-files` and the diff against the
@@ -55,9 +56,10 @@ base), the root `AGENTS.md` and the Scripts interpreter on `PATH` (`scripts
 run`); it is not a source-tarball tool. It builds before it tests, so a red
 build fails the test step instead of running the previous binaries. The `CI`
 workflow installs the Scripts interpreter (pinned version and SHA-256) and
-`reuse`, runs the same fast gate, and publishes the Unix probe in the `aot`
-job; the integration workflow's `desktop` job runs the GUI integration suite
-under Xvfb.
+`reuse`, runs the gate with `--log`, and uploads the step log and the TRX
+evidence; the gate publishes the Unix probe for x86-64-v3 and runs its
+self-test, so there is no separate AOT job; the integration workflow's `desktop`
+job runs the GUI integration suite under Xvfb.
 
 ## Performance
 
