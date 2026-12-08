@@ -17,17 +17,17 @@ import "../modules/gate-self.scs" as gate_self
 
 # gate — read-only verification of the Core repository.
 #
-#   tools/scripts/binaries/gate.scs [all|<check>|self] [--list] [--help]
+#   tools/scripts/binaries/gate.scs [all|<check>|self] [--log <path>]
 # It runs the route modules in contract order: the tree, the secret shapes, the
 # build, the format check, the comment checks, the tests, the public API, the AOT
 # probe and `reuse lint`; `all` adds `self`, which proves the contract and the
 # argument guard. A failed build stops the tests, so no green test result can
 # come from stale binaries. A route returns its findings and prints nothing; the
-# gate writes them and one verdict. It writes nothing tracked and needs the
-# Scripts interpreter on PATH.
+# gate writes them to the step log and prints one verdict line. It writes nothing
+# tracked and needs the Scripts interpreter on PATH.
 
 function usage() -> string {
-    return "usage: gate.scs [all|" + contract.mandatory().join("|") + "]"
+    return "usage: gate.scs [all|" + contract.mandatory().join("|") + "] [--log <path>]"
 }
 
 function refuse(message: string, argument: string) -> unit {
@@ -41,6 +41,7 @@ function print_help() -> unit {
     io.write_standard_output_line("  all   every check (default)")
     io.write_standard_output_line("  self  every check, then prove the contract")
     io.write_standard_output_line("  --list  print the mandatory checks")
+    io.write_standard_output_line("  --log <path>  write the step log there")
     io.write_standard_output_line("  --aot   alias for all, removed in the next release")
 }
 
@@ -79,8 +80,15 @@ let root: path = repo.root_path_from(process.script_path())
 let mandatory = contract.mandatory()
 let mutable command = "all"
 let mutable selected = false
+let mutable log_file = ""
+let mutable log_expected = false
 for argument in process.arguments() {
-    if argument == "--help" or argument == "-h" or argument == "help" {
+    if log_expected {
+        log_file = argument
+        log_expected = false
+    } else if argument == "--log" {
+        log_expected = true
+    } else if argument == "--help" or argument == "-h" or argument == "help" {
         print_help()
         process.exit_with_code(0)
     } else if argument == "--list" {
@@ -105,6 +113,10 @@ for argument in process.arguments() {
         command = argument
         selected = true
     }
+}
+
+if log_expected {
+    refuse("option --log needs a path", "--log")
 }
 
 let full_run = command == "all" or command == "self"
@@ -144,13 +156,36 @@ if full_run {
     }
 }
 
-let success = verdict.all_passed(results)
-for line in results {
-    if line.starts_with("FAIL ") {
-        io.write_standard_error_line(line)
-    } else {
-        io.write_standard_output_line(line)
+let log = repo.log_path(root, log_file)
+let mutable log_problem = ""
+match filesystem.make_directory_tree(log.parent()) {
+    ok(_) => {}
+    error(failure) => {
+        log_problem = "log: cannot create " + log.parent().to_string() + ": " + failure.kind
     }
 }
-io.write_standard_output_line(verdict.line(success))
+if log_problem == "" {
+    match filesystem.write_file_overwrite(results.join("\n") + "\n", log) {
+        ok(_) => {}
+        error(failure) => {
+            log_problem = "log: cannot write " + log.to_string() + ": " + failure.kind
+        }
+    }
+}
+if log_problem != "" {
+    io.write_standard_error_line("gate: " + verdict.one_line(log_problem))
+}
+let success = verdict.all_passed(results) and log_problem == ""
+if success {
+    io.write_standard_output_line(verdict.line(true))
+} else {
+    let mutable first = verdict.first_failure(results)
+    if first == "" {
+        first = log_problem
+    }
+    if first == "" {
+        first = "unknown"
+    }
+    io.write_standard_output_line(verdict.failure_line(first, log.to_string()))
+}
 process.exit_with_code(verdict.code(success))

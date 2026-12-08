@@ -21,11 +21,41 @@ public function one_line(text: string) -> string {
     return text.replace("\r", " ").replace("\n", " ").replace("\t", " ").trim_whitespace()
 }
 
+# WHY: a build or test failure can carry kilobytes of output, and both the log
+# line and the verdict line must stay readable, so a detail is capped.
+function brief(text: string, limit: integer) -> string {
+    let flat = one_line(text)
+    if flat.length() <= limit {
+        return flat
+    }
+    match flat.substring(0, limit) {
+        ok(part) => {
+            return part + "..."
+        }
+        error(_) => {
+            return flat
+        }
+    }
+}
+
+public function failure_line(first: string, log: string) -> string {
+    return "VERDICT: FAIL " + brief(first, 200) + " (log: " + one_line(log) + ")"
+}
+
+public function first_failure(lines: list<string>) -> string {
+    for found in lines {
+        if found.starts_with("FAIL ") {
+            return found.replace_first("FAIL ", "")
+        }
+    }
+    return ""
+}
+
 public function finding(passed: boolean, name: string, detail: string) -> list<string> {
     if passed {
         return ["PASS " + name]
     }
-    let flattened = one_line(detail)
+    let flattened = brief(detail, 800)
     if flattened == "" {
         return ["FAIL " + name]
     }
