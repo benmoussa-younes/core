@@ -1,0 +1,69 @@
+#!/usr/bin/scripts run
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+import "verdict.scs" as verdict
+
+# Shared by the routes: one finding shape, one file list, one command result.
+# A route only orchestrates; a helper two routes need lives here.
+
+public function note(ok_value: boolean, name: string, detail: string) -> list<string> {
+    return verdict.finding(ok_value, name, detail)
+}
+
+public function read_text(root: path, relative: string) -> string {
+    match filesystem.read_file(root / relative) {
+        ok(content) => {
+            return content
+        }
+        error(_failure) => {
+            return ""
+        }
+    }
+}
+
+public function execute(root: path, request: run_request, name: string) -> list<string> {
+    match process.run(request.with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code == 0 {
+                return note(true, name, "")
+            }
+            let detail = completed.standard_error + "\n" + completed.standard_output
+            return note(false, name, "exit {completed.exit_code}: {detail}")
+        }
+        error(failure) => {
+            return note(false, name, "cannot run {request.program}: {failure.kind}")
+        }
+    }
+}
+
+public function tracked_files(root: path) -> list<string> {
+    match process.run(process.request("git", ["ls-files", "--cached", "--others", "--exclude-standard"]).with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code == 0 {
+                return completed.standard_output.lines()
+            }
+            return []
+        }
+        error(_failure) => {
+            return []
+        }
+    }
+}
+
+public function search(root: path, arguments: list<string>, name: string) -> list<string> {
+    match process.run(process.request("git", arguments).with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code == 1 {
+                return note(true, name, "")
+            }
+            if completed.exit_code == 0 {
+                return note(false, name, completed.standard_output.trim_whitespace())
+            }
+            return note(false, name, "git exit {completed.exit_code}: {completed.standard_error.trim_whitespace()}")
+        }
+        error(failure) => {
+            return note(false, name, "cannot run git: {failure.kind}")
+        }
+    }
+}

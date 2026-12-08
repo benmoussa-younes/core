@@ -1,0 +1,184 @@
+#!/usr/bin/scripts run
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+import "../modules/report.scs" as support
+
+# gate-tree — the published tree: the markdown allowlist, the agent files, the
+# release version, the portable layers and the owner's host and home.
+
+function allowed_markdown(name: string) -> boolean {
+    return name == "README.md" or name == "AGENTS.md" or name == "CHANGELOG.md" or name == "SECURITY.md" or name == "CONTRIBUTING.md" or name.ends_with("/AGENTS.md")
+}
+
+function layout_findings(files: list<string>) -> list<string> {
+    let mutable docs_files: list<string> = []
+    let mutable markdown: list<string> = []
+    let mutable nested_agents: list<string> = []
+    let mutable agent_entries: list<string> = []
+    let mutable root_agents = 0
+    for entry in files {
+        let name = entry.trim_whitespace()
+        if name != "" {
+            if name.starts_with("docs/") {
+                docs_files.append(name)
+            }
+            if name.ends_with(".md") {
+                markdown.append(name)
+            }
+            if name == "AGENTS.md" {
+                root_agents = root_agents + 1
+            }
+            if name.ends_with("/AGENTS.md") {
+                nested_agents.append(name)
+            }
+            if name.starts_with(".opencode/") or name == "opencode.json" or name.starts_with(".vscode/") or name.starts_with(".agents/") {
+                agent_entries.append(name)
+            }
+        }
+    }
+    let mutable unexpected_markdown: list<string> = []
+    for name in markdown {
+        if not allowed_markdown(name) {
+            unexpected_markdown.append(name)
+        }
+    }
+    let docs_text = docs_files.join(", ")
+    let markdown_text = unexpected_markdown.join(", ")
+    let nested_text = nested_agents.join(", ")
+    let agent_text = agent_entries.join(", ")
+    let mutable findings: list<string> = []
+    for line in support.note(docs_files.length() == 0, "no docs tracked", docs_text) {
+        findings.append(line)
+    }
+    for line in support.note(unexpected_markdown.length() == 0, "markdown allowlist", markdown_text) {
+        findings.append(line)
+    }
+    for line in support.note(root_agents == 1, "one root AGENTS.md", "{root_agents} found") {
+        findings.append(line)
+    }
+    for line in support.note(true, "nested AGENTS.md", nested_text) {
+        findings.append(line)
+    }
+    for line in support.note(agent_entries.length() == 0, "no agent or editor files", agent_text) {
+        findings.append(line)
+    }
+    return findings
+}
+
+function evaluated_property(root: path, property: string) -> string {
+    match process.run(process.request("dotnet", ["msbuild", "src/Core/Core.csproj", "-getProperty:{property}", "-nologo"]).with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code == 0 {
+                return completed.standard_output.trim_whitespace()
+            }
+            return ""
+        }
+        error(_failure) => {
+            return ""
+        }
+    }
+}
+
+function version_findings(root: path) -> list<string> {
+    let version = evaluated_property(root, "VersionPrefix")
+    let declared = evaluated_property(root, "CoreVersionPrefixDeclared")
+    if version == "" {
+        return support.note(false, "version", "msbuild did not evaluate VersionPrefix")
+    }
+    return support.note(version == declared, "version {version}", "Directory.Build.props declares [{declared}]")
+}
+
+function portable_findings(root: path) -> list<string> {
+    let projects: list<string> = ["Core", "Core.IO", "Core.Serialization", "Core.Mvp", "Core.Concurrency", "Core.Platform"]
+    let topology_probe = "src/Core.Concurrency/Platform.Linux/ProcessorTopology.cs"
+    let mutable leaks_all: list<string> = []
+    let mutable failures: list<string> = []
+    for project in projects {
+        match process.run(process.request("grep", ["-rInE", "LibraryImport|DllImport|UnixFileMode|OperatingSystem[.]Is", "src/{project}", "--include=*.cs"]).with_working_directory(root)) {
+            ok(completed) => {
+                if completed.exit_code == 0 {
+                    let mutable leaks: list<string> = []
+                    for line in completed.standard_output.lines() {
+                        # WHY: the grep line is path:line:content; the exemption
+                        # holds only when the path is the probe and the next field
+                        # is a line number, so a path that merely starts with the
+                        # probe stays a leak.
+                        let parts = line.split(":")
+                        let mutable sanctioned = false
+                        if parts.length() >= 3 and parts[0] == topology_probe {
+                            match parts[1].parse_integer() {
+                                ok(_) => {
+                                    sanctioned = true
+                                }
+                                error(_) => {}
+                            }
+                        }
+                        if not sanctioned {
+                            leaks.append(line)
+                        }
+                    }
+                    if leaks.length() > 0 {
+                        let leak_text = leaks.join(" | ")
+                        leaks_all.append("{project}: {leak_text}")
+                    }
+                } else if completed.exit_code != 1 {
+                    failures.append("{project}: grep exit {completed.exit_code}")
+                }
+            }
+            error(failure) => {
+                failures.append("{project}: {failure.kind}")
+            }
+        }
+    }
+    let failure_text = failures.join(" | ")
+    let leak_text = leaks_all.join(" | ")
+    let detail = "{failure_text} {leak_text}"
+    return support.note(failures.length() == 0 and leaks_all.length() == 0, "portable layers have no Linux API", detail)
+}
+
+function host_path_findings(root: path) -> list<string> {
+    # The fragments keep the gate's own source out of the match.
+    let host = "bit-crafts"
+    let domain = ".com"
+    let workspace_root = "/srv/"
+    let workspace_leaf = "workspace"
+    let user_name = "younes"
+    let user_leaf = "-benmoussa"
+    let forbidden = "{host}{domain}|{workspace_root}{workspace_leaf}|/home/{user_name}{user_leaf}"
+    match process.run(process.request("grep", ["-rInE", "--exclude-dir=.git", "--exclude-dir=bin", "--exclude-dir=obj", "--exclude-dir=artifacts", "--exclude-dir=docs", "--exclude-dir=TestResults", forbidden, "."]).with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code == 1 {
+                return support.note(true, "no internal host or personal path", "")
+            }
+            if completed.exit_code == 0 {
+                return support.note(false, "no internal host or personal path", completed.standard_output.trim_whitespace())
+            }
+            return support.note(false, "no internal host or personal path", "grep exit {completed.exit_code}")
+        }
+        error(failure) => {
+            return support.note(false, "no internal host or personal path", failure.kind)
+        }
+    }
+}
+
+public function check(root: path) -> list<string> {
+    let files = support.tracked_files(root)
+    if files.length() == 0 {
+        return support.note(false, "file list", "git returned no files")
+    }
+    let mutable findings: list<string> = []
+    for line in layout_findings(files) {
+        findings.append(line)
+    }
+    for line in version_findings(root) {
+        findings.append(line)
+    }
+    for line in portable_findings(root) {
+        findings.append(line)
+    }
+    for line in host_path_findings(root) {
+        findings.append(line)
+    }
+    return findings
+}

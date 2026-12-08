@@ -1,0 +1,22 @@
+#!/usr/bin/scripts run
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+import "../modules/report.scs" as support
+
+# gate-api — the public surface Core promises.
+#
+# Core is source-only, so every Shipped file stays at its header; the Unshipped
+# list is the live surface and the analyzer refuses an undocumented addition.
+
+public function check(root: path) -> list<string> {
+    let projects: list<string> = ["Core", "Core.Platform", "Core.Platform.Linux", "Core.UI", "Core.Concurrency", "Core.IO", "Core.Mvp", "Core.Serialization"]
+    let mutable defects: list<string> = []
+    for project in projects {
+        let content = support.read_text(root, "src/{project}/PublicAPI.Shipped.txt")
+        if content.trim_whitespace() != "#nullable enable" {
+            defects.append(project)
+        }
+    }
+    return support.note(defects.length() == 0, "empty PublicAPI.Shipped", defects.join(", "))
+}

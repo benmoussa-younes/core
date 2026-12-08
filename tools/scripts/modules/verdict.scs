@@ -31,3 +31,12 @@ public function finding(passed: boolean, name: string, detail: string) -> list<s
     }
     return ["FAIL " + name + ": " + flattened]
 }
+
+public function all_passed(lines: list<string>) -> boolean {
+    for found in lines {
+        if found.starts_with("FAIL ") {
+            return false
+        }
+    }
+    return true
+}
