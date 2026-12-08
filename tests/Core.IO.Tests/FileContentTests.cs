@@ -209,7 +209,7 @@ public sealed class FileContentTests
         Assert.True(FileSystem.TryStat(path, out var status));
         var bytes = new List<byte>();
 
-        var result = FileContent.Read<AFailureOnTheSecondChunkReader>(FileSystem, 
+        var result = FileContent.Read<AFailureOnTheSecondChunkReader>(FileSystem,
             path,
             new byte[8],
             chunk => bytes.AddRange(chunk.ToArray()),
