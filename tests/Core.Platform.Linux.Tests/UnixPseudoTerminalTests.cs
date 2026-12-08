@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
-using Core.Platform.Linux;
-using Microsoft.Win32.SafeHandles;
 
 namespace Core.Platform.Linux.Tests;
 

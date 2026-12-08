@@ -1,0 +1,121 @@
+#!/usr/bin/scripts run
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+import "../modules/report.scs" as support
+
+# gate-licence — the licence texts, the dependency list, the central package
+# versions and `reuse lint`.
+
+# WHY: the scan returns [the THIRD-PARTY finding, the referenced packages] so the
+# forward check and the orphan check share one MSBuild evaluation per project; a
+# second pass would start MSBuild twenty more times.
+function package_scan(root: path, files: list<string>, third_party: string) -> list<list<string>> {
+    let mutable failures: list<string> = []
+    let mutable gaps: list<string> = []
+    let mutable referenced: list<string> = []
+    for entry in files {
+        let project = entry.trim_whitespace()
+        if not project.ends_with(".csproj") {
+            continue
+        }
+        match process.run(process.request("dotnet", ["msbuild", project, "-getItem:PackageReference", "-nologo", "-property:Configuration=Release"]).with_working_directory(root)) {
+            ok(completed) => {
+                if completed.exit_code != 0 {
+                    failures.append("{project}: msbuild exit {completed.exit_code}")
+                } else {
+                    for line in completed.standard_output.lines() {
+                        if line.contains("\"Identity\"") {
+                            let parts = line.split("\"")
+                            if parts.length() >= 4 {
+                                let package = parts[3]
+                                if not referenced.contains(package) {
+                                    referenced.append(package)
+                                }
+                                if not third_party.contains(package) {
+                                    gaps.append("{package} ({project})")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            error(failure) => {
+                failures.append("{project}: {failure.kind}")
+            }
+        }
+    }
+    let failure_text = failures.join(" | ")
+    let gap_text = gaps.join(" | ")
+    let detail = "{failure_text} {gap_text}"
+    return [support.note(failures.length() == 0 and gaps.length() == 0, "THIRD-PARTY mentions every evaluated package", detail), referenced]
+}
+
+function orphan_findings(root: path, referenced: list<string>) -> list<string> {
+    let mutable declared: list<string> = []
+    # WHY: MSBuild evaluates every declaration form in the Release configuration
+    # the gate builds, so the check never parses the props text; an Update without
+    # a matching Include is not a PackageVersion item.
+    match process.run(process.request("dotnet", ["msbuild", "src/Core/Core.csproj", "-getItem:PackageVersion", "-nologo", "-property:Configuration=Release"]).with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code != 0 {
+                return support.note(false, "no orphan PackageVersion", "msbuild exit {completed.exit_code}")
+            }
+            for line in completed.standard_output.lines() {
+                if line.contains("\"Identity\"") {
+                    let parts = line.split("\"")
+                    if parts.length() >= 4 {
+                        declared.append(parts[3])
+                    }
+                }
+            }
+        }
+        error(failure) => {
+            return support.note(false, "no orphan PackageVersion", failure.kind)
+        }
+    }
+    let mutable referenced_lower: list<string> = []
+    for package in referenced {
+        referenced_lower.append(package.lowercased())
+    }
+    let mutable orphans: list<string> = []
+    for package in declared {
+        if not referenced_lower.contains(package.lowercased()) {
+            orphans.append(package)
+        }
+    }
+    let count = declared.length()
+    let orphan_text = orphans.join(", ")
+    return support.note(count > 0 and orphans.length() == 0, "no orphan PackageVersion ({count} declared)", "unreferenced: {orphan_text}")
+}
+
+function licence_findings(root: path) -> list<string> {
+    let licence = support.read_text(root, "LICENSE")
+    let lgpl = support.read_text(root, "LICENSES/LGPL-3.0-or-later.txt")
+    let licence_ok = licence.contains("GNU Lesser General Public License") and lgpl.contains("GNU LESSER GENERAL PUBLIC LICENSE")
+    return support.note(licence_ok, "LGPL-3.0-or-later", "LICENSE or LICENSES/LGPL-3.0-or-later.txt")
+}
+
+public function check(root: path) -> list<string> {
+    let files = support.tracked_files(root)
+    if files.length() == 0 {
+        return support.note(false, "file list", "git returned no files")
+    }
+    let third_party = support.read_text(root, "THIRD-PARTY")
+    let scan = package_scan(root, files, third_party)
+    let mutable findings: list<string> = []
+    for line in scan.get_at_index(0).value_or([]) {
+        findings.append(line)
+    }
+    let referenced = scan.get_at_index(1).value_or([])
+    for line in orphan_findings(root, referenced) {
+        findings.append(line)
+    }
+    for line in licence_findings(root) {
+        findings.append(line)
+    }
+    for line in support.execute(root, process.request("reuse", ["lint"]), "reuse lint") {
+        findings.append(line)
+    }
+    return findings
+}

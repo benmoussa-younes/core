@@ -1,0 +1,124 @@
+#!/usr/bin/scripts run
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+import "../modules/report.scs" as support
+
+# gate-aot — publish the Unix probe for linux-x64, run its self-test, prove the
+# ILC response file carries the speed build and the x86-64-v3 floor, then remove
+# the private directory.
+
+function count_ilc(lines: list<string>) -> integer {
+    let mutable count = 0
+    for line in lines {
+        if line.contains("ILC:") or line.contains("ILC :") or line.contains("warning IL") {
+            count = count + 1
+        }
+    }
+    return count
+}
+
+function remove_directory(target: path) -> boolean {
+    match filesystem.remove_directory_tree(target) {
+        ok(_) => {
+            return true
+        }
+        error(_) => {
+            return false
+        }
+    }
+}
+
+function publish_findings(root: path, probe_root: string) -> list<string> {
+    match process.run(process.request("dotnet", ["publish", "tests/Core.Unix.Probe/Core.Unix.Probe.csproj", "-c", "Release", "-r", "linux-x64", "-o", probe_root]).with_working_directory(root)) {
+        ok(completed) => {
+            # WHY: csharp-style requires the gate to count AOT diagnostics even
+            # though the publish fails them.
+            let ilc_lines = count_ilc(completed.standard_output.lines()) + count_ilc(completed.standard_error.lines())
+            if completed.exit_code != 0 {
+                return support.note(false, "unix probe publish", "exit {completed.exit_code} {completed.standard_error.trim_whitespace()}")
+            }
+            if ilc_lines > 0 {
+                return support.note(false, "unix probe publish", "{ilc_lines} ILC lines")
+            }
+            return support.note(true, "unix probe publish", "")
+        }
+        error(failure) => {
+            return support.note(false, "unix probe publish", failure.kind)
+        }
+    }
+}
+
+function self_test_findings(root: path, probe_root: string) -> list<string> {
+    match process.run(process.request("{probe_root}/Core.Unix.Probe", ["--self-test"]).with_working_directory(root)) {
+        ok(completed) => {
+            if completed.exit_code == 0 {
+                return support.note(true, "unix probe self-test", "")
+            }
+            return support.note(false, "unix probe self-test", "exit {completed.exit_code} {completed.standard_output.trim_whitespace()} {completed.standard_error.trim_whitespace()}")
+        }
+        error(failure) => {
+            return support.note(false, "unix probe self-test", failure.kind)
+        }
+    }
+}
+
+function response_findings(root: path) -> list<string> {
+    let relative = "tests/Core.Unix.Probe/obj/Release/net10.0/linux-x64/native/Core.Unix.Probe.ilc.rsp"
+    let content = support.read_text(root, relative)
+    if content == "" {
+        return support.note(false, "unix probe response file", "missing {relative}")
+    }
+    let ok_value = content.contains("--Ot") and content.contains("--instruction-set:x86-64-v3")
+    return support.note(ok_value, "unix probe response file", "{relative} lacks --Ot or --instruction-set:x86-64-v3")
+}
+
+function run_probe(root: path, canonical: path) -> list<string> {
+    let probe_root = canonical.to_string()
+    let mutable findings: list<string> = []
+    let publish = publish_findings(root, probe_root)
+    for line in publish {
+        findings.append(line)
+    }
+    let published = publish[0].starts_with("PASS ")
+    if published {
+        for line in self_test_findings(root, probe_root) {
+            findings.append(line)
+        }
+        for line in response_findings(root) {
+            findings.append(line)
+        }
+    } else {
+        findings.append("FAIL unix probe self-test: the publish did not succeed")
+        findings.append("FAIL unix probe response file: the publish did not succeed")
+    }
+    if not remove_directory(canonical) {
+        findings.append("FAIL unix probe cleanup")
+    }
+    return findings
+}
+
+public function check(root: path) -> list<string> {
+    # WHY: a fixed /tmp path lets another user pre-create the directory and swap
+    # the published binary before the self-test; the probe lives in a private
+    # directory and is removed after its run.
+    match filesystem.make_temporary_directory("core-gate-unix-") {
+        ok(probe_directory) => {
+            # WHY: a relative $TMPDIR is created against the process cwd while the
+            # publish resolves against the repository root, so canonicalise once
+            # and name the same absolute directory everywhere.
+            match filesystem.get_real_path(probe_directory) {
+                ok(canonical) => {
+                    return run_probe(root, canonical)
+                }
+                error(failure) => {
+                    let _ = remove_directory(probe_directory)
+                    return support.note(false, "unix probe publish", "cannot resolve the private directory: {failure.kind}")
+                }
+            }
+        }
+        error(failure) => {
+            return support.note(false, "unix probe publish", "cannot create a private directory: {failure.kind}")
+        }
+    }
+}

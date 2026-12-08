@@ -1,0 +1,21 @@
+#!/usr/bin/scripts run
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+import "../modules/report.scs" as support
+
+# gate-lint — the comment form and the linter that enforces it.
+#
+# The linter judges the lines added since the base; its own test proves it on a
+# git fixture, so a broken linter cannot pass the gate silently.
+
+public function check(root: path) -> list<string> {
+    let mutable findings: list<string> = []
+    for line in support.execute(root, process.request("tools/scripts/binaries/lint-comments", []), "comment form and SPDX header") {
+        findings.append(line)
+    }
+    for line in support.execute(root, process.request("tools/scripts/binaries/test-lint-comments", []), "comment checks") {
+        findings.append(line)
+    }
+    return findings
+}

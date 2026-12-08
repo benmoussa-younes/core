@@ -3,7 +3,6 @@
 
 using System.Globalization;
 using System.Runtime.InteropServices;
-using Core.Platform.Linux;
 using Core.Results;
 
 namespace Core.Platform.Linux.Tests;

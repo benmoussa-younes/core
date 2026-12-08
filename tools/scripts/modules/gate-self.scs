@@ -1,0 +1,102 @@
+#!/usr/bin/scripts run
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+import "../modules/contract.scs" as contract
+import "../modules/report.scs" as support
+
+# gate-self — the gate proves its own contract and argument guard.
+#
+# The contract proof names the profile in AGENTS.md, refuses an absent, unknown
+# or duplicated check and compares the executed count with the mandatory list.
+# test-gate runs the gate with an unknown token, an empty one and one carrying a
+# newline; the child carries a deadline so a broken guard fails instead of
+# letting the run nest.
+
+function profile_findings(root: path) -> list<string> {
+    let profile = contract.profile()
+    let agents = support.read_text(root, "AGENTS.md")
+    let detail = "AGENTS.md does not declare `Gate profile: {profile}`"
+    return support.note(agents.contains("Gate profile: " + profile), "gate profile", detail)
+}
+
+function unique_names(names: list<string>) -> list<string> {
+    let mutable seen: list<string> = []
+    for name in names {
+        if not seen.contains(name) {
+            seen.append(name)
+        }
+    }
+    return seen
+}
+
+function duplicates_in(names: list<string>) -> list<string> {
+    let mutable seen: list<string> = []
+    let mutable duplicated: list<string> = []
+    for name in names {
+        if seen.contains(name) {
+            duplicated.append(name)
+        } else {
+            seen.append(name)
+        }
+    }
+    return duplicated
+}
+
+function absent_from(mandatory: list<string>, seen: list<string>) -> list<string> {
+    let mutable absent: list<string> = []
+    for name in mandatory {
+        if not seen.contains(name) {
+            absent.append(name)
+        }
+    }
+    return absent
+}
+
+function unknown_in(seen: list<string>, mandatory: list<string>) -> list<string> {
+    let mutable unknown: list<string> = []
+    for name in seen {
+        if not mandatory.contains(name) {
+            unknown.append(name)
+        }
+    }
+    return unknown
+}
+
+function count_findings(mandatory: list<string>, executed: list<string>) -> list<string> {
+    let mutable names = executed
+    names.append("self")
+    let seen = unique_names(names)
+    let duplicated = duplicates_in(names)
+    let absent = absent_from(mandatory, seen)
+    let unknown = unknown_in(seen, mandatory)
+    let absent_text = absent.join(", ")
+    let unknown_text = unknown.join(", ")
+    let duplicated_text = duplicated.join(", ")
+    let mutable findings: list<string> = []
+    for line in support.note(absent.length() == 0, "contract checks", absent_text) {
+        findings.append(line)
+    }
+    for line in support.note(unknown.length() == 0, "contract names only", unknown_text) {
+        findings.append(line)
+    }
+    for line in support.note(duplicated.length() == 0, "one verdict per check", duplicated_text) {
+        findings.append(line)
+    }
+    for line in support.note(seen.length() == mandatory.length(), "executed count", "{seen.length()} executed, {mandatory.length()} in the contract") {
+        findings.append(line)
+    }
+    return findings
+}
+
+public function check(root: path, executed: list<string>) -> list<string> {
+    let mandatory = contract.mandatory()
+    let mutable findings = profile_findings(root)
+    for line in count_findings(mandatory, executed) {
+        findings.append(line)
+    }
+    for line in support.execute(root, process.request("tools/scripts/binaries/test-gate", []), "argument guard") {
+        findings.append(line)
+    }
+    return findings
+}

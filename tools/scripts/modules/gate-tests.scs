@@ -1,0 +1,160 @@
+#!/usr/bin/scripts run
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-License-Identifier: LGPL-3.0-or-later
+
+import "../modules/report.scs" as support
+
+# gate-tests — one TRX per listed test project under the ignored TestResults/,
+# with a check that the list covers every test project except the GUI
+# integration suite and that each TRX holds at least one result.
+
+function listed_projects() -> list<string> {
+    return ["Core.Tests", "Core.Concurrency.Tests", "Core.IO.Tests", "Core.Mvp.Tests", "Core.Pipeline.Tests", "Core.Platform.Linux.Tests", "Core.Records.Tests", "Core.Serialization.Tests", "Core.UI.Tests"]
+}
+
+function list_findings(root: path, files: list<string>, projects: list<string>) -> list<string> {
+    let mutable unlisted: list<string> = []
+    for entry in files {
+        let candidate = entry.trim_whitespace()
+        if not candidate.ends_with(".csproj") {
+            continue
+        }
+        if not support.read_text(root, candidate).contains("Microsoft.NET.Test.Sdk") {
+            continue
+        }
+        let parts = candidate.split("/")
+        let standard_layout = parts.length() == 3 and parts[0] == "tests" and parts[2] == "{parts[1]}.csproj"
+        if not standard_layout {
+            # WHY: the run derives tests/<name>/<name>.csproj from the list, so any
+            # other layout cannot be represented and must be seen as unlisted.
+            unlisted.append(candidate)
+        } else {
+            let name = parts[1]
+            if name != "Core.UI.IntegrationTests" and not projects.contains(name) {
+                unlisted.append(candidate)
+            }
+        }
+    }
+    let unlisted_text = unlisted.join(", ")
+    return support.note(projects.length() > 0 and unlisted.length() == 0, "test project list is complete", "unlisted test projects: {unlisted_text}")
+}
+
+function clear_results(root: path) -> boolean {
+    # WHY: a TRX left by a previous run would satisfy the evidence check after a
+    # project stopped running, so every gate run starts from an empty TestResults,
+    # whether or not the build passes.
+    if not filesystem.path_exists(root / "TestResults") {
+        return true
+    }
+    match filesystem.remove_directory_tree(root / "TestResults") {
+        ok(_) => {
+            return true
+        }
+        error(_) => {
+            return false
+        }
+    }
+}
+
+function run_tests(root: path, projects: list<string>) -> list<string> {
+    let mutable findings: list<string> = []
+    for project in projects {
+        match process.run(process.request("dotnet", ["test", "tests/{project}/{project}.csproj", "-c", "Release", "--no-build", "--logger", "trx;LogFileName={project}.trx", "--results-directory", "TestResults/{project}"]).with_working_directory(root)) {
+            ok(completed) => {
+                if completed.exit_code != 0 {
+                    let lines = completed.standard_output.lines()
+                    let mutable start = lines.length() - 80
+                    if start < 0 {
+                        start = 0
+                    }
+                    let mutable tail: list<string> = []
+                    while start < lines.length() {
+                        if lines[start] != "" {
+                            tail.append(lines[start])
+                        }
+                        start = start + 1
+                    }
+                    let tail_text = tail.join(" | ")
+                    findings.append("FAIL tests {project}: exit {completed.exit_code} {tail_text}")
+                }
+            }
+            error(failure) => {
+                findings.append("FAIL tests {project}: {failure.kind}")
+            }
+        }
+    }
+    if findings.length() == 0 and projects.length() > 0 {
+        findings.append("PASS tests")
+    }
+    return findings
+}
+
+function evidence_findings(root: path, projects: list<string>) -> list<string> {
+    let mutable findings: list<string> = []
+    let mutable missing: list<string> = []
+    for project in projects {
+        if support.read_text(root, "TestResults/{project}/{project}.trx") == "" {
+            missing.append(project)
+        }
+    }
+    let missing_text = missing.join(", ")
+    for line in support.note(missing.length() == 0, "test evidence", "no TRX for {missing_text}") {
+        findings.append(line)
+    }
+    # WHY: a well-formed TRX with zero results proves a file, not a test run, so
+    # each project must also carry at least one result line.
+    let mutable empty: list<string> = []
+    for project in projects {
+        let trx = "TestResults/{project}/{project}.trx"
+        let mutable results = 0
+        match process.run(process.request("grep", ["-c", "<UnitTestResult ", trx]).with_working_directory(root)) {
+            ok(completed) => {
+                let count_text = completed.standard_output.trim_whitespace()
+                match count_text.parse_integer() {
+                    ok(value) => {
+                        results = value
+                    }
+                    error(_) => {}
+                }
+            }
+            error(_) => {}
+        }
+        if results <= 0 {
+            empty.append(project)
+        }
+    }
+    let empty_text = empty.join(", ")
+    for line in support.note(empty.length() == 0, "test evidence has results", "no result in {empty_text}") {
+        findings.append(line)
+    }
+    return findings
+}
+
+public function check(root: path, build_ok: boolean) -> list<string> {
+    let files = support.tracked_files(root)
+    if files.length() == 0 {
+        return support.note(false, "file list", "git returned no files")
+    }
+    let projects = listed_projects()
+    let mutable findings: list<string> = []
+    for line in list_findings(root, files, projects) {
+        findings.append(line)
+    }
+    if not clear_results(root) {
+        findings.append("FAIL test evidence: cannot clear TestResults")
+        return findings
+    }
+    if not build_ok {
+        # WHY: a failed build leaves stale binaries, so a green test run would not
+        # be evidence; the tests are not run at all.
+        findings.append("FAIL tests: the build did not succeed")
+        return findings
+    }
+    for line in run_tests(root, projects) {
+        findings.append(line)
+    }
+    for line in evidence_findings(root, projects) {
+        findings.append(line)
+    }
+    return findings
+}

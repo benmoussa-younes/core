@@ -31,7 +31,7 @@ jobs:
 
       # The gate is a Scripts binary: the interpreter comes from the pinned
       # release, verified by its SHA-256, and `reuse` from pipx. The gate runs
-      # the build, the tests and `reuse lint` itself.
+      # the build, the format, the tests, the AOT probe and `reuse lint` itself.
       - name: Install the toolchain
         env:
           SCRIPTS_VERSION: 0.3.0
@@ -48,7 +48,15 @@ jobs:
           "$HOME/.local/bin/scripts" --version
 
       - name: Gate
-        run: tools/scripts/binaries/gate.scs
+        run: tools/scripts/binaries/gate.scs --log "$RUNNER_TEMP/gate.log"
+
+      - name: Upload the gate log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-log
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/gate.log
 
       - name: Upload test results
         if: always()
@@ -57,38 +65,6 @@ jobs:
           name: test-results
           if-no-files-found: warn
           path: TestResults/**/*.trx
-
-  aot:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up .NET
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 10.0.x
-          dotnet-quality: ga
-      - name: Publish the Unix probe and run its self-test
-        run: |
-          if ! dotnet publish tests/Core.Unix.Probe/Core.Unix.Probe.csproj -c Release -r linux-x64 -o "$RUNNER_TEMP/unix-probe" > publish.log 2>&1; then
-            cat publish.log
-            exit 1
-          fi
-          if grep -qE 'ILC: |ILC : |warning IL' publish.log; then
-            cat publish.log
-            exit 1
-          fi
-          "$RUNNER_TEMP/unix-probe/Core.Unix.Probe" --self-test
-
-      # WHY: the probe is published for x86-64-v3 (the product floor), so the
-      # run below proves the raised floor and the AOT speed build.
-      - name: Verify the AOT speed build
-        run: |
-          rsp="tests/Core.Unix.Probe/obj/Release/net10.0/linux-x64/native/Core.Unix.Probe.ilc.rsp"
-          test -f "$rsp"
-          grep -q -- '--Ot' "$rsp"
-          grep -q -- '--instruction-set:x86-64-v3' "$rsp"
 
   licence:
     runs-on: ubuntu-latest

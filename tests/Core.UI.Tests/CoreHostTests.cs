@@ -6,7 +6,6 @@ using Avalonia;
 using Core.UI.Hosting;
 using Core.Diagnostics;
 using Core.Platform.Linux;
-using Core.Paths;
 using Core.Platform;
 using Core.Primitives;
 using Core.Results;

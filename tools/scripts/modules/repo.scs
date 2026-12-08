@@ -12,3 +12,15 @@ public function root_path_from(script: path) -> path {
 public function root_from(script: path) -> string {
     return root_path_from(script).to_string()
 }
+
+public function log_path(root: path, override: string) -> path {
+    if override.trim_whitespace() != "" {
+        return override.to_path()
+    }
+    let requested = environment.get_variable("TMPDIR").value_or("")
+    let mutable base = requested
+    if base.trim_whitespace() == "" {
+        base = "/tmp"
+    }
+    return base.to_path() / "opencode" / root.base_name() / "logs" / "gate.log"
+}

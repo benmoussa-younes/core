@@ -5,6 +5,9 @@ IO, concurrency, serialization, MVP contracts and a shared Avalonia shell —
 built for .NET 10, Native AOT and trimming. Core is consumed as source by the
 products; it is not a NuGet package.
 
+Gate profile: csharp-library. The `gate` skill names the profile's mandatory
+checks.
+
 ## Build and test
 
 ```sh
@@ -12,16 +15,23 @@ dotnet build -c Release
 dotnet test -c Release
 reuse lint
 tools/scripts/binaries/lint-comments     # comment form and the SPDX header of every code file
-tools/scripts/binaries/gate.scs          # one VERDICT line, exit 0/1
-tools/scripts/binaries/gate.scs --aot    # publish the Unix probe (x86-64-v3) and run its self-test
+tools/scripts/binaries/gate.scs          # all checks (the default)
+tools/scripts/binaries/gate.scs --list   # the csharp-library check names
+tools/scripts/binaries/gate.scs self     # all checks, then prove the contract
 ```
 
 The gate needs Git, this file and the Scripts interpreter on `PATH` (`scripts
-run`); it does not change tracked files. It checks the comment form of the lines
-added since the base and the SPDX header of every code file, builds before it
-tests, and fails the tests when the build fails. The `CI` workflow installs the
-interpreter from its pinned release, runs the fast gate, and publishes the Unix
-probe in a separate AOT job.
+run`); it does not change tracked files. It takes `all` (the default), one of
+the contract's check names, or `self`; `--list` prints the check names and
+`--help` the usage. `all` and `self` both end with the contract proof. It writes
+the PASS and FAIL lines to
+`$TMPDIR/opencode/core/logs/gate.log` (`--log <path>` overrides it) and prints
+one verdict line; the exit code is 0 on a pass, 1 on a check failure and 2 on a
+usage error. It checks the comment form of the lines added since the base and
+the SPDX header of every code file, builds before it tests, and fails the tests
+when the build fails. The `CI` workflow installs the interpreter from its
+pinned release, runs the gate with `--log`, and uploads the step log and the
+TRX evidence.
 
 ## Conventions
 
@@ -48,7 +58,8 @@ probe in a separate AOT job.
   runs the Scripts interpreter from `PATH`.
 - Native AOT targets `x86-64-v3` (AVX2, BMI2, FMA; Haswell 2013+). The Unix
   probe publishes with `OptimizationPreference=Speed` and
-  `IlcInstructionSet=x86-64-v3`; CI checks both in the ILC response file. A v4
+  `IlcInstructionSet=x86-64-v3`; the gate checks both in the ILC response
+  file. A v4
   build is a separate artifact: the build host has no AVX-512, and Native AOT
   has no per-method runtime ISA dispatch.
 - The tracked Markdown is `README.md`, `AGENTS.md`, `CHANGELOG.md`,

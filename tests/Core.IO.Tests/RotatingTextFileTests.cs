@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
-using Core.IO.Files;
 using Core.Platform.Linux;
 
 namespace Core.IO.Tests;

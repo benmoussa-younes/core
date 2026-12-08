@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Diagnostics;
-using Core.Platform.Linux;
 
 
 namespace Core.Platform.Linux.Tests;
