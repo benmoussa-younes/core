@@ -11,12 +11,9 @@ function allowed_markdown(name: string) -> boolean {
     return name == "README.md" or name == "AGENTS.md" or name == "CHANGELOG.md" or name == "SECURITY.md" or name == "CONTRIBUTING.md" or name.ends_with("/AGENTS.md")
 }
 
-function layout_findings(files: list<string>) -> list<string> {
+function docs_findings(files: list<string>) -> list<string> {
     let mutable docs_files: list<string> = []
     let mutable markdown: list<string> = []
-    let mutable nested_agents: list<string> = []
-    let mutable agent_entries: list<string> = []
-    let mutable root_agents = 0
     for entry in files {
         let name = entry.trim_whitespace()
         if name != "" {
@@ -26,6 +23,33 @@ function layout_findings(files: list<string>) -> list<string> {
             if name.ends_with(".md") {
                 markdown.append(name)
             }
+        }
+    }
+    let mutable unexpected: list<string> = []
+    for name in markdown {
+        if not allowed_markdown(name) {
+            unexpected.append(name)
+        }
+    }
+    let docs_text = docs_files.join(", ")
+    let markdown_text = unexpected.join(", ")
+    let mutable findings: list<string> = []
+    for line in support.note(docs_files.length() == 0, "no docs tracked", docs_text) {
+        findings.append(line)
+    }
+    for line in support.note(unexpected.length() == 0, "markdown allowlist", markdown_text) {
+        findings.append(line)
+    }
+    return findings
+}
+
+function agent_findings(files: list<string>) -> list<string> {
+    let mutable nested_agents: list<string> = []
+    let mutable agent_entries: list<string> = []
+    let mutable root_agents = 0
+    for entry in files {
+        let name = entry.trim_whitespace()
+        if name != "" {
             if name == "AGENTS.md" {
                 root_agents = root_agents + 1
             }
@@ -37,23 +61,9 @@ function layout_findings(files: list<string>) -> list<string> {
             }
         }
     }
-    let mutable unexpected_markdown: list<string> = []
-    for name in markdown {
-        if not allowed_markdown(name) {
-            unexpected_markdown.append(name)
-        }
-    }
-    let docs_text = docs_files.join(", ")
-    let markdown_text = unexpected_markdown.join(", ")
     let nested_text = nested_agents.join(", ")
     let agent_text = agent_entries.join(", ")
     let mutable findings: list<string> = []
-    for line in support.note(docs_files.length() == 0, "no docs tracked", docs_text) {
-        findings.append(line)
-    }
-    for line in support.note(unexpected_markdown.length() == 0, "markdown allowlist", markdown_text) {
-        findings.append(line)
-    }
     for line in support.note(root_agents == 1, "one root AGENTS.md", "{root_agents} found") {
         findings.append(line)
     }
@@ -89,6 +99,34 @@ function version_findings(root: path) -> list<string> {
     return support.note(version == declared, "version {version}", "Directory.Build.props declares [{declared}]")
 }
 
+function sanctioned(line: string, probe: string) -> boolean {
+    # WHY: the grep line is path:line:content; the exemption holds only when the
+    # path is the probe and the next field is a line number, so a path that
+    # merely starts with the probe stays a leak.
+    let parts = line.split(":")
+    if parts.length() < 3 or parts[0] != probe {
+        return false
+    }
+    match parts[1].parse_integer() {
+        ok(_) => {
+            return true
+        }
+        error(_) => {
+            return false
+        }
+    }
+}
+
+function leaks_in(output: string, probe: string) -> list<string> {
+    let mutable leaks: list<string> = []
+    for line in output.lines() {
+        if not sanctioned(line, probe) {
+            leaks.append(line)
+        }
+    }
+    return leaks
+}
+
 function portable_findings(root: path) -> list<string> {
     let projects: list<string> = ["Core", "Core.IO", "Core.Serialization", "Core.Mvp", "Core.Concurrency", "Core.Platform"]
     let topology_probe = "src/Core.Concurrency/Platform.Linux/ProcessorTopology.cs"
@@ -98,26 +136,7 @@ function portable_findings(root: path) -> list<string> {
         match process.run(process.request("grep", ["-rInE", "LibraryImport|DllImport|UnixFileMode|OperatingSystem[.]Is", "src/{project}", "--include=*.cs"]).with_working_directory(root)) {
             ok(completed) => {
                 if completed.exit_code == 0 {
-                    let mutable leaks: list<string> = []
-                    for line in completed.standard_output.lines() {
-                        # WHY: the grep line is path:line:content; the exemption
-                        # holds only when the path is the probe and the next field
-                        # is a line number, so a path that merely starts with the
-                        # probe stays a leak.
-                        let parts = line.split(":")
-                        let mutable sanctioned = false
-                        if parts.length() >= 3 and parts[0] == topology_probe {
-                            match parts[1].parse_integer() {
-                                ok(_) => {
-                                    sanctioned = true
-                                }
-                                error(_) => {}
-                            }
-                        }
-                        if not sanctioned {
-                            leaks.append(line)
-                        }
-                    }
+                    let leaks = leaks_in(completed.standard_output, topology_probe)
                     if leaks.length() > 0 {
                         let leak_text = leaks.join(" | ")
                         leaks_all.append("{project}: {leak_text}")
@@ -168,7 +187,10 @@ public function check(root: path) -> list<string> {
         return support.note(false, "file list", "git returned no files")
     }
     let mutable findings: list<string> = []
-    for line in layout_findings(files) {
+    for line in docs_findings(files) {
+        findings.append(line)
+    }
+    for line in agent_findings(files) {
         findings.append(line)
     }
     for line in version_findings(root) {
