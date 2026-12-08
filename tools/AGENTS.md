@@ -23,5 +23,7 @@
   JSON-quoted token and no verdict line; it also proves `--list` and `--help`
   exit 0 without running a check. The child carries a deadline so a broken guard
   fails instead of letting the run nest. It writes nothing.
-- `tools/scripts/modules/` holds the blocks the binaries share (`verdict`,
-  `repo`, `fs`, `testkit`); a new block descends here before it is copied.
+- `tools/scripts/modules/` holds the shared blocks (`verdict`, `repo`, `report`,
+  `secrets`, `contract`, `fs`, `testkit`) and the `gate-<concern>` routes; a
+  route orchestrates and returns findings, and a new block descends here before
+  it is copied.

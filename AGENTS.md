@@ -23,7 +23,8 @@ tools/scripts/binaries/gate.scs self     # all checks, then prove the contract
 The gate needs Git, this file and the Scripts interpreter on `PATH` (`scripts
 run`); it does not change tracked files. It takes `all` (the default), one of
 the contract's check names, or `self`; `--list` prints the check names and
-`--help` the usage. It writes the PASS and FAIL lines to
+`--help` the usage. `all` and `self` both end with the contract proof. It writes
+the PASS and FAIL lines to
 `$TMPDIR/opencode/core/logs/gate.log` (`--log <path>` overrides it) and prints
 one verdict line; the exit code is 0 on a pass, 1 on a check failure and 2 on a
 usage error. It checks the comment form of the lines added since the base and

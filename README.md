@@ -54,7 +54,9 @@ tools/scripts/binaries/gate.scs self   # all checks, then prove the contract
 The gate needs a Git checkout (it uses `git ls-files` and the diff against the
 base), the root `AGENTS.md` and the Scripts interpreter on `PATH` (`scripts
 run`); it is not a source-tarball tool. It builds before it tests, so a red
-build fails the test step instead of running the previous binaries. The `CI`
+build fails the test step instead of running the previous binaries. `all` and
+`self` both end with the contract proof, so a green `all` already proves the
+contract. The `CI`
 workflow installs the Scripts interpreter (pinned version and SHA-256) and
 `reuse`, runs the gate with `--log`, and uploads the step log and the TRX
 evidence; the gate publishes the Unix probe for x86-64-v3 and runs its
