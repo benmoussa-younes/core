@@ -16,3 +16,18 @@ public function code(success: boolean) -> integer {
     }
     return 1
 }
+
+public function one_line(text: string) -> string {
+    return text.replace("\r", " ").replace("\n", " ").replace("\t", " ").trim_whitespace()
+}
+
+public function finding(passed: boolean, name: string, detail: string) -> list<string> {
+    if passed {
+        return ["PASS " + name]
+    }
+    let flattened = one_line(detail)
+    if flattened == "" {
+        return ["FAIL " + name]
+    }
+    return ["FAIL " + name + ": " + flattened]
+}

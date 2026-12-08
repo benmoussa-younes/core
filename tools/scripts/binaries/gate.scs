@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 import "../modules/verdict.scs" as verdict
 import "../modules/repo.scs" as repo
+import "../modules/gate-format.scs" as format
 # gate — read-only verification of the Core repository.
 #
 #   tools/scripts/binaries/gate.scs [--aot]
@@ -446,6 +447,17 @@ match process.run(process.request("dotnet", ["build", "-c", "Release"]).with_wor
     }
     error(failure) => {
         io.write_standard_error_line("FAIL build: {failure.kind}")
+        success = false
+    }
+}
+
+# WHY: the format check needs the assets the build writes, so it runs after the
+# build and before the tests; a finding is a gate failure like any other.
+for line in format.check(root) {
+    if line.starts_with("PASS ") {
+        io.write_standard_output_line(line)
+    } else {
+        io.write_standard_error_line(line)
         success = false
     }
 }
