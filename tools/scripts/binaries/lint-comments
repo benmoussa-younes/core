@@ -94,7 +94,7 @@ function header_lines(content: string) -> list<integer> {
     return []
 }
 
-function has_cs_comment(line: string) -> boolean {
+function cs_comment_kind(line: string) -> string {
     let characters = line.characters()
     let mutable in_string = false
     let mutable in_character = false
@@ -137,13 +137,25 @@ function has_cs_comment(line: string) -> boolean {
                 in_string = true
             } else if character == "'" {
                 in_character = true
-            } else if character == "/" and index + 1 < characters.length() and characters[index + 1] == "/" {
-                return true
+            } else if character == "/" and index + 1 < characters.length() {
+                if characters[index + 1] == "/" {
+                    return "line"
+                }
+                if characters[index + 1] == "*" {
+                    let mutable close = index + 2
+                    while close + 1 < characters.length() {
+                        if characters[close] == "*" and characters[close + 1] == "/" {
+                            return "block"
+                        }
+                        close = close + 1
+                    }
+                    return "open"
+                }
             }
         }
         index = index + 1
     }
-    return false
+    return ""
 }
 
 function has_hash_comment(line: string) -> boolean {
@@ -181,6 +193,7 @@ function comment_findings(rel: string, content: string, allowed: list<integer>) 
     let mutable findings: list<string> = []
     let lines = content.strip_prefix("\u{FEFF}").lines()
     let mutable in_markup_comment = false
+    let mutable in_cs_block = false
     let mutable number = 1
     for line in lines {
         if allowed.contains(number) {
@@ -200,8 +213,19 @@ function comment_findings(rel: string, content: string, allowed: list<integer>) 
                 }
             }
         } else if rel.ends_with(".cs") {
-            if has_cs_comment(line) {
+            if in_cs_block {
                 findings.append("{rel}:{number}: COMMENT")
+                if line.contains("*/") {
+                    in_cs_block = false
+                }
+            } else {
+                let kind = cs_comment_kind(line)
+                if kind == "line" or kind == "block" {
+                    findings.append("{rel}:{number}: COMMENT")
+                } else if kind == "open" {
+                    findings.append("{rel}:{number}: COMMENT")
+                    in_cs_block = true
+                }
             }
         } else if is_yaml_file(rel) {
             if has_hash_comment(line) {

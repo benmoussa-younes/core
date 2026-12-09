@@ -213,6 +213,15 @@ success = reset_fixture() and success
 success = case_append("cs doc comment refused", "src/Counter.cs", "/// <summary>A counter.</summary>\npublic class Meter \{\n    public int Value;\n\}", 1, "COMMENT src/Counter.cs:11:") and success
 
 success = reset_fixture() and success
+success = case_append("cs block comment refused", "src/Counter.cs", "/* a note */", 1, "COMMENT src/Counter.cs:11:") and success
+
+success = reset_fixture() and success
+success = case_append("cs open block comment refused", "src/Counter.cs", "/* a note", 1, "COMMENT src/Counter.cs:11:") and success
+
+success = reset_fixture() and success
+success = case_append("cs block marker inside a string passes", "src/Counter.cs", "var note = \"/* not a comment */\";", 0, "VERDICT: PASS") and success
+
+success = reset_fixture() and success
 success = case_append("scripts inline hash refused", "tools/scripts/binaries/probe", "let other = 2 # increments", 1, "COMMENT tools/scripts/binaries/probe:6:") and success
 
 success = reset_fixture() and success
