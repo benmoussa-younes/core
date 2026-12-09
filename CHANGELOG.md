@@ -8,6 +8,17 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-09
+
+### Added
+
+- `INotificationService.Options` carries a `NotificationOptions`: the toast
+  duration (default 4 s), its placement (`BottomRight`, the v0.4.1 corner, or
+  `TopCenter`), a stretched width capped at 720 px, and a close button for a
+  dismissible banner. The defaults reproduce v0.4.1, so a product that sets
+  nothing sees no change; a product that sets the options gives a long error a
+  readable top-centre message and lets the operator close a persistent banner.
+
 ## [0.4.1] - 2026-12-07
 
 ### Changed
@@ -337,6 +348,8 @@ First public source release.
   headers; non-commentable `.txt` files use `.license` sidecars.
 - The texts in `LICENSES/` are the official Apache, GNU, Creative Commons and
   SPDX License List texts; the project `LICENSE` embeds the official LGPL text.
+
+[0.4.2]: https://github.com/benmoussa-younes/core/releases/tag/v0.4.2
 
 [0.4.1]: https://github.com/benmoussa-younes/core/releases/tag/v0.4.1
 
