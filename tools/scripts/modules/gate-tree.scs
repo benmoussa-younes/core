@@ -158,6 +158,7 @@ function host_path_findings(root: path) -> list<string> {
     let workspace_leaf = "workspace"
     let user_name = "younes"
     let user_leaf = "-benmoussa"
+    let address = "younes.benmoussa@" + host + domain
     let forbidden = "{host}{domain}|{workspace_root}{workspace_leaf}|/home/{user_name}{user_leaf}"
     match process.run(process.request("grep", ["-rInE", "--exclude-dir=.git", "--exclude-dir=bin", "--exclude-dir=obj", "--exclude-dir=artifacts", "--exclude-dir=docs", "--exclude-dir=TestResults", forbidden, "."]).with_working_directory(root)) {
         ok(completed) => {
@@ -167,7 +168,16 @@ function host_path_findings(root: path) -> list<string> {
             if completed.exit_code == 0 {
                 let mutable leaks: list<string> = []
                 for line in completed.standard_output.lines() {
-                    if not line.contains("younes.benmoussa@bit-crafts.com") {
+                    let parts = line.split(":")
+                    let mutable pieces: list<string> = []
+                    let mutable part = 2
+                    while part < parts.length() {
+                        pieces.append(parts[part])
+                        part = part + 1
+                    }
+                    let content = pieces.join(":")
+                    let permitted = content.contains(address) and not content.contains("://")
+                    if not permitted {
                         leaks.append(line)
                     }
                 }
