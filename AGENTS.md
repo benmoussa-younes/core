@@ -2,7 +2,7 @@
 
 C# foundation libraries for Linux desktop tools: .NET 10 (C# 14), Native AOT and
 trim-safe. Core is consumed as source by the products; it is not a NuGet
-package. Gate profile: `csharp-library`.
+package. Gate profile: csharp-library.
 
 ## Commands
 
