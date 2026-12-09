@@ -31,8 +31,8 @@ public sealed record NotificationOptions
     public NotificationPlacement ToastPlacement { get; init; } = NotificationPlacement.BottomRight;
 
     /// <summary>
-    /// Whether a toast stretches to the width of the window, up to the shell's
-    /// maximum, instead of hugging its message.
+    /// Whether the toast stack stretches up to the shell's maximum width, so a
+    /// long message gets a readable measure.
     /// </summary>
     public bool IsToastStretched { get; init; }
 
