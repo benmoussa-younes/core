@@ -14,7 +14,7 @@ checks.
 dotnet build -c Release
 dotnet test -c Release
 reuse lint
-tools/scripts/binaries/lint-comments     # comment form and the SPDX header of every code file
+tools/scripts/binaries/lint-comments     # the no-comment rule and the SPDX header of every code file
 tools/scripts/binaries/gate.scs          # all checks (the default)
 tools/scripts/binaries/gate.scs --list   # the csharp-library check names
 tools/scripts/binaries/gate.scs self     # all checks, then prove the contract
@@ -27,8 +27,8 @@ the contract's check names, or `self`; `--list` prints the check names and
 the PASS and FAIL lines to
 `$TMPDIR/opencode/core/logs/gate.log` (`--log <path>` overrides it) and prints
 one verdict line; the exit code is 0 on a pass, 1 on a check failure and 2 on a
-usage error. It checks the comment form of the lines added since the base and
-the SPDX header of every code file, builds before it tests, and fails the tests
+usage error. It checks the no-comment rule and the SPDX header of every code
+file, builds before it tests, and fails the tests
 when the build fails. The `CI` workflow installs the interpreter from its
 pinned release, runs the gate with `--log`, and uploads the step log and the
 TRX evidence.
@@ -44,11 +44,9 @@ TRX evidence.
   public member is listed in `PublicAPI.Unshipped.txt`; `PublicAPI.Shipped.txt`
   stays at its header because Core is source-only and publishes no package, so
   there is no binary surface to freeze — a published package or a binary
-  compatibility contract would promote the pair at each tag. Doc comments only
-  on public API; a code file opens with the two SPDX header lines and no other
-  file header; a comment states a reason and carries `// WHY:` (or `# WHY:` in
-  scripts). `lint-comments` checks the form of the lines added since the base and
-  refuses a code file without its SPDX header.
+  compatibility contract would promote the pair at each tag. No comment: a code
+  file carries only its two SPDX header lines (a `.scs` file keeps its shebang);
+  `lint-comments` refuses any other comment and a code file without its header.
 - A subfolder may carry a short `AGENTS.md` when it has rules of its own; the
   closest file wins.
 
