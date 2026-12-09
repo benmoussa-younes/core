@@ -10,7 +10,6 @@ import "../modules/gate-build.scs" as build
 import "../modules/gate-format.scs" as format
 import "../modules/gate-lint.scs" as lint
 import "../modules/gate-tests.scs" as tests
-import "../modules/gate-api.scs" as api
 import "../modules/gate-aot.scs" as aot
 import "../modules/gate-licence.scs" as licence
 import "../modules/gate-self.scs" as gate_self
@@ -53,9 +52,6 @@ function run_check(name: string, root: path, build_ok: boolean) -> list<string> 
     }
     if name == "tests" {
         return tests.check(root, build_ok)
-    }
-    if name == "api" {
-        return api.check(root)
     }
     if name == "aot" {
         return aot.check(root)

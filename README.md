@@ -84,7 +84,7 @@ dotnet build -c Release
 dotnet test -c Release
 reuse lint
 tools/scripts/binaries/lint-comments   # the no-comment rule and the SPDX header of code files
-tools/scripts/binaries/gate.scs        # all checks: tree, secrets, build, format, lint, tests, api, aot, reuse, self
+tools/scripts/binaries/gate.scs        # all checks: tree, secrets, build, format, lint, tests, aot, reuse, self
 tools/scripts/binaries/gate.scs --list # the contract names
 tools/scripts/binaries/gate.scs self   # all checks, then prove the contract
 ```

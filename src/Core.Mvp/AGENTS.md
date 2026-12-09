@@ -5,4 +5,3 @@
 
 - No Avalonia reference.
 - Passive view; lifecycle lives in `PresenterBase`.
-- Public API changes need `PublicAPI.Unshipped.txt`.

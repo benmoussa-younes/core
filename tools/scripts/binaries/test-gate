@@ -81,7 +81,7 @@ if refused(["--log", ""], "") {
 } else {
     success = false
 }
-if accepts(["--list"], "tree secrets build format lint tests api aot reuse self", "--list prints the contract") {
+if accepts(["--list"], "tree secrets build format lint tests aot reuse self", "--list prints the contract") {
     io.write_standard_output_line("PASS --list prints the contract")
 } else {
     success = false

@@ -14,4 +14,3 @@
   `Core.UI` is not one: it selects the Avalonia backend by OS and the window
   chrome from that backend, so an `OperatingSystem.Is*` branch there is design,
   not a leak; `Core.Platform.Linux` holds the adapters.
-- Public API changes need `PublicAPI.Unshipped.txt`.

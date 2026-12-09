@@ -19,6 +19,8 @@ and this project adheres to
 
 ### Changed
 
+- The public API pair and its analyzer are gone: the compiler and the tests are
+  the contract, and no XML documentation file is generated.
 - The source tree drops every code comment beyond the two SPDX header lines; the
   linter checks the whole file now, and the copyright address is
   `younes.benmoussa@bit-crafts.com` in every header, `NOTICE` and `REUSE.toml`.

@@ -32,9 +32,9 @@ scripts run tools/scripts/binaries/gate.scs
 ```
 
 The gate runs the build, the tests, `reuse lint`, the comment rule and the
-SPDX header, the architecture checks, the PublicAPI check and the portable-layer
-guard; `all` also publishes the Unix probe for linux-x64 (x86-64-v3) and runs
-its self-test. `gate.scs aot` runs only that probe check. The gate expects a
+SPDX header, the architecture checks and the portable-layer guard; `all` also
+publishes the Unix probe for linux-x64 (x86-64-v3) and runs its self-test.
+`gate.scs aot` runs only that probe check. The gate expects a
 Git checkout (it uses `git ls-files`) and the root `AGENTS.md`. It builds before
 it tests, so a red build cannot pass the test step on the previous binaries. CI
 installs the interpreter and `reuse`, runs the same gate, which includes the
@@ -44,8 +44,6 @@ probe publish and its self-test.
 
 - One change per branch; let the maintainer review the result.
 - Reproduce before fixing: a failing case, then the smallest change.
-- Keep the public API listed in `PublicAPI.Unshipped.txt`; the public surface is
-  the shipped list, not a comment.
 - Keep the libraries NativeAOT- and trim-safe; the gate rejects a Linux API in
   the portable assemblies.
 - No secret, credential, internal URL or personal path in a tracked file.

@@ -8,5 +8,5 @@ public function profile() -> string {
 }
 
 public function mandatory() -> list<string> {
-    return ["tree", "secrets", "build", "format", "lint", "tests", "api", "aot", "reuse", "self"]
+    return ["tree", "secrets", "build", "format", "lint", "tests", "aot", "reuse", "self"]
 }
