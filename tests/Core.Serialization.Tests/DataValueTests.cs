@@ -31,9 +31,6 @@ public sealed class DataValueTests
     [Fact]
     public void The_value_struct_is_three_machine_words()
     {
-        // 8 (bits) + 8 (reference) + 4 (kind) padded to 24: one cache line holds
-        // two values, and columnar buffers stay compact. Guarded so a re-added
-        // inline decimal cannot silently double it.
         Assert.Equal(24, System.Runtime.CompilerServices.Unsafe.SizeOf<DataValue>());
     }
 
@@ -204,7 +201,6 @@ public sealed class DataValueTests
         var node = DataNode.Scalar(DataValue.From(1L));
         Assert.NotEqual(DataValue.FromNode(node), DataValue.FromNode(DataNode.Scalar(DataValue.From(1L))));
 
-        // A different kind is unequal even when the payload looks alike.
         Assert.NotEqual(DataValue.From(1L), DataValue.From(1.0));
         Assert.NotEqual(DataValue.Null, DataValue.From(0L));
         Assert.NotEqual(DataValue.From("1"), DataValue.From(1L));

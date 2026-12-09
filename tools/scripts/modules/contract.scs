@@ -2,8 +2,6 @@
 # SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
-# The csharp-library contract: one profile and one list the parser, the help and
-# `self` share, so a check cannot exist in one place and be missing from another.
 
 public function profile() -> string {
     return "csharp-library"

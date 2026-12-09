@@ -3,8 +3,4 @@
 
 namespace Core.IO.Files;
 
-/// <summary>
-/// Receives a span of bytes read from a file.
-/// </summary>
-/// <param name="bytes">The bytes read. The span is valid only for the call.</param>
 public delegate void ByteSpanSink(ReadOnlySpan<byte> bytes);

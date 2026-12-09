@@ -5,7 +5,6 @@
   <PropertyGroup>
     <RootNamespace>Core.Platform.Linux</RootNamespace>
     <Description>Linux adapters for Core.Platform and the UI host: XDG paths, the file system and directory reader, raw mmap, the atomic writer, owner-only diagnostics, the Unix-domain single-instance lock, the process runner, the raw walker and LinuxPlatform. Other adapters can implement the same ports on Windows or macOS.</Description>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsAotCompatible>true</IsAotCompatible>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>10.0-recommended</AnalysisLevel>

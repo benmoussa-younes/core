@@ -32,9 +32,6 @@ public sealed class DispatcherExceptionTests
         Assert.Equal(1, reports);
     }
 
-    // WHY: Avalonia 12 raises these args from its dispatcher and offers no public
-    // way to build them; the exception is a private field of an object whose only
-    // constructor takes the dispatcher.
     private static DispatcherUnhandledExceptionEventArgs ExceptionArgs(Exception exception)
     {
         var args = (DispatcherUnhandledExceptionEventArgs)RuntimeHelpers.GetUninitializedObject(

@@ -81,8 +81,6 @@ public sealed class MappedFileTests
     [Fact]
     public void A_size_zero_directory_is_unreadable()
     {
-        // A /proc directory reports st_size == 0: the size fast path must not
-        // call it a successful empty mapping.
         var result = MappedFile.Open("/proc/self");
 
         Assert.True(result.IsFailure);

@@ -6,11 +6,6 @@ using Core.Serialization.Codecs.Csv;
 
 namespace Core.Serialization.Tests;
 
-/// <summary>
-/// The delimiter detector decides how a file is read before a single row is
-/// parsed, so every case here is load-bearing: a wrong guess corrupts the whole
-/// sheet. Ported from records' detector tests.
-/// </summary>
 public sealed class CsvDialectDetectorTests
 {
     [Fact]
@@ -48,8 +43,6 @@ public sealed class CsvDialectDetectorTests
     [Fact]
     public void Detect_QuotedDelimiter_IgnoresDelimiterInsideQuotes()
     {
-        // One logical column contains a comma inside quotes; the real delimiter
-        // is the semicolon, which produces one consistent field count.
         var dialect = Detect("name;city\n\"Doe, Jane\";Rabat\n\"Roe, John\";Fes\n");
 
         Assert.Equal(';', dialect.Delimiter);
@@ -99,10 +92,6 @@ public sealed class CsvDialectDetectorTests
     [Fact]
     public void Detect_OnAHugeFile_OnlyReadsTheBoundedSample()
     {
-        // The head is semicolon-separated and longer than the sample; the tail is
-        // comma-separated. If detection scanned the whole file the two delimiters
-        // would tie and the default (comma) would win; reading only the sample
-        // decides for the semicolon.
         var builder = new StringBuilder();
         for (var index = 0; index < 20_000; index++)
         {
@@ -120,8 +109,6 @@ public sealed class CsvDialectDetectorTests
     [Fact]
     public void Detect_EscapedQuote_IsHandled()
     {
-        // A doubled quote inside a quoted field is one literal quote, so the
-        // semicolon after it is data and the field count stays consistent.
         var dialect = Detect("h1;h2\n\"a \"\"b\"\";c\";d\n");
 
         Assert.Equal(';', dialect.Delimiter);

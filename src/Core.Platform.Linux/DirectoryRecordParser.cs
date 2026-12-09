@@ -8,37 +8,14 @@ using System.Text.Unicode;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// Parses the records of a raw <c>getdents64</c> buffer.
-/// </summary>
-/// <remarks>
-/// A <c>linux_dirent64</c> record is <c>d_ino</c> (8), <c>d_off</c> (8),
-/// <c>d_reclen</c> (2) and <c>d_type</c> (1), then the NUL-terminated name, all
-/// padded to <c>d_reclen</c>. The length is read as unsigned so a corrupt value
-/// above 32767 cannot sign-extend into a negative name length. A malformed
-/// record is refused rather than trusted, because reading past it would hash
-/// the wrong path.
-/// </remarks>
 internal static class DirectoryRecordParser
 {
-    /// <summary>The size of a <c>linux_dirent64</c> header: <c>d_ino</c>, <c>d_off</c>, <c>d_reclen</c> and <c>d_type</c>.</summary>
     internal const int HeaderSize = 19;
 
     private const int LengthOffset = 16;
     private const int TypeOffset = 18;
     private const int NameOffset = 19;
 
-    /// <summary>
-    /// Reads the next non-dot entry from a <c>getdents64</c> buffer.
-    /// </summary>
-    /// <param name="block">The buffer returned by <c>getdents64</c>.</param>
-    /// <param name="offset">The current offset; advanced past the record read.</param>
-    /// <param name="entry">The entry when one was read.</param>
-    /// <returns><see langword="false"/> when the buffer is exhausted.</returns>
-    /// <exception cref="IOException">
-    /// A record header is truncated, its length is below the header size, or it
-    /// claims more bytes than the block holds.
-    /// </exception>
     internal static bool TryReadRecord(ReadOnlySpan<byte> block, ref int offset, out LinuxDirectoryEntry entry)
     {
         while (offset < block.Length)

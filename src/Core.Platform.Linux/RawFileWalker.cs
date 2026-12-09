@@ -13,30 +13,6 @@ using Core.IO.Files;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// A low-allocation Linux walk that yields regular files with their parent
-/// directory descriptor and name bytes, so a consumer opens each file with
-/// <c>openat</c> instead of building a full path string.
-/// </summary>
-/// <remarks>
-/// <para>
-/// This is the measured fast path for a full-tree read: the spike on 1 024 files
-/// measured 0,871 ms and 66,8 KiB per walk against 1,547 ms and 283 KiB for the
-/// string <see cref="DirectoryWalker"/>. Names, relative paths and the directory
-/// entries live in pooled buffers; the only per-walk state is the ancestor list.
-/// </para>
-/// <para>
-/// Version 1 does not follow symbolic links: a link is reported to the skip
-/// handler with <see cref="WalkSkipReason.SymbolicLink"/>. Include/exclude
-/// patterns are not evaluated here; use <see cref="DirectoryWalker"/> when the
-/// walk must apply <see cref="WalkOptions"/> patterns or follow links.
-/// </para>
-/// <para>
-/// A walker instance is not thread-safe and must not be used concurrently. The
-/// spans passed to the handlers are valid only during the call; a handler that
-/// needs to keep one must copy it.
-/// </para>
-/// </remarks>
 [SupportedOSPlatform("linux")]
 public sealed unsafe class RawFileWalker
 {
@@ -69,12 +45,6 @@ public sealed unsafe class RawFileWalker
     private byte[] _names = [];
     private int _pathLength;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="RawFileWalker"/> class.
-    /// </summary>
-    /// <param name="maximumDepth">The deepest entry to read; 0 means no limit.</param>
-    /// <param name="includePseudoFilesystems">Whether the top-level pseudo filesystems are walked.</param>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximumDepth"/> is negative.</exception>
     public RawFileWalker(int maximumDepth = 0, bool includePseudoFilesystems = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maximumDepth);
@@ -84,14 +54,6 @@ public sealed unsafe class RawFileWalker
         _compare = CompareEntries;
     }
 
-    /// <summary>
-    /// Walks a root and reports every regular file it can open.
-    /// </summary>
-    /// <param name="root">The root directory, or a single file.</param>
-    /// <param name="onFile">Receives every regular file.</param>
-    /// <param name="onSkip">Receives every path that was not read; may be <see langword="null"/>.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="root"/> or <paramref name="onFile"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="root"/> is empty.</exception>
     public void Walk(string root, RawFileHandler onFile, RawFileSkipHandler? onSkip = null)
     {
         ArgumentNullException.ThrowIfNull(root);

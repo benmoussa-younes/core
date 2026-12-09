@@ -11,28 +11,12 @@ using Core.UI.Hosting;
 
 namespace Core.UI.Dialogs;
 
-/// <summary>
-/// The shared About dialog: the product identity, its version, the legal notice and
-/// the links to the licence and the corresponding source, on the shell's
-/// <see cref="CoreDialog"/> chrome.
-/// </summary>
 public sealed class AboutDialog : CoreDialog
 {
-    /// <summary>Initializes the dialog from a product's identity.</summary>
-    /// <param name="info">The product identity.</param>
-    /// <param name="links">
-    /// The URL launcher, or <see langword="null"/> to let the platform launcher handle
-    /// the click. When supplied, every link goes through its scheme validation, so a
-    /// <c>file:</c> or <c>smb:</c> URL never opens.
-    /// </param>
-    /// <exception cref="ArgumentNullException"><paramref name="info"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A link is not an absolute URI.</exception>
     public AboutDialog(AboutInfo info, ISystemLinkLauncher? links = null)
     {
         ArgumentNullException.ThrowIfNull(info);
 
-        // WHY: a relative URI throws from AbsoluteUri inside the click handler, where
-        // the operator sees nothing; the construction is the right place to fail.
         var licenseUrl = info.LicenseUrl ?? LegalNotice.LicenseUrl;
 
         if (!info.SourceUrl.IsAbsoluteUri)
@@ -84,8 +68,6 @@ public sealed class AboutDialog : CoreDialog
         };
     }
 
-    // A link with a launcher is a plain click: the port decides whether the scheme
-    // is allowed, so the platform launcher never sees an unvalidated URL.
     private static HyperlinkButton Link(string content, Uri target, ISystemLinkLauncher? links)
     {
         var link = new HyperlinkButton
@@ -103,8 +85,6 @@ public sealed class AboutDialog : CoreDialog
 
                 if (opened.IsFailure)
                 {
-                    // WHY: the operator sees nothing when a refused scheme fails, so a
-                    // refused or failed launch must at least leave a trace.
                     (Application.Current as CoreApplication)?.Diagnostics?.Logger.Log(
                         LogLevel.Warning,
                         string.Concat("The link could not open: ", opened.Error.Code, "."));
@@ -115,12 +95,9 @@ public sealed class AboutDialog : CoreDialog
         return link;
     }
 
-    /// <summary>Gets the notice text, for tests.</summary>
     internal TextBlock NoticeText { get; }
 
-    /// <summary>Gets the licence hyperlink, for tests.</summary>
     internal HyperlinkButton LicenseLink { get; }
 
-    /// <summary>Gets the corresponding-source hyperlink, for tests.</summary>
     internal HyperlinkButton SourceLink { get; }
 }

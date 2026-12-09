@@ -52,8 +52,6 @@ public sealed class PathComponentTests
     [Fact]
     public void A_multibyte_component_is_measured_in_utf8_bytes()
     {
-        // 128 'é' is 256 UTF-8 bytes: over NAME_MAX even though the string is
-        // shorter than 255 characters.
         Assert.False(PathComponent.IsValid(new string('é', 128)));
     }
 

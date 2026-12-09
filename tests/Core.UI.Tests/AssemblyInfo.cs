@@ -3,6 +3,4 @@
 
 using System.Runtime.Versioning;
 
-// The suite runs on the Linux host only; the Unix file-mode assertions in
-// JsonSettingsStoreTests need the platform contract to be explicit.
 [assembly: SupportedOSPlatform("linux")]

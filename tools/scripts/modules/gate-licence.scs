@@ -4,12 +4,7 @@
 
 import "../modules/report.scs" as support
 
-# gate-licence — the licence texts, the dependency list, the central package
-# versions and `reuse lint`.
 
-# WHY: the scan returns [the THIRD-PARTY finding, the referenced packages] so the
-# forward check and the orphan check share one MSBuild evaluation per project; a
-# second pass would start MSBuild twenty more times.
 function package_scan(root: path, files: list<string>, third_party: string) -> list<list<string>> {
     let mutable failures: list<string> = []
     let mutable gaps: list<string> = []
@@ -53,9 +48,6 @@ function package_scan(root: path, files: list<string>, third_party: string) -> l
 
 function orphan_findings(root: path, referenced: list<string>) -> list<string> {
     let mutable declared: list<string> = []
-    # WHY: MSBuild evaluates every declaration form in the Release configuration
-    # the gate builds, so the check never parses the props text; an Update without
-    # a matching Include is not a PackageVersion item.
     match process.run(process.request("dotnet", ["msbuild", "src/Core/Core.csproj", "-getItem:PackageVersion", "-nologo", "-property:Configuration=Release"]).with_working_directory(root)) {
         ok(completed) => {
             if completed.exit_code != 0 {

@@ -5,13 +5,6 @@
 import "../modules/contract.scs" as contract
 import "../modules/report.scs" as support
 
-# gate-self — the gate proves its own contract and argument guard.
-#
-# The contract proof names the profile in AGENTS.md, refuses an absent, unknown
-# or duplicated check and compares the executed count with the mandatory list.
-# test-gate runs the gate with an unknown token, an empty one and one carrying a
-# newline; the child carries a deadline so a broken guard fails instead of
-# letting the run nest.
 
 function profile_findings(root: path) -> list<string> {
     let profile = contract.profile()

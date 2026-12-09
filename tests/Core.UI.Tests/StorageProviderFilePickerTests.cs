@@ -8,11 +8,6 @@ using Core.Mvp.Services;
 
 namespace Core.UI.Tests;
 
-/// <summary>
-/// The adapter is tested with real <see cref="IStorageFile"/> instances from the
-/// headless storage provider (Avalonia's storage interfaces are not implementable
-/// by user code) and injected delegates that simulate the picker selection.
-/// </summary>
 [Collection("headless")]
 public sealed class StorageProviderFilePickerTests : IDisposable
 {

@@ -5,17 +5,6 @@ using System.Diagnostics;
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards <see cref="AbortMode.Front"/>: it returns as soon as the first failure
-/// is recorded — well under one item's duration — while still reporting the
-/// lowest-index failure, and it stays stable under repeated calls (the drain
-/// accounting must not starve the next call).
-/// </summary>
-/// <remarks>
-/// The spike measured a front-abort at item 0 falling from 5.08 ms to 0.04 ms
-/// with this mode, and a repeated-call starvation (318 ms) removed by the
-/// <c>BeginDrain</c>/<c>EndDrain</c> accounting. These are the guards.
-/// </remarks>
 public sealed class FrontAbortTests
 {
     [Fact]
@@ -50,8 +39,6 @@ public sealed class FrontAbortTests
         Assert.Equal(ConcurrencyStatus.Aborted, result.Status);
         Assert.Equal("front", result.FirstFailure!.Message);
 
-        // The floor for a draining pool is one in-flight item (200 ms here); Front
-        // must beat that decisively. The spike measured < 100 ms on a 200 ms item.
         Assert.True(
             stopwatch.Elapsed < TimeSpan.FromMilliseconds(150),
             $"front abort took {stopwatch.Elapsed.TotalMilliseconds:F1} ms");
@@ -89,8 +76,6 @@ public sealed class FrontAbortTests
     [Fact]
     public void A_front_failure_under_a_chunked_partition_still_reports_the_lowest_index()
     {
-        // The mode runs the claim-one arm even when a chunked partition was
-        // requested, so the lowest-index guarantee holds and the abort stays prompt.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 8 });
 
         var stopwatch = Stopwatch.StartNew();
@@ -110,8 +95,6 @@ public sealed class FrontAbortTests
             },
             new ConcurrencyOptions
             {
-                // Ask for the chunked partition; Front must not pair it with a
-                // 64-item chunk (the spike measured that at 318 ms).
                 Partition = WorkPartition.ClaimChunk,
                 ClaimChunkSize = 64,
                 AbortMode = AbortMode.Front,
@@ -129,10 +112,6 @@ public sealed class FrontAbortTests
     [Fact]
     public void Repeated_front_aborts_do_not_starve_the_next_call()
     {
-        // The drain accounting regression: without BeginDrain/EndDrain the workers
-        // of a front-aborted call were kept out of the idle set for the whole drain,
-        // so repeated calls starved (318 ms). Each repeated call must return
-        // promptly.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 8 });
 
         var total = TimeSpan.Zero;
@@ -170,8 +149,6 @@ public sealed class FrontAbortTests
                 $"round {round} took {stopwatch.Elapsed.TotalMilliseconds:F1} ms");
         }
 
-        // The whole ten-call campaign is bounded: no single call, and not the run,
-        // pays the 50 ms drain of the previous call.
         Assert.True(total < TimeSpan.FromMilliseconds(1_000), $"ten front aborts took {total.TotalMilliseconds:F1} ms");
     }
 
@@ -200,8 +177,6 @@ public sealed class FrontAbortTests
                 AbortAction = _ => { },
             });
 
-        // The very next call completes normally, with every index, despite the
-        // in-flight bodies the front call left draining in the background.
         var ran = 0;
         var second = context.For(0, 1_000, 1, _ => Interlocked.Increment(ref ran));
 
@@ -212,8 +187,6 @@ public sealed class FrontAbortTests
     [Fact]
     public void A_front_abort_that_completes_cleanly_still_waits_for_every_item()
     {
-        // Front only shortens the *failing* path: a clean run must still run every
-        // item and return a completed result.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
 
         var ran = 0;
@@ -267,8 +240,6 @@ public sealed class FrontAbortTests
     [Fact]
     public void Collect_all_overrides_front_and_runs_to_completion()
     {
-        // CollectAllFailures and Front are contradictory; the collect-all contract
-        // wins, so every index runs and every failure is gathered in order.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
 
         var ran = 0;
@@ -297,8 +268,6 @@ public sealed class FrontAbortTests
     [Fact]
     public void The_drain_accounting_never_lets_the_pool_exceed_its_ceiling()
     {
-        // A front-aborted call's workers are draining in the background; the pool may
-        // replace them up to the ceiling but never past it.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 2, WorkerStackBytes = 1024 * 1024 });
         var ceiling = Platform.Linux.ProcessorTopology.PhysicalCoreCount();
 

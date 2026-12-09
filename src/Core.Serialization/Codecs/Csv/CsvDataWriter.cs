@@ -9,41 +9,13 @@ using Core.Serialization.Values;
 
 namespace Core.Serialization.Codecs.Csv;
 
-/// <summary>
-/// Writes a <see cref="DataDocument"/> as CSV: the header is the column names and
-/// each row is a record, in the given <see cref="CsvDialect"/>. A field is quoted
-/// when it holds the delimiter, the quote or a newline; the quote is doubled.
-/// </summary>
-/// <remarks>
-/// CSV is a single table, so a document with sections is refused rather than
-/// losing data, and a column of nested values has no CSV form. The dialect selects
-/// the delimiter, the quote, the line ending and whether a byte-order mark is
-/// written, so a file reopens exactly as it was saved. A temporal value is written
-/// in the canonical CSV form (<c>yyyy-MM-dd</c>, <c>HH:mm:ss</c> and a naive
-/// <c>yyyy-MM-ddTHH:mm:ss</c>, with the fractional part only when non-zero), so a
-/// timestamp that carried an offset, a <c>Z</c> or a non-UTC
-/// <see cref="DateTime.Kind"/> is normalised to that form on write.
-/// </remarks>
 public static class CsvDataWriter
 {
     private static readonly byte[] Bom = [0xEF, 0xBB, 0xBF];
 
-    /// <summary>Writes a document to a buffer with the default dialect.</summary>
-    /// <param name="document">The document; must not be <see langword="null"/>.</param>
-    /// <param name="writer">The destination buffer; must not be <see langword="null"/>.</param>
-    /// <returns>A successful result whose value is always <see langword="true"/>,
-    /// or a failure with code <c>serialization.invalid_document</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/> or <paramref name="writer"/> is <see langword="null"/>.</exception>
     public static Result<bool> Write(DataDocument document, IBufferWriter<byte> writer) =>
         Write(document, writer, CsvDialect.Default);
 
-    /// <summary>Writes a document to a buffer with a dialect.</summary>
-    /// <param name="document">The document; must not be <see langword="null"/>.</param>
-    /// <param name="writer">The destination buffer; must not be <see langword="null"/>.</param>
-    /// <param name="dialect">The dialect; must not be <see langword="null"/>.</param>
-    /// <returns>A successful result whose value is always <see langword="true"/>,
-    /// or a failure with code <c>serialization.invalid_document</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/>, <paramref name="writer"/> or <paramref name="dialect"/> is <see langword="null"/>.</exception>
     public static Result<bool> Write(DataDocument document, IBufferWriter<byte> writer, CsvDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -67,8 +39,6 @@ public static class CsvDataWriter
             }
         }
 
-        // A table with no columns has no CSV form; write nothing so an empty
-        // document round-trips to an empty file.
         if (table.ColumnCount == 0)
         {
             return Result<bool>.Success(true);
@@ -129,18 +99,9 @@ public static class CsvDataWriter
         return Result<bool>.Success(true);
     }
 
-    /// <summary>Writes a document to a new UTF-8 byte array with the default dialect.</summary>
-    /// <param name="document">The document; must not be <see langword="null"/>.</param>
-    /// <returns>The UTF-8 bytes, or a failure from <see cref="Write(DataDocument, IBufferWriter{byte})"/>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/> is <see langword="null"/>.</exception>
     public static Result<byte[]> WriteToUtf8Bytes(DataDocument document) =>
         WriteToUtf8Bytes(document, CsvDialect.Default);
 
-    /// <summary>Writes a document to a new UTF-8 byte array with a dialect.</summary>
-    /// <param name="document">The document; must not be <see langword="null"/>.</param>
-    /// <param name="dialect">The dialect; must not be <see langword="null"/>.</param>
-    /// <returns>The UTF-8 bytes, or a failure from <see cref="Write(DataDocument, IBufferWriter{byte}, CsvDialect)"/>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/> or <paramref name="dialect"/> is <see langword="null"/>.</exception>
     public static Result<byte[]> WriteToUtf8Bytes(DataDocument document, CsvDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -149,13 +110,6 @@ public static class CsvDataWriter
         return Utf8Buffer.ToUtf8Bytes((document, dialect), static (state, writer) => Write(state.document, writer, state.dialect));
     }
 
-    // A temporal value is written in the consumer's canonical CSV form rather
-    // than the JSON-oriented ToInvariantText: a date is yyyy-MM-dd, a time is
-    // HH:mm:ss and a timestamp is a naive yyyy-MM-ddTHH:mm:ss, each with the
-    // fractional part only when it is non-zero (up to seven digits, trailing
-    // zeros trimmed). A timestamp's offset, Z or Kind suffix is dropped, so a
-    // non-canonical temporal input is normalised on write. The caller only calls
-    // this for the three temporal kinds.
     private static string ToCsvTemporal(DataValue value)
     {
         if (value.Kind == DataKind.Date)

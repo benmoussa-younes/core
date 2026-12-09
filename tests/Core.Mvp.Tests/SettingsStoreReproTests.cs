@@ -6,8 +6,6 @@ using Core.Platform.Linux;
 
 namespace Core.Mvp.Tests;
 
-// Regression cases for the settings-store findings: the permission guarantees
-// JsonSettingsStore<T> documents, and the platform-port bypass in Clear.
 public sealed class SettingsStoreReproTests : IDisposable
 {
     private const UnixFileMode OwnerOnly =
@@ -37,9 +35,6 @@ public sealed class SettingsStoreReproTests : IDisposable
     private JsonAppearanceStore Store(string path) =>
         new(path, new LinuxAtomicFileWriterFactory(), new LinuxFileSystemAdapter());
 
-    // The store refuses a group- or world-writable state directory, as the host
-    // does; the process umask here makes a bare CreateDirectory group-writable,
-    // so the fixture states the mode it means.
     private void CreateStateDirectory()
     {
         Directory.CreateDirectory(_directory);
@@ -76,9 +71,6 @@ public sealed class SettingsStoreReproTests : IDisposable
     [Fact]
     public void ClearDoesNotUnlinkASymbolicLinkAtTheSettingsPath()
     {
-        // WHY: Load refuses a final link and Save refuses to replace one, so Clear
-        // must not follow the opposite policy and act on an entry the store never
-        // wrote.
         CreateStateDirectory();
         var target = Path.Combine(_directory, "target.json");
         File.WriteAllText(target, "{}");
@@ -96,9 +88,6 @@ public sealed class SettingsStoreReproTests : IDisposable
     [Fact]
     public void AStorePathWithAnEmbeddedNulIsRejectedAtConstruction()
     {
-        // A path with an interior NUL cannot name a file: the platform encoding
-        // truncates it at the first NUL while File.Delete throws ArgumentException,
-        // which the Clear catch filter does not cover. The boundary rejects it.
         var path = string.Concat(Path.Combine(_directory, "preferences.json"), "\0", "/../../etc/shadow");
 
         Assert.Throws<ArgumentException>(() => Store(path));

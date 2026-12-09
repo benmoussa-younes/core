@@ -6,27 +6,10 @@ using System.Text.RegularExpressions;
 
 namespace Core.Text;
 
-/// <summary>
-/// The pure find/replace engine: text in, matches or edited text out. The
-/// regular-expression path is never compiled, because <c>RegexOptions.Compiled</c>
-/// needs runtime code generation and the shipping form is Native AOT; every
-/// pattern gets a match timeout so a pathological query cannot hang a window.
-/// </summary>
-/// <remarks>
-/// For a pattern that comes from the operator, call <see cref="Validate"/> first
-/// and show its message; a valid but catastrophic pattern still reaches the
-/// timeout, which every search method surfaces as
-/// <see cref="RegexMatchTimeoutException"/>.
-/// </remarks>
 public static class TextSearch
 {
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(250);
 
-    /// <summary>Checks a query before it is used.</summary>
-    /// <param name="query">The query.</param>
-    /// <param name="options">The search rules.</param>
-    /// <returns>An error message, or <see langword="null"/> when the query is usable.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="query"/> or <paramref name="options"/> is <see langword="null"/>.</exception>
     public static string? Validate(string query, SearchOptions options)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -48,13 +31,6 @@ public static class TextSearch
         }
     }
 
-    /// <summary>Finds every match.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="query">The query.</param>
-    /// <param name="options">The search rules.</param>
-    /// <returns>The matches, in order.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="text"/>, <paramref name="query"/> or <paramref name="options"/> is <see langword="null"/>.</exception>
-    /// <exception cref="RegexMatchTimeoutException">The pattern exceeded its match timeout.</exception>
     public static IReadOnlyList<TextMatch> FindAll(string text, string query, SearchOptions options)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -69,14 +45,6 @@ public static class TextSearch
         return options.UseRegex ? FindAllRegex(text, query, options) : FindAllLiteral(text, query, options);
     }
 
-    /// <summary>Finds the first match at or after an index.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="query">The query.</param>
-    /// <param name="options">The search rules.</param>
-    /// <param name="from">The index to search from.</param>
-    /// <returns>The match, or <see langword="null"/> when there is none.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="text"/>, <paramref name="query"/> or <paramref name="options"/> is <see langword="null"/>.</exception>
-    /// <exception cref="RegexMatchTimeoutException">The pattern exceeded its match timeout.</exception>
     public static TextMatch? FindFrom(string text, string query, SearchOptions options, int from)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -94,14 +62,6 @@ public static class TextSearch
         return null;
     }
 
-    /// <summary>Replaces every match.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="query">The query.</param>
-    /// <param name="replacement">The replacement; in regular-expression mode it may name groups.</param>
-    /// <param name="options">The search rules.</param>
-    /// <returns>The edited text and the caret after it.</returns>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="RegexMatchTimeoutException">The pattern exceeded its match timeout.</exception>
     public static TextReplacement ReplaceAll(string text, string query, string replacement, SearchOptions options)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -141,15 +101,6 @@ public static class TextSearch
         return new TextReplacement(replaced, replaced.Length, 0);
     }
 
-    /// <summary>Replaces the first match at or after an index.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="query">The query.</param>
-    /// <param name="replacement">The replacement; in regular-expression mode it may name groups.</param>
-    /// <param name="options">The search rules.</param>
-    /// <param name="from">The index to search from.</param>
-    /// <returns>The edited text and the selection, or <see langword="null"/> when there is no match.</returns>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="RegexMatchTimeoutException">The pattern exceeded its match timeout.</exception>
     public static TextReplacement? ReplaceOne(
         string text,
         string query,

@@ -8,8 +8,6 @@ using Core.UI.Tray;
 
 namespace Core.UI.IntegrationTests;
 
-// The proof the headless suite cannot give: a real dispatcher that enforces the
-// thread, and a window that reaches the compositor.
 [Collection("desktop")]
 public sealed class ShellIntegrationTests
 {

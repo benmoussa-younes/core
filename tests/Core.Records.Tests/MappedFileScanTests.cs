@@ -8,7 +8,6 @@ namespace Core.IO.Records.Tests;
 
 public sealed class MappedFileScanTests
 {
-    // Newlines at indices 2, 4, 7 and 10.
     private static readonly byte[] Sample = [1, 2, 10, 3, 10, 4, 5, 10, 6, 7, 10];
 
     [Fact]

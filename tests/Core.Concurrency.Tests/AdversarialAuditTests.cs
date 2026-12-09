@@ -6,30 +6,16 @@ using Core.Concurrency.Platform.Linux;
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// The adversarial audit of the optimized <c>Core.Concurrency</c>:
-/// independent attempts to break the ceiling, the lowest-index determinism, the
-/// front abort, the claim cursor at the type's edge, the per-worker buffer pool
-/// and the race surface. Each test encodes the property it attacks; a failure is
-/// a real defect, not a missing test.
-/// </summary>
 public sealed class AdversarialAuditTests
 {
     private static int PhysicalCeiling => ProcessorTopology.PhysicalCoreCount();
 
     private static int LogicalCeiling => ProcessorTopology.LogicalProcessorCount();
 
-    // ---------------------------------------------------------------------
-    // Ceiling: try to exceed the physical / logical budget, nested, with many
-    // independent contexts and a deep recursion.
-    // ---------------------------------------------------------------------
 
     [Fact]
     public void Many_independent_contexts_do_not_multiply_the_budget_inside_one_context()
     {
-        // The ceiling is per-context; two contexts each honour their own physical
-        // ceiling. This asserts neither one leaks a second pool's worth of threads
-        // into the other and each stays at its ceiling under a nested storm.
         using var first = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 2, WorkerStackBytes = 1024 * 1024 });
         using var second = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 2, WorkerStackBytes = 1024 * 1024 });
 
@@ -46,10 +32,6 @@ public sealed class AdversarialAuditTests
     [Fact]
     public void A_bounded_recursion_shares_the_budget_and_never_multiplies_it()
     {
-        // A bounded linear recursion 200 levels deep: each level enters a 2-worker
-        // call but only one branch continues, so the tree is a chain of 200 nodes.
-        // Without a shared budget the pool would grow ~linearly with depth. It must
-        // settle at the physical ceiling and complete.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration
         {
             WorkerCount = 2,
@@ -100,9 +82,6 @@ public sealed class AdversarialAuditTests
     [Fact]
     public void A_wide_recursion_at_the_ceiling_completes_without_aborting_the_process()
     {
-        // MAJOR 6 shape: a wide recursion (branching 3) at depth 13 tried ~850
-        // threads and aborted the process before the cap. At the cap it must stay at
-        // the ceiling and complete.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration
         {
             WorkerCount = 2,
@@ -155,17 +134,10 @@ public sealed class AdversarialAuditTests
         Assert.True(context.WorkerCount <= LogicalCeiling, $"pool holds {context.WorkerCount}, ceiling {LogicalCeiling}");
     }
 
-    // ---------------------------------------------------------------------
-    // Lowest-index failure determinism under Front and under load.
-    // ---------------------------------------------------------------------
 
     [Fact]
     public void A_front_failure_with_a_slow_lower_index_still_reports_the_lowest_index()
     {
-        // ATTACK on the Front contract. Item 0 fails *late* (behind a sleep), item 1
-        // fails *early*. Front returns on the first recorded failure, so item 1 is
-        // recorded first. The documented contract is that the *lowest-index* failure
-        // is surfaced. If Front surfaces item 1, the contract is broken.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
 
         var result = context.For(
@@ -201,10 +173,6 @@ public sealed class AdversarialAuditTests
     [Fact]
     public void A_front_failure_at_the_front_ordinal_returns_without_waiting_for_the_wave()
     {
-        // The promptness the fix must preserve: when the first failure IS the
-        // front-most ordinal, no lower ordinal exists to still fail, so Front returns
-        // without waiting for the sleeping items. The fix must not turn this into a
-        // full drain.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 8 });
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -238,9 +206,6 @@ public sealed class AdversarialAuditTests
     [Fact]
     public void A_front_failure_unblocked_by_its_abort_action_still_surfaces_the_lowest_index()
     {
-        // A lower-indexed item is BLOCKED (not just slow). The abort action releases
-        // it so the fix can join it and record its lower-index failure. Without the
-        // release the test could only time out, so the abort action is the escape.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
         using var release = new ManualResetEventSlim(false);
 
@@ -274,8 +239,6 @@ public sealed class AdversarialAuditTests
     [Fact]
     public void Run_treats_front_and_drain_identically_for_a_single_task()
     {
-        // A single task has no wave to abandon, so AbortMode does not change Run's
-        // behaviour: both modes wait for the one task and report its failure.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
 
         foreach (var mode in new[] { AbortMode.Front, AbortMode.Drain })
@@ -292,9 +255,6 @@ public sealed class AdversarialAuditTests
     [Fact]
     public async Task The_lowest_index_failure_holds_under_repeated_concurrent_load()
     {
-        // Run the three-fault determinism check while a sibling load runs, so a
-        // scheduling-dependent ordering is exercised. ClaimOne and ClaimChunk must
-        // both surface index 10 every run.
         var token = TestContext.Current.CancellationToken;
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 8 });
         using var loadStop = new CancellationTokenSource();
@@ -345,9 +305,6 @@ public sealed class AdversarialAuditTests
         }
     }
 
-    // ---------------------------------------------------------------------
-    // ClaimChunk at the long extremes.
-    // ---------------------------------------------------------------------
 
     [Theory]
     [InlineData(WorkPartition.ClaimOne)]
@@ -355,10 +312,6 @@ public sealed class AdversarialAuditTests
     [InlineData(WorkPartition.StaticChunks)]
     public void A_range_spanning_the_whole_long_domain_runs_every_ordinal_once(WorkPartition partition)
     {
-        // A span wider than long.MaxValue: the count saturates and the index maps
-        // through Int128. The run must visit every ordinal exactly once and never
-        // wrap. The body records the index and stops claiming after a bounded sample
-        // so the test is finite; the cursor still hands out ordinals in order.
         long[] expected = [long.MinValue, -1, long.MaxValue - 1];
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
 
@@ -378,9 +331,6 @@ public sealed class AdversarialAuditTests
     [Fact]
     public void A_chunk_cursor_past_the_end_claims_nothing_and_never_wraps()
     {
-        // The chunk cursor's _claimed is a long and the chunk is added with
-        // Interlocked.Add. Claiming past the end must stop, and the ordinal must
-        // never wrap negative.
         var cursor = new ChunkCursor(start: 0, count: 5, step: 1);
 
         var claimed = new List<(long First, int Length)>();
@@ -391,7 +341,6 @@ public sealed class AdversarialAuditTests
 
         Assert.Equal([(0L, 2), (2L, 2), (4L, 1)], claimed);
 
-        // A second attempt after exhaustion stays exhausted.
         Assert.False(cursor.TryClaim(2, out _, out var empty));
         Assert.Equal(0, empty);
     }
@@ -414,15 +363,10 @@ public sealed class AdversarialAuditTests
         Assert.All(visits.Values, value => Assert.Equal(1, value));
     }
 
-    // ---------------------------------------------------------------------
-    // AbortMode.Front: no-starvation and the weakest-contract disclosure.
-    // ---------------------------------------------------------------------
 
     [Fact]
     public void Front_and_Drain_both_surface_the_same_first_failure_on_a_single_fault()
     {
-        // A single fault makes the two modes agree on the reported failure; only the
-        // latency differs. This pins that the mode never changes *what* is reported.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
 
         var drain = context.For(
@@ -461,8 +405,6 @@ public sealed class AdversarialAuditTests
     [Fact]
     public void A_run_that_ignores_front_still_runs_no_body_after_it_returns()
     {
-        // Run documents that a failure follows the call's failure policy. Whatever
-        // the policy, once Run returns no body of that call may still be running.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
 
         var running = 0;
@@ -480,9 +422,6 @@ public sealed class AdversarialAuditTests
         Assert.Equal(0, Volatile.Read(ref running));
     }
 
-    // ---------------------------------------------------------------------
-    // WorkerBufferPool: identity, growth and no leak.
-    // ---------------------------------------------------------------------
 
     [Fact]
     public void Every_worker_gets_its_own_buffer_and_no_buffer_is_shared()
@@ -527,8 +466,6 @@ public sealed class AdversarialAuditTests
 
         Assert.Equal(0, shared);
 
-        // One buffer per worker that actually ran a body, never shared between
-        // workers, and never more buffers than the pool holds workers.
         Assert.NotEmpty(buffersByWorker);
         Assert.True(
             buffersByWorker.Count <= context.WorkerCount,
@@ -549,8 +486,6 @@ public sealed class AdversarialAuditTests
             grown = buffer.Capacity;
         });
 
-        // The buffer is per worker for the context's life: the grown capacity is
-        // still there on the next call.
         context.Run(() =>
         {
             var buffer = context.WorkerBuffer(pool);
@@ -561,11 +496,6 @@ public sealed class AdversarialAuditTests
     [Fact]
     public void A_buffer_ensure_above_the_power_of_two_cap_is_not_a_negative_length()
     {
-        // ATTACK: `Ensure` rounds up to a power of two. For a request above 2^30 the
-        // rounded value is 2^31, which wrapped to a negative `int` and made
-        // `new T[negative]` throw an `OverflowException`. The request must either
-        // return a span of at least the requested length or fail as an allocation
-        // failure, never as a bogus negative-length error.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 1 });
         using var pool = context.RegisterBufferPool<byte>(initialCapacity: 4);
 
@@ -574,17 +504,12 @@ public sealed class AdversarialAuditTests
 
         Assert.NotNull(buffer);
 
-        // A request that cannot be satisfied should surface the allocation failure,
-        // not an OverflowException from a negative length.
         var threw = Record.Exception(() => buffer!.Ensure(1_500_000_000));
         Assert.True(
             threw is null or OutOfMemoryException,
             $"expected null or OutOfMemoryException, got {threw?.GetType().Name}: {threw?.Message}");
     }
 
-    // ---------------------------------------------------------------------
-    // BoundedQueue: MPMC hammering.
-    // ---------------------------------------------------------------------
 
     [Fact]
     public async Task A_bounded_queue_survives_a_many_producer_many_consumer_hammer()
@@ -637,16 +562,10 @@ public sealed class AdversarialAuditTests
         Assert.All(seen.Values, count => Assert.Equal(1, count));
     }
 
-    // ---------------------------------------------------------------------
-    // Dispose / lifecycle under nesting.
-    // ---------------------------------------------------------------------
 
     [Fact]
     public void Disposing_after_a_front_abort_waits_for_the_background_drain()
     {
-        // A Front call returns while its bodies drain. Dispose must wait for that
-        // drain before joining, or it joins a worker mid-body. The observable
-        // contract: Dispose returns only once no body is running.
         var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 8 });
         var running = 0;
 

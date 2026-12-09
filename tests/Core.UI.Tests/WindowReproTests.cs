@@ -18,8 +18,6 @@ public sealed class WindowReproTests
     [Fact]
     public async Task ApplyPlacement_refuses_a_NaN_size()
     {
-        // NaN passes `placement.Width <= 0` because every comparison with NaN is
-        // false, so the guard the code documents does not fire.
         await Headless.Dispatch(() =>
         {
             var window = new CoreWindow(new FakeTrayService()) { Width = 800, Height = 600 };
@@ -37,8 +35,6 @@ public sealed class WindowReproTests
     [Fact]
     public async Task A_closed_tab_releases_its_presenter()
     {
-        // The assertion runs while the window is reachable, so a presenter the
-        // window still references cannot be collected.
         await Headless.Dispatch(() =>
         {
             var window = new CoreWindow(new FakeTrayService());
@@ -56,8 +52,6 @@ public sealed class WindowReproTests
         });
     }
 
-    // Not inlined: a local of the caller would keep the presenter reachable on its
-    // own stack frame and hide the retention under test.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference CloseATab(CoreWindow window)
     {

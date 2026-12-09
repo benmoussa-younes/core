@@ -11,14 +11,12 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <Deterministic>true</Deterministic>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">linux-x64</RuntimeIdentifier>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
-  <!-- Release identity. Core is consumed by ProjectReference, so no package is
-       produced; the version and the licensing identity stay on the assemblies. -->
   <PropertyGroup>
     <VersionPrefix Condition="'$(VersionPrefix)' == ''">0.4.2</VersionPrefix>
-    <!-- The gate reads this back: it proves the props declared the version, not the SDK default. -->
     <CoreVersionPrefixDeclared>$(VersionPrefix)</CoreVersionPrefixDeclared>
     <Authors>Younes BENMOUSSA</Authors>
     <Company>Younes BENMOUSSA</Company>

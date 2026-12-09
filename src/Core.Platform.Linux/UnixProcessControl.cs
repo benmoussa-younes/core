@@ -6,17 +6,6 @@ using System.Text;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// The process-wide hardening switches a secret-bearing process sets at startup:
-/// the dumpable and no-new-privileges flags, and the thread name.
-/// </summary>
-/// <remarks>
-/// A refusal is <see langword="false"/> with the <c>errno</c> in an out
-/// parameter, and a getter returns the kernel's value; a name that does not fit
-/// is an <see cref="System.ArgumentException"/> (a caller fault). Setting
-/// <c>PR_SET_NO_NEW_PRIVILEGES</c> is irreversible for the process, so a caller
-/// sets it once, after its privileged setup.
-/// </remarks>
 [SupportedOSPlatform("linux")]
 public static class UnixProcessControl
 {
@@ -29,10 +18,6 @@ public static class UnixProcessControl
     private const int NameCapacity = 16;
     private const ulong One = 1;
 
-    /// <summary>Sets whether another process may trace or dump this one.</summary>
-    /// <param name="dumpable">Whether the process stays dumpable and traceable.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when the kernel accepted the flag.</returns>
     public static bool TrySetDumpable(bool dumpable, out LinuxErrno error)
     {
         error = LinuxErrno.None;
@@ -52,10 +37,6 @@ public static class UnixProcessControl
         return true;
     }
 
-    /// <summary>Reads whether another process may trace or dump this one.</summary>
-    /// <param name="dumpable">Whether the process is dumpable, including the root-only mode.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when the kernel reported the flag.</returns>
     public static bool TryGetDumpable(out bool dumpable, out LinuxErrno error)
     {
         dumpable = false;
@@ -79,9 +60,6 @@ public static class UnixProcessControl
         return true;
     }
 
-    /// <summary>Sets the irreversible no-new-privileges flag.</summary>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when the kernel accepted the flag.</returns>
     public static bool TrySetNoNewPrivileges(out LinuxErrno error)
     {
         error = LinuxErrno.None;
@@ -101,10 +79,6 @@ public static class UnixProcessControl
         return true;
     }
 
-    /// <summary>Reads the no-new-privileges flag.</summary>
-    /// <param name="enabled">Whether the flag is set.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when the kernel reported the flag.</returns>
     public static bool TryGetNoNewPrivileges(out bool enabled, out LinuxErrno error)
     {
         enabled = false;
@@ -128,12 +102,6 @@ public static class UnixProcessControl
         return true;
     }
 
-    /// <summary>Sets the current thread's name, at most 15 UTF-8 bytes.</summary>
-    /// <param name="name">The new name.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when the kernel accepted the name.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="name"/> does not fit in 15 UTF-8 bytes.</exception>
     public static unsafe bool TrySetName(string name, out LinuxErrno error)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -168,10 +136,6 @@ public static class UnixProcessControl
         return true;
     }
 
-    /// <summary>Reads the current thread's name.</summary>
-    /// <param name="name">The thread name when the call succeeds; an empty string otherwise.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when the kernel reported the name.</returns>
     public static unsafe bool TryGetName(out string name, out LinuxErrno error)
     {
         name = string.Empty;

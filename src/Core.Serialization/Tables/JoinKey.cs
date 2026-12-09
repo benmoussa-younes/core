@@ -3,7 +3,4 @@
 
 namespace Core.Serialization.Tables;
 
-/// <summary>One key column pair of a join.</summary>
-/// <param name="LeftColumn">The key column in the left table.</param>
-/// <param name="RightColumn">The key column in the right table.</param>
 public readonly record struct JoinKey(string LeftColumn, string RightColumn);

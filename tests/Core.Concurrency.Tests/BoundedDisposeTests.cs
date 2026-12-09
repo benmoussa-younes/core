@@ -3,11 +3,6 @@
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// R8 (bounded dispose, owner decision 2026-10-18): a dispose never waits forever for
-/// a body that does not return. The worker threads are background threads, so an
-/// abandoned worker cannot keep the process alive.
-/// </summary>
 public sealed class BoundedDisposeTests
 {
     private static readonly TimeSpan Budget = WorkerPool.DisposeBudget;
@@ -19,8 +14,6 @@ public sealed class BoundedDisposeTests
         var pool = new WorkerPool(initialCount: 1, stackBytes: 256 * 1024);
         var worker = pool.Rent(1).Single();
 
-        // Hand the worker a wave whose body blocks until the test releases it: the
-        // worker is mid-body when the pool is disposed.
         using var gate = new ManualResetEventSlim(false);
         using var started = new ManualResetEventSlim(false);
         using var failures = new FailureRecord(collectAll: false);
@@ -36,13 +29,10 @@ public sealed class BoundedDisposeTests
         pool.Dispose();
         stopwatch.Stop();
 
-        // Bounded by the pool budget (plus the drain wait that precedes the joins),
-        // never by the blocked body, which would wait forever.
         Assert.True(
             stopwatch.Elapsed <= (2 * Budget) + TimeSpan.FromSeconds(2),
             $"Dispose took {stopwatch.Elapsed}, beyond the budget");
 
-        // Release the body; the abandoned worker leaves on its own.
         gate.Set();
         Assert.True(worker.Thread.Join(TimeSpan.FromSeconds(10)));
     }

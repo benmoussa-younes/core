@@ -8,8 +8,6 @@ using Core.UI.Hosting;
 
 namespace Core.UI.Tests;
 
-// The shell has one classification for its catch blocks: every failure shows a
-// banner, and a programming fault also reaches the crash log.
 [Collection("headless")]
 public sealed class LifecycleFailureTests : IDisposable
 {

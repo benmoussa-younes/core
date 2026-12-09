@@ -30,7 +30,6 @@ public sealed class PathRedactionTests
     [Fact]
     public void Scrub_redacts_a_home_path_embedded_in_a_message()
     {
-        // A stack trace carries the path after " in ", which ForMessage leaves alone.
         var text = "   at App.Main() in /home/user/src/Program.cs:line 42";
 
         Assert.Equal(
@@ -42,8 +41,6 @@ public sealed class PathRedactionTests
     [Fact]
     public void Scrub_redacts_before_punctuation_quotes_and_an_escaped_newline()
     {
-        // A log line escapes control characters first, so a real newline arrives as
-        // the two characters \n; a quote or a comma is just as much a boundary.
         Assert.Equal("'~'", PathRedaction.Scrub("'/home/user'", "/home/user"));
         Assert.Equal("~/a.txt.", PathRedaction.Scrub("/home/user/a.txt.", "/home/user"));
         Assert.Equal("Path=~, missing", PathRedaction.Scrub("Path=/home/user, missing", "/home/user"));

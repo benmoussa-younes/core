@@ -9,20 +9,11 @@ using Core.Mvp.Services;
 
 namespace Core.UI.Preferences;
 
-/// <summary>
-/// The <see cref="IAppearanceService"/>: it owns the appearance choices, applies
-/// the theme variant and the accent to the running <see cref="Application"/> and
-/// persists them through an <see cref="IAppearanceStore"/> when the operator asked
-/// to remember.
-/// </summary>
 public sealed class AppearanceService : IAppearanceService
 {
     private readonly IAppearanceStore _store;
     private AppearanceSettings _current;
 
-    /// <summary>Initializes a new instance of the <see cref="AppearanceService"/> class.</summary>
-    /// <param name="store">The persistence seam.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="store"/> is <see langword="null"/>.</exception>
     public AppearanceService(IAppearanceStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -31,10 +22,8 @@ public sealed class AppearanceService : IAppearanceService
         _current = store.Load() ?? AppearanceSettings.Default;
     }
 
-    /// <inheritdoc />
     public AppearanceSettings Current => _current;
 
-    /// <inheritdoc />
     public void ChooseTheme(ThemePreference theme)
     {
         if (!Enum.IsDefined(theme))
@@ -49,8 +38,6 @@ public sealed class AppearanceService : IAppearanceService
         Persist();
     }
 
-    /// <inheritdoc />
-    /// <exception cref="ArgumentException"><paramref name="key"/> is empty or not in the accent palette.</exception>
     public void ChooseAccent(string key)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
@@ -67,7 +54,6 @@ public sealed class AppearanceService : IAppearanceService
         Persist();
     }
 
-    /// <inheritdoc />
     public void SetRemember(bool remember)
     {
         UiServices.Dispatcher.VerifyAccess();
@@ -84,17 +70,12 @@ public sealed class AppearanceService : IAppearanceService
         }
     }
 
-    /// <inheritdoc />
     public void Apply()
     {
         UiServices.Dispatcher.VerifyAccess();
 
         ApplyTheme();
 
-        // A settings file from an older release can name an accent that has since
-        // been removed or renamed. Loading is best-effort, so an unknown key must
-        // not turn startup into an ArgumentException; the operator can choose a
-        // new accent, and ChooseAccent still rejects an unknown key.
         if (_current.AccentKey is { Length: > 0 } key && AccentPalette.Find(key) is not null)
         {
             ApplyAccent(key);
@@ -111,9 +92,6 @@ public sealed class AppearanceService : IAppearanceService
 
     private void TrySave()
     {
-        // A state directory can be read-only or full. Persisting an appearance
-        // preference is best-effort, like loading it; it must not turn a theme
-        // change or a window close into an unhandled platform exception.
         try
         {
             _store.Save(_current);

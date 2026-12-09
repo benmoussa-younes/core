@@ -239,9 +239,9 @@ public sealed class CsvDataTests
     }
 
     [Theory]
-    [InlineData("2026-01-01\n12:00:00\n")] // a date and a time of day
-    [InlineData("1\n2026-01-01\n")] // a number and a date
-    [InlineData("1-2-3\n")] // date-shaped but not a date
+    [InlineData("2026-01-01\n12:00:00\n")]
+    [InlineData("1\n2026-01-01\n")]
+    [InlineData("1-2-3\n")]
     public void An_ambiguous_or_invalid_temporal_shape_is_text(string body)
     {
         var document = Read("v\n" + body);
@@ -265,7 +265,6 @@ public sealed class CsvDataTests
             DataValue.From(12.34m),
             DataValue.From(new DateOnly(2026, 6, 5)),
             DataValue.From(new TimeOnly(8, 9, 10)),
-            // CSV writes a naive timestamp, so the round-trip kind is Unspecified.
             DataValue.From(new DateTime(2026, 6, 5, 8, 9, 10)),
         ]);
 
@@ -336,9 +335,9 @@ public sealed class CsvDataTests
     }
 
     [Theory]
-    [InlineData("\"99:99\"")] // time-shaped, not a time
-    [InlineData("\"2026-01-01T99:99\"")] // timestamp-shaped, not a timestamp
-    [InlineData("\"2026-01-01x12:00\"")] // the wrong separator
+    [InlineData("\"99:99\"")]
+    [InlineData("\"2026-01-01T99:99\"")]
+    [InlineData("\"2026-01-01x12:00\"")]
     public void A_quoted_invalid_temporal_shape_is_text(string field)
     {
         var document = Read("v\n" + field + "\n");

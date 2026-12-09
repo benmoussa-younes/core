@@ -2,30 +2,6 @@
 # SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 import "../modules/verdict" as verdict
-# lint-comments — refuse a comment added since the base that does not carry its form.
-#
-#   tools/scripts/binaries/lint-comments [--base <rev>] [<repository>]
-#
-# It reads the added lines of `git diff <from> --unified=0`, where <from> is the
-# merge base of the base and HEAD and the working tree is included, so a pull
-# request is judged and the released lines are grandfathered. The base is `main`
-# when it exists, else the first parent of HEAD, else HEAD; a checkout of the base
-# itself judges the commit that landed, and `--base` overrides the choice.
-#
-# A .cs line whose first non-space characters are `//` (but not `///`) is refused
-# unless it carries `// WHY:`; an added `///` line is refused when the declaration
-# it documents is private (PRIVATE-DOC). A .scs file or an extensionless scripts
-# binary under tools/scripts/ refuses an inline `#` after code unless it carries
-# `# WHY:`; a full-line `#` comment is allowed.
-#
-# Every code file (C#, a .csproj/.props/.targets/.slnx, a .axaml, a workflow,
-# a scripts program or module), tracked or not, opens with the two SPDX header
-# lines, after a scripts shebang and an optional UTF-8 BOM; a file without them
-# is refused even when the diff does not touch it, so removing a header cannot
-# pass silently, and an unreadable code file is refused rather than skipped. The
-# `// SPDX-` lines are licensing metadata, never narration.
-#
-# It writes nothing and needs no privilege.
 
 let mutable success = true
 let mutable explicit_base = ""
@@ -76,7 +52,6 @@ function git_output(location: string, arguments: list<string>) -> string {
     }
 }
 
-# The added line numbers of each changed file, in diff order.
 function added_lines(diff: string) -> map<string, list<integer>> {
     let mutable added: map<string, list<integer>> = {}
     let mutable file = ""
@@ -133,8 +108,6 @@ function is_scripts_source(rel: string) -> boolean {
     return not name.contains(".")
 }
 
-# A code file is one that carries source; documentation and the configuration
-# files that cannot hold a comment (JSON) are outside the header rule.
 function is_code_file(rel: string) -> boolean {
     if is_scripts_source(rel) {
         return true
@@ -146,10 +119,6 @@ function is_comment_line(text: string) -> boolean {
     return text.starts_with("//") or text.starts_with("#") or text.starts_with("<!--")
 }
 
-# The two SPDX lines are the licence notice the repository already declares in
-# REUSE.toml; requiring them per file is what makes a removal visible. A UTF-8
-# BOM is stripped first: a Windows editor must not turn a valid header into a
-# false positive.
 function has_spdx_header(content: string) -> boolean {
     let lines = content.strip_prefix("\u{FEFF}").lines()
     let mutable index = 0
@@ -190,8 +159,6 @@ function header_defects(repository: path, rel: string) -> list<string> {
             content = text
         }
         error(_) => {
-            # A deleted file has no header to check; a file that exists but cannot
-            # be read must fail the gate instead of passing unverified.
             if filesystem.path_exists(repository / rel) {
                 let mutable unreadable: list<string> = ["{rel}:1: UNREADABLE"]
                 return unreadable
@@ -217,9 +184,6 @@ function leading_spaces(line: string) -> string {
     return prefix
 }
 
-# An inline `#` is a `#` outside a string literal, not the first non-space
-# character. A model name such as `deepseek-flash#low` is not a comment, and a
-# `#` inside a quoted string never starts one.
 function has_inline_hash(line: string) -> boolean {
     let stripped = line.strip_prefix(leading_spaces(line))
     if stripped.starts_with("#") {
@@ -245,9 +209,6 @@ function has_inline_hash(line: string) -> boolean {
     return false
 }
 
-# A declaration line names a type, a member or a local: it carries a parameter
-# or argument list (a signature, a member access, a call whose opening brace is
-# on its own line) or assigns a value.
 function is_declaration(text: string) -> boolean {
     if text.starts_with("///") {
         return false
@@ -261,9 +222,6 @@ function is_declaration(text: string) -> boolean {
     return text.ends_with("\{") or text.ends_with("\}") or (text.ends_with(";") and text.contains("="))
 }
 
-# "private" when one of the two lines after the `///` line is a declaration
-# naming `private`, "public" otherwise: the summary documents the declaration
-# that follows it, and a doc comment never documents another doc comment.
 function find_declaration(root: path, rel: string, line: integer) -> string {
     let mutable content = ""
     match filesystem.read_file(root / rel) {
@@ -285,8 +243,6 @@ function find_declaration(root: path, rel: string, line: integer) -> string {
     return "public"
 }
 
-# The declaration a summary documents: a line that is not a comment, is not
-# blank, reads as a declaration and names `private`.
 function is_private_declaration(raw: string) -> boolean {
     let text = raw.trim_whitespace()
     if text == "" or text.starts_with("//") {
@@ -295,7 +251,6 @@ function is_private_declaration(raw: string) -> boolean {
     return is_declaration(text) and text.contains("private")
 }
 
-# An untracked file is entirely added, so every line of it is judged.
 function all_lines(repository: path, rel: string) -> list<integer> {
     let mutable content = ""
     match filesystem.read_file(repository / rel) {
@@ -314,9 +269,6 @@ function all_lines(repository: path, rel: string) -> list<integer> {
     return numbers
 }
 
-# One defect per added line that carries a comment. The body is a function so a
-# `return` leaves this pass only, never the whole script: a top-level `match`
-# arm is not a block for `return`, `break` or `continue`.
 function defects_of(repository: path, rel: string, numbers: list<integer>) -> list<string> {
     let mutable defects: list<string> = []
     let mutable content = ""
@@ -370,8 +322,6 @@ if base == "" {
         base = "HEAD"
     }
 }
-# A checkout of the base itself still judges the commit that landed, not an
-# empty tree; an explicit `--base HEAD` keeps the working tree only.
 if base != "HEAD" and git_succeeds(location, ["rev-parse", "--verify", "--quiet", "HEAD^"]) {
     let head = git_output(location, ["rev-parse", "HEAD"]).trim_whitespace()
     let resolved = git_output(location, ["rev-parse", base]).trim_whitespace()
@@ -438,8 +388,6 @@ match process.run(process.request("git", ["-C", repository_location, "ls-files",
     }
 }
 
-# Every tracked code file carries its header, even when the diff does not touch
-# it: a removal is a deletion only, which an added-line rule cannot see.
 match process.run(process.request("git", ["-C", repository_location, "ls-files", "--full-name"])) {
     ok(completed) => {
         if completed.exit_code != 0 {

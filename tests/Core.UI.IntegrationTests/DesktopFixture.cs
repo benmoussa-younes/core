@@ -8,9 +8,6 @@ using Core.UI.Hosting;
 
 namespace Core.UI.IntegrationTests;
 
-// Hosts Avalonia with the real Linux backend on its own thread, so the dispatcher
-// enforces thread affinity and a window reaches the compositor. The headless suite
-// cannot prove either: its dispatcher reports CheckAccess on every thread.
 public sealed class DesktopFixture : IDisposable
 {
     private readonly CancellationTokenSource _stopping = new();

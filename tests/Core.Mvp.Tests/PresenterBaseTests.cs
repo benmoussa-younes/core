@@ -179,7 +179,6 @@ public sealed class PresenterBaseTests
 
         Assert.Null(view.LastError);
 
-        // Disposal clears the overlay even though the view outlives the presenter.
         Assert.Equal([true, false], view.BusyStates);
     }
 
@@ -330,7 +329,6 @@ public sealed class PresenterBaseTests
         first.SetResult();
         await firstTask;
 
-        // The second operation is still running, so the view stays busy.
         Assert.True(presenter.IsBusy);
 
         second.SetResult();
@@ -598,8 +596,6 @@ public sealed class PresenterBaseTests
 
         protected override async ValueTask OnInitializeAsync(CancellationToken cancellationToken)
         {
-            // This presenter models an uncooperative hook: disposal still waits
-            // for it, then releases the presenter once the failure surfaces.
             await _failure.Task;
             throw new InvalidOperationException("initialization failed");
         }
@@ -747,9 +743,6 @@ public sealed class PresenterBaseTests
     {
         public override void Post(SendOrPostCallback d, object? state)
         {
-            // A real UI context installs itself for the posted work; without it
-            // SynchronizationContext.Current inside the continuation is null and
-            // the guard would not discriminate.
             ThreadPool.QueueUserWorkItem(
                 _ =>
                 {

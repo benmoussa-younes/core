@@ -59,7 +59,6 @@ internal static partial class Program
 
     internal static bool DescriptorZero()
     {
-        // WHY: the first UnixPipe.Create loads the runtime; warm it before close(0) so no lazy load takes descriptor 0.
         var warmup = UnixPipe.Create();
 
         if (!warmup.IsSuccess)

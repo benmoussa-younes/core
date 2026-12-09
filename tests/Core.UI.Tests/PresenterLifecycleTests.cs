@@ -171,8 +171,6 @@ public sealed class PresenterLifecycleTests
 
             Assert.True(window.NotificationsHost.IsBannerOpen);
 
-            // A presenter whose initialization failed was never active, so
-            // switching away must not deactivate it.
             window.OpenTab("two", "Two", second);
             Assert.Equal(0, presenter.DeactivateCount);
 
@@ -371,8 +369,6 @@ public sealed class PresenterLifecycleTests
             window.UpdateLayout();
             window.Activate();
 
-            // The tab strip was rendered before the presenters finished activating;
-            // hit testing needs a frame that includes the current visual tree.
             _ = window.CaptureRenderedFrame();
 
             var button = window.Tabs.SelectButtons[0];

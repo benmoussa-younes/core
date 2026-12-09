@@ -6,18 +6,8 @@ using Core.Serialization.Values;
 
 namespace Core.Serialization.Tables;
 
-/// <summary>
-/// The aggregate functions a data screen needs over one column: count, sum,
-/// average, minimum, maximum, first and last. Null cells are skipped; a sum of an
-/// empty numeric column is zero, while an average, a minimum, a maximum and a
-/// first/last with no non-null cell are <c>data.empty</c> failures.
-/// </summary>
 public static class DataAggregates
 {
-    /// <summary>Counts the non-null cells.</summary>
-    /// <param name="column">The column.</param>
-    /// <returns>The non-null count.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="column"/> is <see langword="null"/>.</exception>
     public static int CountNonNull(DataColumn column)
     {
         ArgumentNullException.ThrowIfNull(column);
@@ -35,10 +25,6 @@ public static class DataAggregates
         return count;
     }
 
-    /// <summary>Sums a numeric column; nulls are skipped.</summary>
-    /// <param name="column">The column.</param>
-    /// <returns>The sum, or a failure with code <c>data.not_numeric</c> or <c>data.overflow</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="column"/> is <see langword="null"/>.</exception>
     public static Result<DataValue> Sum(DataColumn column)
     {
         ArgumentNullException.ThrowIfNull(column);
@@ -107,10 +93,6 @@ public static class DataAggregates
         }
     }
 
-    /// <summary>Averages a numeric column; nulls are skipped.</summary>
-    /// <param name="column">The column.</param>
-    /// <returns>The average, or a failure with code <c>data.empty</c>, <c>data.not_numeric</c> or <c>data.overflow</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="column"/> is <see langword="null"/>.</exception>
     public static Result<DataValue> Average(DataColumn column)
     {
         ArgumentNullException.ThrowIfNull(column);
@@ -148,22 +130,10 @@ public static class DataAggregates
         };
     }
 
-    /// <summary>Finds the smallest non-null cell.</summary>
-    /// <param name="column">The column.</param>
-    /// <returns>The minimum, or a failure with code <c>data.empty</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="column"/> is <see langword="null"/>.</exception>
     public static Result<DataValue> Min(DataColumn column) => Extremum(column, maximum: false);
 
-    /// <summary>Finds the largest non-null cell.</summary>
-    /// <param name="column">The column.</param>
-    /// <returns>The maximum, or a failure with code <c>data.empty</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="column"/> is <see langword="null"/>.</exception>
     public static Result<DataValue> Max(DataColumn column) => Extremum(column, maximum: true);
 
-    /// <summary>Finds the first non-null cell.</summary>
-    /// <param name="column">The column.</param>
-    /// <returns>The first value, or a failure with code <c>data.empty</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="column"/> is <see langword="null"/>.</exception>
     public static Result<DataValue> First(DataColumn column)
     {
         ArgumentNullException.ThrowIfNull(column);
@@ -181,10 +151,6 @@ public static class DataAggregates
         return Result<DataValue>.Failure(Empty(column));
     }
 
-    /// <summary>Finds the last non-null cell.</summary>
-    /// <param name="column">The column.</param>
-    /// <returns>The last value, or a failure with code <c>data.empty</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="column"/> is <see langword="null"/>.</exception>
     public static Result<DataValue> Last(DataColumn column)
     {
         ArgumentNullException.ThrowIfNull(column);

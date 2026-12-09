@@ -5,10 +5,6 @@ using Core.Platform.Linux;
 
 namespace Core.IO.Tests;
 
-/// <summary>
-/// The process umask is global state, so the tests that set it run in a
-/// collection xUnit never runs in parallel with another collection.
-/// </summary>
 [CollectionDefinition("process-umask", DisableParallelization = true)]
 public sealed class ProcessUmaskCollection
 {
@@ -22,7 +18,6 @@ public sealed class AtomicFileWriterUmaskTests
         UnixFileMode.GroupRead | UnixFileMode.GroupWrite |
         UnixFileMode.OtherRead | UnixFileMode.OtherWrite;
 
-    // 0077: the group and other bits are removed from a newly created file.
     private const uint Umask0077 = 0b000_111_111;
 
     [Fact]
@@ -46,8 +41,6 @@ public sealed class AtomicFileWriterUmaskTests
             _ = SetProcessUmask(previous);
         }
 
-        // 0666 & ~0077 = 0600: the constructor's mode under the process umask,
-        // never the permissive mode itself.
         Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(target));
     }
 

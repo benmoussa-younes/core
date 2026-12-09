@@ -114,9 +114,6 @@ public sealed class PromptDialogTests
             window.UpdateLayout();
             window.Activate();
 
-            // Hit testing uses the rendered scene: the prompt was hidden at the
-            // window's first frame, so it is invisible to InputHitTest until a
-            // render pass even though its layout is valid.
             _ = window.CaptureRenderedFrame();
 
             var centre = ButtonCentre(dialog, dialog.ConfirmButton);
@@ -270,8 +267,6 @@ public sealed class PromptDialogTests
 
     private static void AssertHit(Control relativeTo, Button button, Point centre)
     {
-        // The topmost hit may be the button's content presenter; the click route
-        // still bubbles through the button, so assert the hit is its descendant.
         var hit = relativeTo.InputHitTest(centre) as Visual;
 
         Assert.True(

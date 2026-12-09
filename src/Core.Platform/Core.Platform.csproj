@@ -5,7 +5,6 @@
   <PropertyGroup>
     <RootNamespace>Core.Platform</RootNamespace>
     <Description>Platform contracts and explicit composition for Core: path resolution, the file system, atomic writes, memory mapping, single-instance ownership and the host services port. The Linux adapters live in Core.Platform.Linux; a product supplies its own CorePlatform.</Description>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsAotCompatible>true</IsAotCompatible>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>10.0-recommended</AnalysisLevel>

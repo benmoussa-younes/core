@@ -907,7 +907,6 @@ public sealed class CoreWindowTests
             var window = Create();
             window.Show();
 
-            // A single screen enters through Push and never opens a tab.
             window.Push("Document", "", new FakeView());
 
             Assert.False(window.Tabs.IsVisible);
@@ -945,8 +944,6 @@ public sealed class CoreWindowTests
 
     private static void ClickAt(Window window, Control control)
     {
-        // A control just added to the tree is not arranged yet; without a layout
-        // pass it is 0x0 and the click lands on nothing.
         window.UpdateLayout();
 
         var centre = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window);

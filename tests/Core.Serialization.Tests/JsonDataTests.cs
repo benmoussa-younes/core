@@ -252,9 +252,6 @@ public sealed class JsonDataTests
     [Fact]
     public void A_streamed_row_with_a_lone_surrogate_value_falls_back_to_the_tree_read()
     {
-        // The streaming path reads values with GetString(), which throws
-        // InvalidOperationException (not JsonException) on a lone surrogate; the
-        // fallback must turn it into the same syntax failure, never let it escape.
         var result = JsonDataReader.Read(Encoding.UTF8.GetBytes("[{\"a\":\"\\ud800\"}]"));
 
         Assert.True(result.IsFailure);
@@ -355,8 +352,6 @@ public sealed class JsonDataTests
         Assert.Equal("serialization.invalid_document", result.Error.Code);
     }
 
-    // --- The additive API: the default number format is byte-identical to the
-    // legacy BCL rendering, and a caller-supplied format only changes Number cells.
 
     [Fact]
     public void The_default_number_format_keeps_the_bcl_rendering()
@@ -434,8 +429,6 @@ public sealed class JsonDataTests
     [Fact]
     public void The_widest_escape_the_raw_encoder_claims_to_write_is_the_long_form()
     {
-        // The writer sizes its scratch buffer from this number: an escape wider than
-        // it claims would be truncated instead of written.
         Assert.Equal(6, JsonEscaping.Utf8Raw.MaxOutputCharactersPerInputCharacter);
     }
 
@@ -462,9 +455,6 @@ public sealed class JsonDataTests
     [Fact]
     public void ReadNode_honours_the_supplied_maximum_depth()
     {
-        // The BCL default (64) is far below a data tree's legitimate nesting, so the
-        // depth is the caller's policy; the failure must be about depth, not be a
-        // silent stop at 64.
         var deep = new string('[', 600) + new string(']', 600);
 
         Assert.True(JsonDataReader.ReadNode(Encoding.UTF8.GetBytes(deep), 1_001).IsSuccess);
@@ -526,15 +516,12 @@ public sealed class JsonDataTests
     [InlineData("emoji 😀 combining e\u0301", "\"emoji 😀 combining e\u0301\"")]
     public void Utf8Raw_escaping_is_reversible_and_keeps_the_default_rules(string text, string expected)
     {
-        // Utf8Raw is the compact dialect: raw UTF-8 for non-ASCII, lowercase
-        // \uXXXX for every other escape and never a short form.
         var raw = Encoding.UTF8.GetString(
             JsonDataWriter.WriteNodeToUtf8Bytes(Scalar(text), JsonNumberFormat.Default, JsonEscaping.Utf8Raw).Value);
 
         Assert.Equal(expected, raw);
         Assert.Equal(text, System.Text.Json.JsonSerializer.Deserialize<string>(raw));
 
-        // The default mode is byte-for-byte the legacy BCL escaping.
         var legacy = Encoding.UTF8.GetString(JsonDataWriter.WriteNodeToUtf8Bytes(Scalar(text)).Value);
         Assert.Equal(text, System.Text.Json.JsonSerializer.Deserialize<string>(legacy));
     }
@@ -552,7 +539,6 @@ public sealed class JsonDataTests
 
         Assert.Equal("{\"café\":\"a\\\"b\\\\c\\u0009d\\u2028e\"}", raw);
 
-        // The default leaves non-ASCII escaped, uppercases hex and uses the short form.
         var legacy = Encoding.UTF8.GetString(
             JsonDataWriter.WriteNodeToUtf8Bytes(node).Value);
 
@@ -562,8 +548,6 @@ public sealed class JsonDataTests
     [Fact]
     public void Writing_a_node_deeper_than_the_writer_allows_is_a_typed_failure_not_a_crash()
     {
-        // Utf8JsonWriter refuses the 1001st container with an InvalidOperationException;
-        // the writer must turn that into serialization.depth_exceeded.
         Assert.True(JsonDataWriter.WriteNodeToUtf8Bytes(NestedNode(1_000)).IsSuccess);
 
         var tooDeep = JsonDataWriter.WriteNodeToUtf8Bytes(NestedNode(1_001), JsonNumberFormat.Default, JsonEscaping.Utf8Raw);
@@ -581,8 +565,6 @@ public sealed class JsonDataTests
     [InlineData("{\"k\":\"\\ud800\"}")]
     public void ReadNode_reports_a_lone_surrogate_as_a_syntax_failure(string json)
     {
-        // Utf8JsonReader.GetString() throws InvalidOperationException (not
-        // JsonException) on a lone surrogate; untrusted input must never escape.
         var result = JsonDataReader.ReadNode(Encoding.UTF8.GetBytes(json), 64);
 
         Assert.True(result.IsFailure);
@@ -603,9 +585,6 @@ public sealed class JsonDataTests
     [InlineData("{\"k\":\"\\udc00\"}")]
     public void Read_reports_a_lone_surrogate_as_a_syntax_failure(string json)
     {
-        // The document path streams an array of objects first; both it and the tree
-        // fallback must turn the lone-surrogate InvalidOperationException into a
-        // syntax failure rather than let it escape.
         var result = JsonDataReader.Read(Encoding.UTF8.GetBytes(json));
 
         Assert.True(result.IsFailure);
@@ -615,9 +594,6 @@ public sealed class JsonDataTests
     [Fact]
     public void Read_rejects_a_cell_bomb_before_allocating_the_rows()
     {
-        // 500 columns × 8 001 rows = 4 000 500 cells, just over MaxCells. The
-        // input is small enough to parse but would otherwise allocate millions
-        // of DataValue cells.
         var json = ObjectArray(columns: 500, rows: 8_001);
 
         var result = JsonDataReader.Read(Encoding.UTF8.GetBytes(json));

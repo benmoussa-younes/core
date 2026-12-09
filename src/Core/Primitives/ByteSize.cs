@@ -6,71 +6,28 @@ using Core.Results;
 
 namespace Core.Primitives;
 
-/// <summary>
-/// An exact, non-negative count of bytes with invariant parsing and formatting.
-/// </summary>
 public readonly struct ByteSize : IEquatable<ByteSize>, IComparable<ByteSize>
 {
     private static readonly string[] Units = ["KiB", "MiB", "GiB", "TiB", "PiB"];
 
     private readonly long _bytes;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ByteSize"/> struct.
-    /// </summary>
-    /// <param name="bytes">The number of bytes; must be non-negative.</param>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="bytes"/> is negative.</exception>
     public ByteSize(long bytes)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(bytes);
         _bytes = bytes;
     }
 
-    /// <summary>
-    /// Gets the exact number of bytes.
-    /// </summary>
     public long Bytes => _bytes;
 
-    /// <summary>
-    /// Creates a size from a number of bytes.
-    /// </summary>
-    /// <param name="bytes">The number of bytes.</param>
-    /// <returns>The size.</returns>
     public static ByteSize FromBytes(long bytes) => new(bytes);
 
-    /// <summary>
-    /// Creates a size from a number of kibibytes (1024 bytes).
-    /// </summary>
-    /// <param name="kibibytes">The number of kibibytes.</param>
-    /// <returns>The size.</returns>
     public static ByteSize FromKibibytes(long kibibytes) => new(checked(kibibytes * 1024));
 
-    /// <summary>
-    /// Creates a size from a number of mebibytes (1024 kibibytes).
-    /// </summary>
-    /// <param name="mebibytes">The number of mebibytes.</param>
-    /// <returns>The size.</returns>
     public static ByteSize FromMebibytes(long mebibytes) => new(checked(mebibytes * 1024 * 1024));
 
-    /// <summary>
-    /// Creates a size from a number of gibibytes (1024 mebibytes).
-    /// </summary>
-    /// <param name="gibibytes">The number of gibibytes.</param>
-    /// <returns>The size.</returns>
     public static ByteSize FromGibibytes(long gibibytes) => new(checked(gibibytes * 1024 * 1024 * 1024));
 
-    /// <summary>
-    /// Parses an invariant byte size such as <c>1024</c>, <c>1B</c>, <c>1K</c>, <c>1KiB</c>,
-    /// <c>1.5 MiB</c> or <c>1MB</c>.
-    /// </summary>
-    /// <param name="text">The text to parse.</param>
-    /// <param name="size">The parsed size when parsing succeeds.</param>
-    /// <returns><see langword="true"/> when parsing succeeds; otherwise <see langword="false"/>.</returns>
-    /// <remarks>
-    /// Bare numbers and the <c>K</c>/<c>M</c>/<c>G</c>/<c>T</c>/<c>P</c> shorthands are binary (×1024);
-    /// <c>KiB</c>…<c>PiB</c> are binary; <c>KB</c>…<c>PB</c> are decimal (×1000). A size must resolve to a
-    /// whole number of bytes and fit in a signed 64-bit integer.
-    /// </remarks>
     public static bool TryParse(ReadOnlySpan<char> text, out ByteSize size)
     {
         size = default;
@@ -130,10 +87,6 @@ public readonly struct ByteSize : IEquatable<ByteSize>, IComparable<ByteSize>
             return true;
         }
 
-        // A fractional value is parsed with integer arithmetic (Int128) instead
-        // of System.Decimal: a decimal multiply was ~18% of the measured parse
-        // cost (perf run 2026-09-28). The decimal path stays for a value with
-        // more fractional digits than the fast path proves exact.
         var fractionDigits = index - dot - 1;
 
         if (fractionDigits <= 18 &&
@@ -163,7 +116,6 @@ public readonly struct ByteSize : IEquatable<ByteSize>, IComparable<ByteSize>
 
             if (value > (long.MaxValue - digit) / 10)
             {
-                // More than 18 digits: the wide parser re-reads the same span.
                 return TryParseFractionalWide(numberSpan, fractionDigits, multiplier, out bytes);
             }
 
@@ -219,8 +171,6 @@ public readonly struct ByteSize : IEquatable<ByteSize>, IComparable<ByteSize>
             value = (value * 10) + (character - '0');
         }
 
-        // Only reached for a value with more than 18 digits, so it does not fit a
-        // long: the bound keeps the Int128 multiply from overflowing.
         var scale = Pow10(fractionDigits);
         var maximum = ((Int128)long.MaxValue * scale) / multiplier;
 
@@ -272,11 +222,6 @@ public readonly struct ByteSize : IEquatable<ByteSize>, IComparable<ByteSize>
         return value;
     }
 
-    /// <summary>
-    /// Parses an invariant byte size.
-    /// </summary>
-    /// <param name="text">The text to parse.</param>
-    /// <returns>The parsed size, or a <see cref="CoreError"/> when parsing fails.</returns>
     public static Result<ByteSize> Parse(ReadOnlySpan<char> text)
     {
         return TryParse(text, out var size)
@@ -284,19 +229,11 @@ public readonly struct ByteSize : IEquatable<ByteSize>, IComparable<ByteSize>
             : Result<ByteSize>.Failure(new CoreError("bytesize.invalid", $"Invalid byte size: '{text.ToString()}'."));
     }
 
-    /// <summary>
-    /// Returns the exact size in the invariant round-trippable form <c>"{bytes} B"</c>.
-    /// </summary>
-    /// <returns>The exact size.</returns>
     public override string ToString()
     {
         return string.Create(CultureInfo.InvariantCulture, $"{_bytes} B");
     }
 
-    /// <summary>
-    /// Returns a compact binary (IEC) representation such as <c>1.5 MiB</c>.
-    /// </summary>
-    /// <returns>The human-readable size.</returns>
     public string ToHumanString()
     {
         if (_bytes < 1024)
@@ -330,8 +267,6 @@ public readonly struct ByteSize : IEquatable<ByteSize>, IComparable<ByteSize>
             unit++;
         }
 
-        // A hand-written span build: the invariant interpolated string handler
-        // and its number formatting were ~5% of the measured library workload.
         Span<char> buffer = stackalloc char[32];
         var position = WriteDecimal(whole, buffer);
 
@@ -383,72 +318,36 @@ public readonly struct ByteSize : IEquatable<ByteSize>, IComparable<ByteSize>
         return digits;
     }
 
-    /// <summary>
-    /// Determines whether this instance equals another instance.
-    /// </summary>
-    /// <param name="other">The other instance.</param>
-    /// <returns><see langword="true"/> when both hold the same number of bytes; otherwise <see langword="false"/>.</returns>
     public bool Equals(ByteSize other)
     {
         return _bytes == other._bytes;
     }
 
-    /// <inheritdoc />
     public override bool Equals(object? obj)
     {
         return obj is ByteSize other && Equals(other);
     }
 
-    /// <inheritdoc />
     public override int GetHashCode()
     {
         return _bytes.GetHashCode();
     }
 
-    /// <summary>
-    /// Compares this instance with another instance.
-    /// </summary>
-    /// <param name="other">The other instance.</param>
-    /// <returns>The comparison result.</returns>
     public int CompareTo(ByteSize other)
     {
         return _bytes.CompareTo(other._bytes);
     }
 
-    /// <summary>Compares two sizes for equality.</summary>
-    /// <param name="left">The left operand.</param>
-    /// <param name="right">The right operand.</param>
-    /// <returns><see langword="true"/> when equal; otherwise <see langword="false"/>.</returns>
     public static bool operator ==(ByteSize left, ByteSize right) => left.Equals(right);
 
-    /// <summary>Compares two sizes for inequality.</summary>
-    /// <param name="left">The left operand.</param>
-    /// <param name="right">The right operand.</param>
-    /// <returns><see langword="true"/> when not equal; otherwise <see langword="false"/>.</returns>
     public static bool operator !=(ByteSize left, ByteSize right) => !left.Equals(right);
 
-    /// <summary>Determines whether the left size is smaller than the right size.</summary>
-    /// <param name="left">The left operand.</param>
-    /// <param name="right">The right operand.</param>
-    /// <returns><see langword="true"/> when left is smaller; otherwise <see langword="false"/>.</returns>
     public static bool operator <(ByteSize left, ByteSize right) => left._bytes < right._bytes;
 
-    /// <summary>Determines whether the left size is greater than the right size.</summary>
-    /// <param name="left">The left operand.</param>
-    /// <param name="right">The right operand.</param>
-    /// <returns><see langword="true"/> when left is greater; otherwise <see langword="false"/>.</returns>
     public static bool operator >(ByteSize left, ByteSize right) => left._bytes > right._bytes;
 
-    /// <summary>Determines whether the left size is smaller than or equal to the right size.</summary>
-    /// <param name="left">The left operand.</param>
-    /// <param name="right">The right operand.</param>
-    /// <returns><see langword="true"/> when left is smaller or equal; otherwise <see langword="false"/>.</returns>
     public static bool operator <=(ByteSize left, ByteSize right) => left._bytes <= right._bytes;
 
-    /// <summary>Determines whether the left size is greater than or equal to the right size.</summary>
-    /// <param name="left">The left operand.</param>
-    /// <param name="right">The right operand.</param>
-    /// <returns><see langword="true"/> when left is greater or equal; otherwise <see langword="false"/>.</returns>
     public static bool operator >=(ByteSize left, ByteSize right) => left._bytes >= right._bytes;
 
     private static bool TryGetMultiplier(ReadOnlySpan<char> suffix, out long multiplier)

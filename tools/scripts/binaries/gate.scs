@@ -15,16 +15,6 @@ import "../modules/gate-aot.scs" as aot
 import "../modules/gate-licence.scs" as licence
 import "../modules/gate-self.scs" as gate_self
 
-# gate — read-only verification of the Core repository.
-#
-#   tools/scripts/binaries/gate.scs [all|<check>|self] [--log <path>]
-# It runs the route modules in contract order: the tree, the secret shapes, the
-# build, the format check, the comment checks, the tests, the public API, the AOT
-# probe and `reuse lint`; `all` adds `self`, which proves the contract and the
-# argument guard. A failed build stops the tests, so no green test result can
-# come from stale binaries. A route returns its findings and prints nothing; the
-# gate writes them to the step log and prints one verdict line. It writes nothing
-# tracked and needs the Scripts interpreter on PATH.
 
 function usage() -> string {
     return "usage: gate.scs [all|" + contract.mandatory().join("|") + "] [--log <path>]"
@@ -84,8 +74,6 @@ let mutable log_file = ""
 let mutable log_expected = false
 for argument in process.arguments() {
     if log_expected {
-        # WHY: an empty value or an option-shaped value is not a path; accepting
-        # it would swallow the next token and write a file named like an option.
         if argument.trim_whitespace() == "" or argument.starts_with("-") {
             refuse("option --log needs a path", argument)
         }
@@ -103,8 +91,6 @@ for argument in process.arguments() {
         if selected {
             refuse("one subcommand only", argument)
         }
-        # WHY: the old script passed --aot and expected every check plus the
-        # probe; mapping the alias to all keeps that promise for one release.
         io.write_standard_error_line("gate: --aot is an alias for all and is removed in the next release")
         command = "all"
         selected = true

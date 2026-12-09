@@ -74,8 +74,6 @@ public sealed class SystemProcessRunnerTests : IDisposable
     [Fact]
     public async Task A_child_that_exits_before_reading_its_input_is_not_a_failure()
     {
-        // `true` exits immediately; the write into its closed pipe raises a
-        // broken-pipe IOException, which must not replace the captured result.
         var result = (await new SystemProcessRunner()
             .RunAsync(new ProcessRequest("true", [], StandardInput: new string('x', 1_000_000)), Ct)).Value;
 
@@ -204,8 +202,6 @@ public sealed class SystemProcessRunnerTests : IDisposable
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
 
-        // setsid detaches the grandchild from the shell's process group, so the
-        // process-tree kill cannot reap it; it keeps the inherited stdout pipe.
         var result = (await new SystemProcessRunner().RunAsync(
             new ProcessRequest(
                 "sh",

@@ -4,9 +4,6 @@
 
 import "../modules/report.scs" as support
 
-# gate-tests — one TRX per listed test project under the ignored TestResults/,
-# with a check that the list covers every test project except the GUI
-# integration suite and that each TRX holds at least one result.
 
 function listed_projects() -> list<string> {
     return ["Core.Tests", "Core.Concurrency.Tests", "Core.IO.Tests", "Core.Mvp.Tests", "Core.Pipeline.Tests", "Core.Platform.Linux.Tests", "Core.Records.Tests", "Core.Serialization.Tests", "Core.UI.Tests"]
@@ -25,8 +22,6 @@ function list_findings(root: path, files: list<string>, projects: list<string>) 
         let parts = candidate.split("/")
         let standard_layout = parts.length() == 3 and parts[0] == "tests" and parts[2] == "{parts[1]}.csproj"
         if not standard_layout {
-            # WHY: the run derives tests/<name>/<name>.csproj from the list, so any
-            # other layout cannot be represented and must be seen as unlisted.
             unlisted.append(candidate)
         } else {
             let name = parts[1]
@@ -40,9 +35,6 @@ function list_findings(root: path, files: list<string>, projects: list<string>) 
 }
 
 function clear_results(root: path) -> boolean {
-    # WHY: a TRX left by a previous run would satisfy the evidence check after a
-    # project stopped running, so every gate run starts from an empty TestResults,
-    # whether or not the build passes.
     if not filesystem.path_exists(root / "TestResults") {
         return true
     }
@@ -101,8 +93,6 @@ function evidence_findings(root: path, projects: list<string>) -> list<string> {
     for line in support.note(missing.length() == 0, "test evidence", "no TRX for {missing_text}") {
         findings.append(line)
     }
-    # WHY: a well-formed TRX with zero results proves a file, not a test run, so
-    # each project must also carry at least one result line.
     let mutable empty: list<string> = []
     for project in projects {
         let trx = "TestResults/{project}/{project}.trx"
@@ -145,8 +135,6 @@ public function check(root: path, build_ok: boolean) -> list<string> {
         return findings
     }
     if not build_ok {
-        # WHY: a failed build leaves stale binaries, so a green test run would not
-        # be evidence; the tests are not run at all.
         findings.append("FAIL tests: the build did not succeed")
         return findings
     }

@@ -6,18 +6,8 @@ using Core.Serialization.Values;
 
 namespace Core.Serialization.Tables;
 
-/// <summary>
-/// Column projections over a table: keep an explicit column list, or drop a set
-/// of columns. The schema and the row order are preserved; the source table is
-/// not mutated.
-/// </summary>
 public static class DataProjection
 {
-    /// <summary>Keeps only the named columns, in the requested order.</summary>
-    /// <param name="table">The source table.</param>
-    /// <param name="columns">The column names to keep; at least one is required.</param>
-    /// <returns>The projected table, or a failure with code <c>data.invalid_projection</c>.</returns>
-    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null"/>.</exception>
     public static Result<DataTable> Select(DataTable table, IReadOnlyList<string> columns)
     {
         ArgumentNullException.ThrowIfNull(table);
@@ -43,11 +33,6 @@ public static class DataProjection
         return Build(table, indices);
     }
 
-    /// <summary>Drops the named columns, preserving the remaining order.</summary>
-    /// <param name="table">The source table.</param>
-    /// <param name="columns">The column names to drop; at least one is required.</param>
-    /// <returns>The projected table, or a failure with code <c>data.invalid_projection</c>.</returns>
-    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null"/>.</exception>
     public static Result<DataTable> Drop(DataTable table, IReadOnlyList<string> columns)
     {
         ArgumentNullException.ThrowIfNull(table);

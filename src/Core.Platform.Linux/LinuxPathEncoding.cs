@@ -17,7 +17,6 @@ internal static class LinuxPathEncoding
 
         var byteCount = Encoding.UTF8.GetByteCount(path);
 
-        // WHY: a path of 2^31-1 UTF-8 bytes is the only input that overflows the +1.
         if (byteCount == int.MaxValue)
         {
             throw new ArgumentException("The path is too long to encode.", nameof(path));

@@ -5,7 +5,6 @@
   <PropertyGroup>
     <RootNamespace>Core.UI</RootNamespace>
     <Description>Shared Avalonia shell for the Core toolchain: application builder and backend selection (Win32, macOS, native Wayland, X11), CoreHost on CorePlatform, the embedded Inter font, theme/controls, dialogs, notifications and the tray. NativeAOT and trim-safe.</Description>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsAotCompatible>true</IsAotCompatible>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>10.0-recommended</AnalysisLevel>

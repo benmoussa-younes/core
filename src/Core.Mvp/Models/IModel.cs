@@ -3,9 +3,6 @@
 
 namespace Core.Mvp.Models;
 
-/// <summary>
-/// A contract for the presentation state a presenter exposes to a view.
-/// </summary>
 public interface IModel
 {
 }

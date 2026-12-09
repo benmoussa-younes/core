@@ -10,9 +10,6 @@ public sealed class AtomicFileWriterTests
 {
     private const UnixFileMode Mode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
-    // The writer requests a permissive mode, as the tools do; the tests below
-    // assert on the target's actual mode, so a reset to `mode & ~umask` is
-    // visible as a difference from the mode the target already had.
     private const UnixFileMode PermissiveMode =
         UnixFileMode.UserRead | UnixFileMode.UserWrite |
         UnixFileMode.GroupRead | UnixFileMode.GroupWrite |
@@ -118,9 +115,6 @@ public sealed class AtomicFileWriterTests
     [Fact]
     public void CommitDoesNotResetTheExistingTargetModeToTheRequestedMode()
     {
-        // The pre-fix writer created the temporary file with the requested mode
-        // and renamed it, so an existing 0600 target came back as
-        // `0666 & ~umask` (0644 under umask 022). The mode must survive.
         using var temp = new TempDirectory();
         var target = temp.WriteFile("artifact.ndjson", "previous");
         File.SetUnixFileMode(target, UnixFileMode.UserRead | UnixFileMode.UserWrite);
@@ -147,8 +141,6 @@ public sealed class AtomicFileWriterTests
             Assert.True(writer.Commit().IsSuccess);
         }
 
-        // The destination was a FIFO, not a regular file: the committed regular
-        // file gets the writer's mode, not the FIFO's 0644.
         Assert.Equal(Mode, File.GetUnixFileMode(target));
         Assert.Equal("new", File.ReadAllText(target));
     }
@@ -366,8 +358,6 @@ public sealed class AtomicFileWriterTests
 
         try
         {
-            // A directory without the write bit refuses the unlink; the abort
-            // must still be safe, because the target is the guarantee.
             File.SetUnixFileMode(temp.Path, UnixFileMode.UserRead | UnixFileMode.UserExecute);
             writer.Abort();
         }

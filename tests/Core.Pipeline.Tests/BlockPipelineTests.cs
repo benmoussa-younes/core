@@ -783,11 +783,6 @@ public sealed class BlockPipelineTests
             yield return payload;
         }
 
-        // The compiler-generated iterator keeps the last yielded value in its
-        // current field, so the final tracked payload would stay alive as a false
-        // positive. This untracked trailing item takes that slot, leaving every
-        // tracked payload reachable only through a pooled array if one were not
-        // cleared.
         yield return new Payload(count);
     }
 

@@ -7,25 +7,6 @@ using Core.Results;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// A pseudo-terminal pair: the master descriptor owned by this object and the
-/// slave device path a child opens on its standard descriptors.
-/// </summary>
-/// <remarks>
-/// The master is <c>posix_openpt(O_RDWR | O_NOCTTY | O_CLOEXEC)</c>, then
-/// <c>grantpt</c> and <c>unlockpt</c>. On devpts, <c>grantpt</c> makes no system
-/// call: the slave belongs to the caller and takes its group and mode from the
-/// mount options (<c>gid=</c>, <c>mode=</c>; 0600 by default, 0620 on some
-/// hosts). The slave is not opened here: an open slave keeps the pair alive
-/// after the child exits and hides the end of the stream, which the kernel
-/// reports as <c>EIO</c> when the master is read. The window size is set on the master before the spawn; the kernel
-/// keeps it on the pair, so the child sees it when its first <c>open</c> attaches
-/// the terminal. Reading the size back on the master before a slave is open
-/// reports zeros. The object owns the master and closes it on dispose; a
-/// disposed terminal is refused by the spawn, and the spawn holds the master
-/// open so the slave path cannot be recycled during the call. It is not
-/// thread-safe.
-/// </remarks>
 [SupportedOSPlatform("linux")]
 public sealed class UnixPseudoTerminal : IDisposable
 {
@@ -41,25 +22,14 @@ public sealed class UnixPseudoTerminal : IDisposable
         _slavePath = slavePath;
     }
 
-    /// <summary>Gets the master descriptor number.</summary>
-    /// <remarks>
-    /// The object owns the master; the caller must not close it, and the number
-    /// is not valid after <see cref="Dispose"/>.
-    /// </remarks>
-    /// <exception cref="ObjectDisposedException">The terminal is disposed.</exception>
     public int MasterDescriptor => Descriptor();
 
-    /// <summary>Gets the absolute path of the slave device, such as <c>/dev/pts/3</c>.</summary>
     public string SlavePath => _slavePath;
 
-    /// <summary>Gets whether the master is closed.</summary>
     internal bool IsDisposed => _master.IsClosed;
 
-    /// <summary>Gets the owning handle, so a spawn can hold the master across the call.</summary>
     internal LinuxFileDescriptor MasterHandle => _master;
 
-    /// <summary>Creates a pseudo-terminal pair.</summary>
-    /// <returns>The terminal, or a failure with code <see cref="CoreErrorCodes.UnixTerminalFailed"/>.</returns>
     public static unsafe Result<UnixPseudoTerminal> Create()
     {
         if (!OperatingSystem.IsLinux())
@@ -104,10 +74,6 @@ public sealed class UnixPseudoTerminal : IDisposable
             new UnixPseudoTerminal(handle, Marshal.PtrToStringUTF8((IntPtr)buffer)!));
     }
 
-    /// <summary>Reads the window size of the terminal.</summary>
-    /// <param name="size">The window size when the call succeeds.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when the size was read.</returns>
     public unsafe bool TryGetSize(out UnixTerminalSize size, out LinuxErrno error)
     {
         size = default;
@@ -147,10 +113,6 @@ public sealed class UnixPseudoTerminal : IDisposable
         return true;
     }
 
-    /// <summary>Sets the window size of the terminal.</summary>
-    /// <param name="size">The window size to apply to the pair.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when the size was applied.</returns>
     public unsafe bool TrySetSize(UnixTerminalSize size, out LinuxErrno error)
     {
         error = LinuxErrno.None;
@@ -200,7 +162,6 @@ public sealed class UnixPseudoTerminal : IDisposable
         return true;
     }
 
-    /// <summary>Closes the master descriptor.</summary>
     public void Dispose()
     {
         _master.Dispose();

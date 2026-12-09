@@ -3,10 +3,6 @@
 
 namespace Core.Serialization.Values;
 
-/// <summary>
-/// Orders two cells of the same column. A null sorts after every non-null value,
-/// which keeps missing data at the bottom of an ascending and a descending sort.
-/// </summary>
 internal static class DataValueComparer
 {
     internal static int Compare(DataValue left, DataValue right)
@@ -18,15 +14,11 @@ internal static class DataValueComparer
                 : -1;
         }
 
-        // A DataColumn carries one kind, so a cross-kind pair is only possible in a
-        // hand-built value; a zero keeps the method total.
         if (left.Kind != right.Kind)
         {
             return 0;
         }
 
-        // A non-null DataValue cannot carry DataKind.Null, so that enum value has no
-        // comparison arm and the compiler's exhaustiveness warning is expected.
 #pragma warning disable CS8509
         return left.Kind switch
         {
@@ -101,9 +93,6 @@ internal static class DataValueComparer
 
     private static int CompareNode(DataValue left, DataValue right)
     {
-        // A node has no single invariant text form, but its summary is
-        // deterministic: a scalar's value, or "List(n)"/"Map(n)". Equal summaries
-        // keep the original row order through the sort's index tie-break.
         _ = left.TryGetNode(out var leftValue);
         _ = right.TryGetNode(out var rightValue);
         return string.CompareOrdinal(leftValue?.ToString(), rightValue?.ToString());

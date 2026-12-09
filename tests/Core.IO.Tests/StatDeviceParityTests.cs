@@ -10,8 +10,6 @@ public sealed class StatDeviceParityTests
     [Fact]
     public void The_device_is_identical_on_the_statx_and_fstatat_paths()
     {
-        // /tmp is a major-0 device where the two encodings coincide; use the test
-        // output directory on the real device so the packing is exercised.
         var path = AppContext.BaseDirectory;
 
         Assert.True(LinuxFileSystem.TryStat(path, out var statx));

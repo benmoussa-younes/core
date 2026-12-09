@@ -168,7 +168,6 @@ public sealed class TextFileStoreTests
 
         Assert.Equal("text.invalid_utf8", store.Write(temp.FullPath("out.md"), "\uD800").Error.Code);
 
-        // A valid file is readable; the write guard is the encoder path above.
         Assert.True(store.Read(path).IsSuccess);
     }
 

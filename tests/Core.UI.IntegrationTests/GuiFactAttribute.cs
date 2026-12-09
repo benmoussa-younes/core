@@ -3,12 +3,6 @@
 
 namespace Core.UI.IntegrationTests;
 
-// The GUI suite needs a display and the real X11 libraries, so it is discovered by
-// every `dotnet test` but skipped unless the operator asks for it:
-//
-//   CORE_GUI_TESTS=1 xvfb-run -a dotnet test tests/Core.UI.IntegrationTests
-//
-// The CI workflow sets the variable; the headless gate leaves it unset.
 internal static class GuiTests
 {
     public const string Variable = "CORE_GUI_TESTS";
@@ -17,7 +11,6 @@ internal static class GuiTests
         string.Equals(Environment.GetEnvironmentVariable(Variable), "1", StringComparison.Ordinal);
 }
 
-/// <summary>A fact that only runs when <c>CORE_GUI_TESTS=1</c>.</summary>
 public sealed class GuiFactAttribute : FactAttribute
 {
     public GuiFactAttribute(

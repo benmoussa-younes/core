@@ -7,26 +7,13 @@ using Core.Mvp.Services;
 
 namespace Core.Tests;
 
-/// <summary>
-/// Guards the source <em>placement</em> rules: the assembly count, folder equals
-/// namespace, one public type per file and filename equals the type name. The
-/// assembly <em>graph</em> is guarded separately by <see cref="ArchitectureTests"/>.
-/// </summary>
 public sealed class PlacementTests
 {
-    /// <summary>The target number of assemblies in <c>src/</c> (the seam rule).</summary>
     private const int ExpectedAssemblyCount = 8;
 
-    /// <summary>
-    /// Generic types whose plain filename is already owned by their non-generic
-    /// counterpart use the conventional flattened name instead. Keep this list
-    /// empty unless a collision makes the plain filename impossible.
-    /// </summary>
     private static readonly IReadOnlyDictionary<string, string> FilenameExceptions =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            // The non-generic IPresenter owns IPresenter.cs, so the generic
-            // IPresenter<TView> uses the flattened IPresenterOfT.cs.
             ["IPresenterOfT.cs"] = "IPresenter",
         };
 
@@ -37,10 +24,6 @@ public sealed class PlacementTests
         @"^namespace[ \t]+(?<ns>[A-Za-z_][A-Za-z0-9_.]*)",
         RegexOptions.Multiline | RegexOptions.Compiled);
 
-    // The type declarations are anchored at column 0, so a nested type is not
-    // mistaken for a top-level one. This assumes every source file uses a
-    // file-scoped namespace (it does); a block-scoped namespace would indent its
-    // top-level type and hide it from these guards, so extend them if one appears.
     private static readonly Regex NamedTypeDeclaration = new(
         @"^(?<access>public|internal)[ \t]+(?:(?:sealed|static|abstract|readonly|partial|unsafe)[ \t]+)*(?:class|record(?:[ \t]+(?:class|struct))?|struct|interface|enum)[ \t]+(?<name>[A-Za-z_][A-Za-z0-9_]*)",
         RegexOptions.Multiline | RegexOptions.Compiled);
@@ -49,10 +32,6 @@ public sealed class PlacementTests
         @"^(?<access>public|internal)[ \t]+(?:(?:sealed|static|abstract|readonly|partial|unsafe)[ \t]+)*delegate[ \t]+[^\s]+[ \t]+(?<name>[A-Za-z_][A-Za-z0-9_]*)",
         RegexOptions.Multiline | RegexOptions.Compiled);
 
-    /// <summary>
-    /// The shell composition points (the application host, the view host and
-    /// navigation) are chrome, not views, so they live in <c>Mvp/Composition</c>.
-    /// </summary>
     [Fact]
     public void Hosts_live_in_Mvp_Composition()
     {
@@ -61,7 +40,6 @@ public sealed class PlacementTests
         Assert.Equal("Core.Mvp.Composition", typeof(INavigationHost).Namespace);
     }
 
-    /// <summary>The service contracts a presenter consumes live in <c>Mvp/Services</c>.</summary>
     [Fact]
     public void Service_contracts_live_in_Mvp_Services()
     {
@@ -142,11 +120,9 @@ public sealed class PlacementTests
                 .ToArray();
             if (publicTypes.Length > 1)
             {
-                continue; // Reported by Every_source_file_declares_at_most_one_public_type.
+                continue;
             }
 
-            // The file is named after its public type; an internal-only helper
-            // file is named after the helper type it declares.
             var expectedNames = publicTypes.Length == 1
                 ? publicTypes
                 : declarations.Select(declaration => declaration.Name).ToArray();

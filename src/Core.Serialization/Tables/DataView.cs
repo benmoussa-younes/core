@@ -7,18 +7,10 @@ using Core.Serialization.Values;
 
 namespace Core.Serialization.Tables;
 
-/// <summary>
-/// An ordered, filtered view over a <see cref="DataTable"/>: the table is not
-/// mutated, the view holds row indexes, and a sort is stable (equal rows keep
-/// their original order).
-/// </summary>
 public sealed class DataView
 {
     private readonly int[] _rows;
 
-    /// <summary>Initializes a view over every row of a table.</summary>
-    /// <param name="table">The table.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="table"/> is <see langword="null"/>.</exception>
     public DataView(DataTable table)
     {
         ArgumentNullException.ThrowIfNull(table);
@@ -38,22 +30,12 @@ public sealed class DataView
         _rows = rows;
     }
 
-    /// <summary>Gets the underlying table.</summary>
     public DataTable Table { get; }
 
-    /// <summary>Gets the number of visible rows.</summary>
     public int Count => _rows.Length;
 
-    /// <summary>
-    /// Gets the underlying <em>table</em> row indexes, in view order: each element
-    /// can index a typed column span or be passed to a table predicate.
-    /// </summary>
     public ReadOnlySpan<int> RowIndexes => _rows;
 
-    /// <summary>Gets one visible row.</summary>
-    /// <param name="index">The view index, from zero to <see cref="Count"/> minus one.</param>
-    /// <returns>The row.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is outside the view.</exception>
     public DataRow this[int index]
     {
         get
@@ -65,13 +47,6 @@ public sealed class DataView
         }
     }
 
-    /// <summary>Returns a stable, multi-column sort of this view.</summary>
-    /// <param name="keys">The sort keys, most significant first; empty keeps the current order.</param>
-    /// <returns>
-    /// The sorted view, or a failure with code <c>data.invalid_sort</c> when a key
-    /// names an empty or unknown column. This view is unchanged.
-    /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="keys"/> is <see langword="null"/>.</exception>
     public Result<DataView> Sort(params SortKey[] keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
@@ -98,8 +73,6 @@ public sealed class DataView
                     $"'{keys[index].Column}' is not a column of the table."));
             }
 
-            // A single-key sort carries the stable tie-break itself; a composite
-            // sort applies it once after every key has tied.
             comparers[index] = KeyComparer.Create(
                 column!,
                 keys[index].Descending,
@@ -118,16 +91,6 @@ public sealed class DataView
         return Result<DataView>.Success(new DataView(Table, rows));
     }
 
-    /// <summary>Returns a view of the rows a predicate accepts.</summary>
-    /// <param name="predicate">The predicate, evaluated once per visible row.</param>
-    /// <returns>The filtered view; this view is unchanged.</returns>
-    /// <remarks>
-    /// The predicate materialises a <see cref="DataRow"/> per visible row, which is
-    /// the convenient form for a small table. For a large table use
-    /// <see cref="FilterRows"/> with a typed column span instead: the benchmark
-    /// measures this overload ~12x slower on 1 M rows.
-    /// </remarks>
-    /// <exception cref="ArgumentNullException"><paramref name="predicate"/> is <see langword="null"/>.</exception>
     public DataView Filter(Func<DataRow, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(predicate);
@@ -135,8 +98,6 @@ public sealed class DataView
         return Collect(index => predicate(Table.GetRow(index)));
     }
 
-    // A pooled index buffer avoids the growing List's repeated copies; the exact
-    // result array is the only allocation the caller keeps.
     private DataView Collect(Func<int, bool> predicate)
     {
         var buffer = ArrayPool<int>.Shared.Rent(_rows.Length);
@@ -182,10 +143,6 @@ public sealed class DataView
         return true;
     }
 
-    // Stable LSD radix over the row indexes: a single integer key with no nulls
-    // is the hot path (1 M rows), and a comparison sort pays two virtual calls
-    // and two key-array probes per comparison. The 11-bit pass keeps the 2 KiB
-    // count table in L1; six passes cover 64 bits.
     private static void RadixSort(int[] rows, ReadOnlySpan<long> keys, bool descending)
     {
         if (rows.Length < 2)
@@ -264,7 +221,6 @@ public sealed class DataView
                 }
             }
 
-            // The original index makes the sort stable: Array.Sort is not.
             return left.CompareTo(right);
         }
     }
@@ -282,7 +238,6 @@ public sealed class DataView
             var leftNull = Nulls[left];
             var rightNull = Nulls[right];
 
-            // Nulls stay after every non-null value in both directions.
             if (leftNull != rightNull)
             {
                 return leftNull ? 1 : -1;
@@ -300,7 +255,6 @@ public sealed class DataView
                 return Descending ? -comparison : comparison;
             }
 
-            // The original index makes the sort stable: Array.Sort is not.
             return TieBreak ? left.CompareTo(right) : 0;
         }
 
@@ -348,8 +302,6 @@ public sealed class DataView
                     column.Texts.CopyTo(texts);
                     return new TextKeyComparer(texts, nulls, descending, tieBreak);
                 default:
-                    // A node column has no scalar span; its typed value array is the
-                    // only comparable form.
                     var values = new DataValue[rowCount];
 
                     for (var row = 0; row < values.Length; row++)
@@ -420,14 +372,6 @@ public sealed class DataView
             DataValueComparer.Compare(keys[left], keys[right]);
     }
 
-    /// <summary>
-    /// Returns a view of the rows a predicate accepts, passing the <em>table</em>
-    /// row index so a caller can use a typed column span without a
-    /// <see cref="DataRow"/> round-trip.
-    /// </summary>
-    /// <param name="predicate">The predicate over the table row index.</param>
-    /// <returns>The filtered view; this view is unchanged.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="predicate"/> is <see langword="null"/>.</exception>
     public DataView FilterRows(Func<int, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(predicate);
@@ -435,8 +379,6 @@ public sealed class DataView
         return Collect(predicate);
     }
 
-    /// <summary>Materializes the visible rows into a new table with the same schema.</summary>
-    /// <returns>The new table.</returns>
     public DataTable ToTable()
     {
         var table = new DataTable(Table.Name, Table.Schema);

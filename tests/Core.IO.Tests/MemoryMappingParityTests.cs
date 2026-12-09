@@ -6,10 +6,6 @@ using Core.IO.Mapped;
 
 namespace Core.IO.Tests;
 
-/// <summary>
-/// The raw <c>mmap</c> mapping must behave exactly like the BCL-backed
-/// <see cref="MappedFile"/>: same length, same bytes, same failure.
-/// </summary>
 public sealed class MemoryMappingParityTests
 {
     [Theory]

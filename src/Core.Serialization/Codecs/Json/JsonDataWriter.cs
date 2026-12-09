@@ -12,50 +12,14 @@ using Core.Serialization.Values;
 
 namespace Core.Serialization.Codecs.Json;
 
-/// <summary>
-/// Writes a <see cref="DataDocument"/> as JSON, over the BCL
-/// <see cref="Utf8JsonWriter"/> so nothing reflects and nothing allocates a
-/// UTF-16 intermediate.
-/// </summary>
-/// <remarks>
-/// The mapping is canonical: a document without sections is the root table — an
-/// object when it has one row, an array of row objects otherwise. A document with
-/// sections is an object whose root fields (at most one row) are followed by one
-/// property per section, each an array of row objects. A null cell is JSON
-/// <see langword="null"/> and a <see cref="DataKind.Node"/> cell is its nested
-/// JSON. Dates, times and timestamps are written as ISO-8601 strings, because
-/// JSON has no date type; reading them back yields text.
-/// </remarks>
 public static class JsonDataWriter
 {
-    /// <summary>Writes a document to a buffer.</summary>
-    /// <param name="document">The document; must not be <see langword="null"/>.</param>
-    /// <param name="writer">The destination buffer; must not be <see langword="null"/>.</param>
-    /// <returns>A successful result whose value is always <see langword="true"/>,
-    /// or a failure with code <c>serialization.invalid_document</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/> or <paramref name="writer"/> is <see langword="null"/>.</exception>
     public static Result<bool> Write(DataDocument document, IBufferWriter<byte> writer) =>
         Write(document, writer, JsonNumberFormat.Default);
 
-    /// <summary>Writes a document to a buffer, rendering number cells with a caller-supplied format.</summary>
-    /// <param name="document">The document; must not be <see langword="null"/>.</param>
-    /// <param name="writer">The destination buffer; must not be <see langword="null"/>.</param>
-    /// <param name="numberFormat">How to render <see cref="DataKind.Number"/> cells.</param>
-    /// <returns>A successful result whose value is always <see langword="true"/>,
-    /// or a failure with code <c>serialization.invalid_document</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/> or <paramref name="writer"/> is <see langword="null"/>.</exception>
     public static Result<bool> Write(DataDocument document, IBufferWriter<byte> writer, JsonNumberFormat numberFormat) =>
         Write(document, writer, numberFormat, JsonEscaping.Default);
 
-    /// <summary>Writes a document to a buffer, rendering number cells with a caller-supplied format and escaping strings with a caller-supplied mode.</summary>
-    /// <param name="document">The document; must not be <see langword="null"/>.</param>
-    /// <param name="writer">The destination buffer; must not be <see langword="null"/>.</param>
-    /// <param name="numberFormat">How to render <see cref="DataKind.Number"/> cells.</param>
-    /// <param name="escaping">How to escape text cells and property names; see <see cref="JsonEscaping"/>.</param>
-    /// <returns>A successful result whose value is always <see langword="true"/>,
-    /// or a failure with code <c>serialization.invalid_document</c> or
-    /// <c>serialization.depth_exceeded</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/>, <paramref name="writer"/> or <paramref name="escaping"/> is <see langword="null"/>.</exception>
     public static Result<bool> Write(DataDocument document, IBufferWriter<byte> writer, JsonNumberFormat numberFormat, JavaScriptEncoder escaping)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -73,27 +37,12 @@ public static class JsonDataWriter
         return Run(writer, escaping, json => WriteDocument(json, document, numberFormat), "document");
     }
 
-    /// <summary>Writes a document to a new UTF-8 byte array.</summary>
-    /// <param name="document">The document; must not be <see langword="null"/>.</param>
-    /// <returns>The UTF-8 bytes, or a failure from <see cref="Write(DataDocument, IBufferWriter{byte})"/>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/> is <see langword="null"/>.</exception>
     public static Result<byte[]> WriteToUtf8Bytes(DataDocument document) =>
         WriteToUtf8Bytes(document, JsonNumberFormat.Default);
 
-    /// <summary>Writes a document to a new UTF-8 byte array, rendering number cells with a caller-supplied format.</summary>
-    /// <param name="document">The document; must not be <see langword="null"/>.</param>
-    /// <param name="numberFormat">How to render <see cref="DataKind.Number"/> cells.</param>
-    /// <returns>The UTF-8 bytes, or a failure from <see cref="Write(DataDocument, IBufferWriter{byte}, JsonNumberFormat)"/>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/> is <see langword="null"/>.</exception>
     public static Result<byte[]> WriteToUtf8Bytes(DataDocument document, JsonNumberFormat numberFormat) =>
         WriteToUtf8Bytes(document, numberFormat, JsonEscaping.Default);
 
-    /// <summary>Writes a document to a new UTF-8 byte array, choosing both the number rendering and the string escaping.</summary>
-    /// <param name="document">The document; must not be <see langword="null"/>.</param>
-    /// <param name="numberFormat">How to render <see cref="DataKind.Number"/> cells.</param>
-    /// <param name="escaping">How to escape text cells and property names; see <see cref="JsonEscaping"/>.</param>
-    /// <returns>The UTF-8 bytes, or a failure from <see cref="Write(DataDocument, IBufferWriter{byte}, JsonNumberFormat, JavaScriptEncoder)"/>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/> or <paramref name="escaping"/> is <see langword="null"/>.</exception>
     public static Result<byte[]> WriteToUtf8Bytes(DataDocument document, JsonNumberFormat numberFormat, JavaScriptEncoder escaping)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -103,39 +52,12 @@ public static class JsonDataWriter
             Write(state.document, buffer, state.numberFormat, state.escaping));
     }
 
-    /// <summary>
-    /// Writes a bare <see cref="DataNode"/> to a buffer — the value itself, with no
-    /// table wrapping, so a root list is <c>[]</c>, a root scalar is <c>"x"</c> and a
-    /// root map is <c>{…}</c>. Use this instead of a <see cref="DataDocument"/> when
-    /// the JSON value is not a one-row table.
-    /// </summary>
-    /// <param name="node">The node; must not be <see langword="null"/>.</param>
-    /// <param name="writer">The destination buffer; must not be <see langword="null"/>.</param>
-    /// <returns>A successful result whose value is always <see langword="true"/>,
-    /// or a failure with code <c>serialization.invalid_document</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="node"/> or <paramref name="writer"/> is <see langword="null"/>.</exception>
     public static Result<bool> WriteNode(DataNode node, IBufferWriter<byte> writer) =>
         WriteNode(node, writer, JsonNumberFormat.Default);
 
-    /// <summary>Writes a bare node to a buffer, rendering number cells with a caller-supplied format.</summary>
-    /// <param name="node">The node; must not be <see langword="null"/>.</param>
-    /// <param name="writer">The destination buffer; must not be <see langword="null"/>.</param>
-    /// <param name="numberFormat">How to render <see cref="DataKind.Number"/> cells.</param>
-    /// <returns>A successful result whose value is always <see langword="true"/>,
-    /// or a failure with code <c>serialization.invalid_document</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="node"/> or <paramref name="writer"/> is <see langword="null"/>.</exception>
     public static Result<bool> WriteNode(DataNode node, IBufferWriter<byte> writer, JsonNumberFormat numberFormat) =>
         WriteNode(node, writer, numberFormat, JsonEscaping.Default);
 
-    /// <summary>Writes a bare node to a buffer, choosing both the number rendering and the string escaping.</summary>
-    /// <param name="node">The node; must not be <see langword="null"/>.</param>
-    /// <param name="writer">The destination buffer; must not be <see langword="null"/>.</param>
-    /// <param name="numberFormat">How to render <see cref="DataKind.Number"/> cells.</param>
-    /// <param name="escaping">How to escape text cells and property names; see <see cref="JsonEscaping"/>.</param>
-    /// <returns>A successful result whose value is always <see langword="true"/>,
-    /// or a failure with code <c>serialization.invalid_document</c> or
-    /// <c>serialization.depth_exceeded</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="node"/>, <paramref name="writer"/> or <paramref name="escaping"/> is <see langword="null"/>.</exception>
     public static Result<bool> WriteNode(DataNode node, IBufferWriter<byte> writer, JsonNumberFormat numberFormat, JavaScriptEncoder escaping)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -145,27 +67,12 @@ public static class JsonDataWriter
         return Run(writer, escaping, json => WriteNodeValue(json, node, numberFormat), "node");
     }
 
-    /// <summary>Writes a bare node to a new UTF-8 byte array.</summary>
-    /// <param name="node">The node; must not be <see langword="null"/>.</param>
-    /// <returns>The UTF-8 bytes, or a failure from <see cref="WriteNode(DataNode, IBufferWriter{byte})"/>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="node"/> is <see langword="null"/>.</exception>
     public static Result<byte[]> WriteNodeToUtf8Bytes(DataNode node) =>
         WriteNodeToUtf8Bytes(node, JsonNumberFormat.Default);
 
-    /// <summary>Writes a bare node to a new UTF-8 byte array, rendering number cells with a caller-supplied format.</summary>
-    /// <param name="node">The node; must not be <see langword="null"/>.</param>
-    /// <param name="numberFormat">How to render <see cref="DataKind.Number"/> cells.</param>
-    /// <returns>The UTF-8 bytes, or a failure from <see cref="WriteNode(DataNode, IBufferWriter{byte})"/>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="node"/> is <see langword="null"/>.</exception>
     public static Result<byte[]> WriteNodeToUtf8Bytes(DataNode node, JsonNumberFormat numberFormat) =>
         WriteNodeToUtf8Bytes(node, numberFormat, JsonEscaping.Default);
 
-    /// <summary>Writes a bare node to a new UTF-8 byte array, choosing both the number rendering and the string escaping.</summary>
-    /// <param name="node">The node; must not be <see langword="null"/>.</param>
-    /// <param name="numberFormat">How to render <see cref="DataKind.Number"/> cells.</param>
-    /// <param name="escaping">How to escape text cells and property names; see <see cref="JsonEscaping"/>.</param>
-    /// <returns>The UTF-8 bytes, or a failure from <see cref="WriteNode(DataNode, IBufferWriter{byte}, JsonNumberFormat, JavaScriptEncoder)"/>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="node"/> or <paramref name="escaping"/> is <see langword="null"/>.</exception>
     public static Result<byte[]> WriteNodeToUtf8Bytes(DataNode node, JsonNumberFormat numberFormat, JavaScriptEncoder escaping)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -175,12 +82,6 @@ public static class JsonDataWriter
             WriteNode(state.node, buffer, state.numberFormat, state.escaping));
     }
 
-    /// <summary>
-    /// Runs a writer into a buffer, mapping the two failures a <see cref="Utf8JsonWriter"/>
-    /// can raise: a value with no JSON form (a non-finite number, a lone surrogate —
-    /// <see cref="ArgumentException"/>) and nesting past the BCL's hard depth limit
-    /// (<see cref="InvalidOperationException"/>). Neither escapes as an exception.
-    /// </summary>
     private static Result<bool> Run(IBufferWriter<byte> writer, JavaScriptEncoder escaping, Action<Utf8JsonWriter> write, string subject)
     {
         try
@@ -198,8 +99,6 @@ public static class JsonDataWriter
         }
         catch (InvalidOperationException exception)
         {
-            // Utf8JsonWriter refuses to start a container past its hard depth limit
-            // (1000) with an InvalidOperationException, not a JsonException.
             return Result<bool>.Failure(
                 new CoreError(CoreErrorCodes.SerializationDepthExceeded, $"The {subject} nests deeper than JSON allows: {exception.Message}"));
         }
@@ -292,9 +191,6 @@ public static class JsonDataWriter
             case DataKind.Number:
                 value.TryGetNumber(out var number);
 
-                // A caller-supplied format renders the number itself (canonical text:
-                // shortest round-trip digits, an explicit .0, a chosen exponent form);
-                // otherwise the BCL rendering is kept, byte for byte.
                 var rendered = numberFormat.Render(number);
                 if (rendered is null)
                 {
@@ -302,9 +198,6 @@ public static class JsonDataWriter
                 }
                 else
                 {
-                    // A non-finite number has no JSON form regardless of the format, and
-                    // WriteRawValue rejects malformed text with a JsonException, so both
-                    // are turned into the same ArgumentException the callers catch.
                     try
                     {
                         json.WriteRawValue(rendered, skipInputValidation: false);

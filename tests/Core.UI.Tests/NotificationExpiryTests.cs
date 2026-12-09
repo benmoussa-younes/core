@@ -13,8 +13,6 @@ public sealed class NotificationExpiryTests
     [Fact]
     public async Task Each_toast_expires_on_its_own_deadline()
     {
-        // A shared timer restarted by every Show never fires while toasts arrive
-        // faster than the duration, so the first toast outlives its own deadline.
         await Headless.Dispatch(() =>
         {
             var clock = new FakeTimeProvider();
@@ -69,8 +67,6 @@ public sealed class NotificationExpiryTests
     [Fact]
     public async Task The_timer_is_armed_on_the_earliest_deadline()
     {
-        // A timer restarted by every Show would report the second toast's duration
-        // and let the first outlive its deadline.
         await Headless.Dispatch(() =>
         {
             var clock = new FakeTimeProvider();

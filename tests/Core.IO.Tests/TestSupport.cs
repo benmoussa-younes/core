@@ -108,10 +108,6 @@ internal sealed class TempDirectory : IDisposable
     }
 }
 
-/// <summary>
-/// Creates names and descriptors that cannot be expressed through the managed
-/// file-system API, so the native byte path can be exercised.
-/// </summary>
 internal static unsafe class RawFileSystem
 {
     private const int OpenCreateWrite = 0x41;

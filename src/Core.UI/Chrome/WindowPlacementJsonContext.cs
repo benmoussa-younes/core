@@ -6,7 +6,6 @@ using Core.Mvp.Models;
 
 namespace Core.UI.Chrome;
 
-/// <summary>The source-generated JSON contract for <see cref="WindowPlacement"/>.</summary>
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(WindowPlacement))]
 internal sealed partial class WindowPlacementJsonContext : JsonSerializerContext;

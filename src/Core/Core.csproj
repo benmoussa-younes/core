@@ -5,7 +5,6 @@
   <PropertyGroup>
     <RootNamespace>Core</RootNamespace>
     <Description>Foundation primitives for the Core toolchain: Result/Result&lt;T&gt;, CoreError, ByteSize, PathPattern, ICapability, application paths, diagnostics contracts and the units of measure (energy, power, frequency, temperature). NativeAOT and trim-safe.</Description>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsAotCompatible>true</IsAotCompatible>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>10.0-recommended</AnalysisLevel>

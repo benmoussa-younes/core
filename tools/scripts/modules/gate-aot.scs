@@ -4,9 +4,6 @@
 
 import "../modules/report.scs" as support
 
-# gate-aot — publish the Unix probe for linux-x64, run its self-test, prove the
-# ILC response file carries the speed build and the x86-64-v3 floor, then remove
-# the private directory.
 
 function count_ilc(lines: list<string>) -> integer {
     let mutable count = 0
@@ -32,8 +29,6 @@ function remove_directory(target: path) -> boolean {
 function publish_findings(root: path, probe_root: string) -> list<string> {
     match process.run(process.request("dotnet", ["publish", "tests/Core.Unix.Probe/Core.Unix.Probe.csproj", "-c", "Release", "-r", "linux-x64", "-o", probe_root]).with_working_directory(root)) {
         ok(completed) => {
-            # WHY: csharp-style requires the gate to count AOT diagnostics even
-            # though the publish fails them.
             let ilc_lines = count_ilc(completed.standard_output.lines()) + count_ilc(completed.standard_error.lines())
             if completed.exit_code != 0 {
                 return support.note(false, "unix probe publish", "exit {completed.exit_code} {completed.standard_error.trim_whitespace()}")
@@ -99,14 +94,8 @@ function run_probe(root: path, canonical: path) -> list<string> {
 }
 
 public function check(root: path) -> list<string> {
-    # WHY: a fixed /tmp path lets another user pre-create the directory and swap
-    # the published binary before the self-test; the probe lives in a private
-    # directory and is removed after its run.
     match filesystem.make_temporary_directory("core-gate-unix-") {
         ok(probe_directory) => {
-            # WHY: a relative $TMPDIR is created against the process cwd while the
-            # publish resolves against the repository root, so canonicalise once
-            # and name the same absolute directory everywhere.
             match filesystem.get_real_path(probe_directory) {
                 ok(canonical) => {
                     return run_probe(root, canonical)

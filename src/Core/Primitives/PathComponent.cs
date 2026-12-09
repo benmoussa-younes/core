@@ -6,27 +6,10 @@ using Core.Results;
 
 namespace Core.Primitives;
 
-/// <summary>
-/// Validates one path component — a file or directory name — so combining it with
-/// a directory can never escape that directory.
-/// </summary>
-/// <remarks>
-/// A component is non-blank, is not <c>.</c> or <c>..</c>, contains no directory
-/// separator, no control character and no leading or trailing whitespace, and is
-/// at most <see cref="MaxBytes"/> UTF-8 bytes (Linux <c>NAME_MAX</c>). The rule is
-/// shared by <c>ApplicationPaths</c>, the serialization store and the
-/// single-instance socket path, so they cannot drift apart.
-/// </remarks>
 public static class PathComponent
 {
-    /// <summary>The maximum length of one component in UTF-8 bytes (Linux <c>NAME_MAX</c>).</summary>
     public const int MaxBytes = 255;
 
-    /// <summary>
-    /// Validates a path component.
-    /// </summary>
-    /// <param name="value">The component to validate.</param>
-    /// <returns>The component, or a failure with code <c>paths.invalid_component</c>.</returns>
     public static Result<string> Validate(string? value)
     {
         if (string.IsNullOrWhiteSpace(value) ||
@@ -45,11 +28,6 @@ public static class PathComponent
         return Result<string>.Success(value);
     }
 
-    /// <summary>
-    /// Determines whether a value is a valid path component.
-    /// </summary>
-    /// <param name="value">The component to test.</param>
-    /// <returns><see langword="true"/> when <see cref="Validate"/> would succeed.</returns>
     public static bool IsValid(string? value) => Validate(value).IsSuccess;
 
     private static bool HasControlCharacter(string value)
@@ -65,8 +43,6 @@ public static class PathComponent
         return false;
     }
 
-    // A failure message may be logged: never echo a control character or a huge
-    // value verbatim into it.
     private static string Display(string? value)
     {
         if (value is null)

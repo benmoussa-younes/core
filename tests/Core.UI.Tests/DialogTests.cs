@@ -161,8 +161,6 @@ public sealed class DialogTests
             Assert.True(expected.IsChecked);
             Assert.Null(service.LastTheme);
 
-            // The constructor must not persist the initial radio; only a real
-            // operator change drives the service. Select the other variant.
             var changed = theme == ThemePreference.Light ? dialog.DarkRadio : dialog.LightRadio;
             changed.IsChecked = true;
             Assert.Equal(

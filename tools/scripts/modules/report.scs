@@ -4,8 +4,6 @@
 
 import "verdict.scs" as verdict
 
-# Shared by the routes: one finding shape, one file list, one command result.
-# A route only orchestrates; a helper two routes need lives here.
 
 public function note(ok_value: boolean, name: string, detail: string) -> list<string> {
     return verdict.finding(ok_value, name, detail)

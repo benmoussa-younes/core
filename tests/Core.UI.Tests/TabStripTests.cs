@@ -20,7 +20,6 @@ public sealed class TabStripTests
         var container = Assert.IsType<Border>(strip.Children[0]);
         var content = Assert.IsType<StackPanel>(container.Child);
 
-        // No gap: the close button sits inside the tab box.
         Assert.Equal(0, content.Spacing);
         Assert.Equal(2, content.Children.Count);
     }

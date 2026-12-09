@@ -24,7 +24,6 @@ public sealed class AboutDialogTests
 
             var dialog = new AboutDialog(info, launcher);
 
-            // No platform bypass: the HyperlinkButton has nothing to navigate to.
             Assert.Null(dialog.SourceLink.NavigateUri);
             Assert.Null(dialog.LicenseLink.NavigateUri);
 

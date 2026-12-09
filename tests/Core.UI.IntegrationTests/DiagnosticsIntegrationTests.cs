@@ -10,9 +10,6 @@ using Core.UI.Tray;
 
 namespace Core.UI.IntegrationTests;
 
-// The headless suite proves the classification in isolation; this proves the same
-// route on the real dispatcher, through the public close-guard path, down to the
-// crash log file.
 [Collection("desktop")]
 [SupportedOSPlatform("linux")]
 public sealed class DiagnosticsIntegrationTests
@@ -56,7 +53,6 @@ public sealed class DiagnosticsIntegrationTests
                 }
             });
 
-            // The close path is asynchronous; a dispatch lets its continuation run.
             await Dispatcher.UIThread.InvokeAsync(() => { });
 
             Assert.Contains(

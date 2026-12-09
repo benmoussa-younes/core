@@ -37,9 +37,6 @@ public sealed class DialogReproTests
     {
         await Headless.Dispatch(async () =>
         {
-            // CoreWindow gives both dialogs the same begin/end callbacks, so they
-            // share one depth counter. A completion that arrives after the dialog
-            // closed must not decrement the depth the other dialog owns.
             var depth = 0;
             var confirm = new ConfirmDialog(_ => depth++, () => depth--);
             var prompt = new PromptDialog(_ => depth++, () => depth--);

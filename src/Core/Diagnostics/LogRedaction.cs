@@ -6,23 +6,10 @@ using System.Text;
 
 namespace Core.Diagnostics;
 
-/// <summary>
-/// Turns arbitrary text into one bounded log line: a carriage return, a line feed,
-/// a tab or another control character is escaped instead of being written
-/// verbatim, so untrusted input cannot forge another entry (CWE-117).
-/// </summary>
 public static class LogRedaction
 {
-    /// <summary>The default maximum length of the produced line, in characters.</summary>
     public const int DefaultMaximumLength = 4_096;
 
-    /// <summary>
-    /// Redacts one value for a single log line.
-    /// </summary>
-    /// <param name="value">The value, or <see langword="null"/>.</param>
-    /// <param name="maximumLength">The maximum output length; must be positive.</param>
-    /// <returns>The escaped, truncated value; never a carriage return or a line feed.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximumLength"/> is not positive.</exception>
     public static string SingleLine(string? value, int maximumLength = DefaultMaximumLength)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumLength, 1);

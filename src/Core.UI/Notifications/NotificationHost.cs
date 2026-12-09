@@ -12,18 +12,12 @@ using Core.UI.Adwaita;
 
 namespace Core.UI.Notifications;
 
-// The feedback region of the shell: a persistent banner pinned under the toolbar
-// and transient toasts stacked in a corner. There is no status bar; everything the
-// operator must notice arrives here.
 internal class NotificationHost : Grid
 {
     private const int MaxToasts = 10;
 
-    // WHY: a stretched toast in a maximised window would otherwise become a 3000-pixel bar.
     internal const double MaxToastWidth = 720;
 
-    // WHY: a zero delay would re-arm the timer in a busy loop when a deadline is
-    // already past, which happens under a fake clock or a stalled dispatcher.
     private static readonly TimeSpan MinimumTick = TimeSpan.FromMilliseconds(10);
 
     private readonly Border _banner;
@@ -92,7 +86,6 @@ internal class NotificationHost : Grid
         ApplyOptions();
     }
 
-    // Applies to the toasts shown after the change; a live toast keeps its deadline.
     public TimeSpan ToastDuration
     {
         get => _options.ToastDuration;
@@ -120,11 +113,8 @@ internal class NotificationHost : Grid
 
     internal bool IsTimerArmed => _timer?.IsEnabled == true;
 
-    // The delay to the earliest deadline, for the tests: a shared timer restarted
-    // on every Show would report the latest toast's duration instead.
     internal TimeSpan? TimerInterval => _timer?.Interval;
 
-    // The toasts still showing, oldest first, for the tests and the theme re-apply.
     internal IReadOnlyList<Border> ToastViews => [.. _pending.Select(toast => toast.Control)];
 
     public void Show(string message, MessageSeverity severity)
@@ -134,8 +124,6 @@ internal class NotificationHost : Grid
         var control = CreateToast(message, severity);
         _toasts.Children.Add(control);
 
-        // Each toast carries its own deadline: a shared timer restarted on every
-        // Show never fires while toasts arrive faster than the duration.
         _pending.Add(new Toast(control, severity, _timeProvider.GetUtcNow() + _options.ToastDuration));
 
         while (_pending.Count > MaxToasts)
@@ -162,8 +150,6 @@ internal class NotificationHost : Grid
         _banner.IsVisible = false;
     }
 
-    // WHY: a host removed while a toast is live must not keep a dispatcher timer
-    // (and itself) referenced until the interval elapses.
     protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
@@ -172,8 +158,6 @@ internal class NotificationHost : Grid
         _timer = null;
     }
 
-    // WHY: the detach stops the timer without dropping the pending toasts, so a
-    // re-attached host must arm their deadlines again or they never expire.
     protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -215,7 +199,6 @@ internal class NotificationHost : Grid
 
     internal TextBlock BannerTextView => _bannerText;
 
-    // WHY: the placement and the width apply to the live toasts too, so a change re-aligns them.
     private void ApplyOptions()
     {
         var stretched = _options.IsToastStretched;

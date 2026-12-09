@@ -8,18 +8,6 @@ using Avalonia.Styling;
 
 namespace Core.UI.Adwaita;
 
-/// <summary>
-/// Resolves a semantic brush from the application resources for the controls the
-/// shell composes in code, so they follow the shared theme instead of a literal
-/// colour.
-/// </summary>
-/// <remarks>
-/// The lookup is variant-aware: it resolves against the application's current
-/// <see cref="ThemeVariant"/>, so calling it again after a variant change returns
-/// the new value. A missing key is a programmer error (a typo or an application
-/// that did not include <c>Themes/Tokens.axaml</c>) and throws instead of hiding
-/// the control behind a transparent brush.
-/// </remarks>
 internal static class ThemeBrushes
 {
     internal static IBrush Resolve(string key)
@@ -33,8 +21,6 @@ internal static class ThemeBrushes
 
         if (Application.Current is not { } application)
         {
-            // No UI application in scope (a pure unit context): there is no theme to
-            // resolve against, and the control is never rendered.
             return Brushes.Transparent;
         }
 

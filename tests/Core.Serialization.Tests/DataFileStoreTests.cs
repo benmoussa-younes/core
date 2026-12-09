@@ -54,8 +54,6 @@ public sealed class DataFileStoreTests : IDisposable
 
         await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
         {
-            // Sparse: the file reports a size past int.MaxValue without writing
-            // two gigabytes. The store must refuse it before the cast to int.
             stream.SetLength((long)int.MaxValue + 1);
         }
 

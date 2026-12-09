@@ -7,24 +7,6 @@ using System.Runtime.Versioning;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// The Unix domain socket surface: the peer identity (<c>SO_PEERCRED</c>), the
-/// per-message credentials (<c>SO_PASSCRED</c>) and ancillary file descriptors
-/// (<c>SCM_RIGHTS</c>) sent and received with <c>sendmsg</c>/<c>recvmsg</c>.
-/// </summary>
-/// <remarks>
-/// The peer-identity call reads the option through the BCL and adds no direct
-/// libc import; the descriptor path imports <c>sendmsg</c> and <c>recvmsg</c>.
-/// <see cref="TryGetPeerCredentials"/> requires a connected stream socket: a
-/// listening socket has no peer and a datagram socket reports the invalid
-/// credentials (<c>uid</c> = <see cref="uint.MaxValue"/>); an unconnected socket
-/// is refused earlier with <see cref="LinuxErrno.NotConnected"/>.
-/// <c>TrySend</c> and <c>TryReceive</c> accept a connected socket;
-/// a stream socket attaches the descriptors to the payload and rejects an empty
-/// payload with descriptors, while a connected datagram socket carries a
-/// descriptor without payload. A received descriptor is either handed to the
-/// caller or closed by the call: it is never leaked.
-/// </remarks>
 [SupportedOSPlatform("linux")]
 public static class UnixSocket
 {
@@ -42,21 +24,8 @@ public static class UnixSocket
     private const int MessageTruncated = 0x20;
     private const int MessageControlTruncated = 0x8;
     private const int CredentialsControlSpace = 32;
-    // WHY: SCM_MAX_FD is the kernel's per-message descriptor limit.
     private const int MaximumDescriptors = 253;
 
-    /// <summary>
-    /// Reads the credentials of the peer connected to a Unix domain socket.
-    /// </summary>
-    /// <param name="socket">The connected stream socket.</param>
-    /// <param name="credentials">The peer's identifiers when the call succeeds; the default value otherwise.</param>
-    /// <param name="error">
-    /// The <c>errno</c> when the call fails, or <see cref="LinuxErrno.InvalidArgument"/>
-    /// when the kernel returned an unexpected option length;
-    /// <see cref="LinuxErrno.None"/> otherwise.
-    /// </param>
-    /// <returns><see langword="true"/> when the kernel reported the peer's credentials.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="socket"/> is <see langword="null"/>.</exception>
     public static bool TryGetPeerCredentials(
         Socket socket,
         out UnixPeerCredentials credentials,
@@ -104,15 +73,6 @@ public static class UnixSocket
         return true;
     }
 
-    /// <summary>
-    /// Enables or disables the delivery of the sender's credentials with every
-    /// received message (<c>SO_PASSCRED</c>).
-    /// </summary>
-    /// <param name="socket">The receiving socket.</param>
-    /// <param name="enabled">Whether each message carries its sender's credentials.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when the kernel accepted the option.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="socket"/> is <see langword="null"/>.</exception>
     public static bool TrySetPassCredentials(Socket socket, bool enabled, out LinuxErrno error)
     {
         ArgumentNullException.ThrowIfNull(socket);
@@ -141,16 +101,6 @@ public static class UnixSocket
         return true;
     }
 
-    /// <summary>
-    /// Sends a payload with file descriptors attached (<c>SCM_RIGHTS</c>).
-    /// </summary>
-    /// <param name="socket">The connected socket, stream or datagram.</param>
-    /// <param name="payload">The bytes to send; it must not be empty when descriptors are attached on a stream socket.</param>
-    /// <param name="descriptors">The descriptors the receiver obtains a copy of.</param>
-    /// <param name="sent">The number of payload bytes the kernel accepted.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when the message was sent.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="socket"/> is <see langword="null"/>.</exception>
     public static unsafe bool TrySend(
         Socket socket,
         ReadOnlySpan<byte> payload,
@@ -181,7 +131,6 @@ public static class UnixSocket
             return false;
         }
 
-        // WHY: a stream socket attaches the control data to the first payload byte and drops it without one.
         if (payload.IsEmpty && !descriptors.IsEmpty && socket.SocketType == SocketType.Stream)
         {
             error = LinuxErrno.InvalidArgument;
@@ -233,16 +182,6 @@ public static class UnixSocket
         }
     }
 
-    /// <summary>
-    /// Receives a payload and its attached file descriptors.
-    /// </summary>
-    /// <param name="socket">The connected socket, stream or datagram.</param>
-    /// <param name="payload">The buffer the payload is copied into.</param>
-    /// <param name="descriptors">The buffer that receives the attached descriptors, one per slot.</param>
-    /// <param name="message">The received length, descriptor count and truncation flag when the call succeeds.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when a message was received.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="socket"/> is <see langword="null"/>.</exception>
     public static bool TryReceive(
         Socket socket,
         Span<byte> payload,
@@ -253,23 +192,6 @@ public static class UnixSocket
         return TryReceive(socket, payload, descriptors, out message, out _, out error);
     }
 
-    /// <summary>
-    /// Receives a payload, its attached file descriptors and its sender's
-    /// credentials when <c>SO_PASSCRED</c> is enabled.
-    /// </summary>
-    /// <param name="socket">The connected socket, stream or datagram.</param>
-    /// <param name="payload">The buffer the payload is copied into.</param>
-    /// <param name="descriptors">The buffer that receives the attached descriptors, one per slot.</param>
-    /// <param name="message">The received length, descriptor count and truncation flag when the call succeeds.</param>
-    /// <param name="credentials">The sender's credentials, or <see langword="null"/> when the message carries none.</param>
-    /// <param name="error">The <c>errno</c> when the call fails; <see cref="LinuxErrno.None"/> otherwise.</param>
-    /// <returns><see langword="true"/> when a message was received.</returns>
-    /// <remarks>
-    /// A stream peer that has closed is reported as a successful message whose
-    /// <see cref="UnixMessage.Length"/> and <see cref="UnixMessage.DescriptorCount"/>
-    /// are zero; a caller loops until it sees that message.
-    /// </remarks>
-    /// <exception cref="ArgumentNullException"><paramref name="socket"/> is <see langword="null"/>.</exception>
     public static unsafe bool TryReceive(
         Socket socket,
         Span<byte> payload,
@@ -343,7 +265,6 @@ public static class UnixSocket
             var parseLength = truncated ? controlSize : controlLength;
             var offset = 0;
 
-            // WHY: a truncated control buffer drops installed fds unless the wrapper closes them.
             while (offset + ControlHeaderSize <= parseLength)
             {
                 var rawLength = (int)*(nuint*)(control + offset);

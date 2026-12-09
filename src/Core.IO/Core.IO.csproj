@@ -5,7 +5,6 @@
   <PropertyGroup>
     <RootNamespace>Core.IO</RootNamespace>
     <Description>Portable IO algorithms for the Core toolchain: descriptor-pinned directory walk, file metadata, safe reads, memory mapping, record scan/index and the generic block pipeline. No Linux API leaks into this assembly; NativeAOT and trim-safe.</Description>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsAotCompatible>true</IsAotCompatible>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>10.0-recommended</AnalysisLevel>

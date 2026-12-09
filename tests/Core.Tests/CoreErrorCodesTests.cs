@@ -7,12 +7,6 @@ using Core.Results;
 
 namespace Core.Tests;
 
-/// <summary>
-/// Guards the error-code catalogue: every <c>new CoreError("...")</c> literal in
-/// the shipped source must be a value of a <see cref="CoreErrorCodes"/> constant,
-/// and the constants must be unique. A new code added with a literal and no
-/// constant fails here.
-/// </summary>
 public sealed partial class CoreErrorCodesTests
 {
     [Fact]

@@ -5,16 +5,6 @@ using System.Collections.Concurrent;
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards <see cref="BoundedQueue{T}"/>: the bound applies back-pressure, a close
-/// drains before it reports empty, and concurrent producers and consumers lose
-/// and duplicate nothing.
-/// </summary>
-/// <remarks>
-/// The blocking tests run their producer or consumer on a task and prove it is
-/// <em>still</em> blocked with a bounded wait. Every wait is bounded, so a
-/// regressed queue fails the test instead of hanging the suite.
-/// </remarks>
 public sealed class BoundedQueueTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -46,10 +36,8 @@ public sealed class BoundedQueueTests
         using var queue = new BoundedQueue<int>(1);
         Assert.True(queue.Push(1));
 
-        // The producer blocks in Push(2) because the bound is one and it is full.
         var producer = Task.Run(() => queue.Push(2), Token);
 
-        // The producer must stay blocked while the queue is full.
         await Task.Delay(50, Token);
         Assert.False(producer.IsCompleted);
 
@@ -75,7 +63,6 @@ public sealed class BoundedQueueTests
         Assert.Equal(1, first);
         Assert.Equal(2, second);
 
-        // Drained and closed: Pop now returns false instead of blocking.
         Assert.False(queue.Pop(out _));
     }
 
@@ -109,7 +96,6 @@ public sealed class BoundedQueueTests
 
         queue.Close();
 
-        // The blocked producer is woken and refused, not left waiting.
         await producer.WaitAsync(TimeSpan.FromSeconds(10), Token);
         Assert.False(await producer);
     }
@@ -147,7 +133,6 @@ public sealed class BoundedQueueTests
                 {
                     while (queue.Pop(out var item))
                     {
-                        // TryAdd fails on a duplicate, which the assertion below sees.
                         seen.TryAdd(item, 0);
                     }
                 },
@@ -224,14 +209,9 @@ public sealed class BoundedQueueTests
     [Fact]
     public void A_capacity_past_the_supported_maximum_is_a_programmer_error_not_an_oom()
     {
-        // MINOR 9 regression: a capacity the backing array cannot hold used to be
-        // accepted and then threw OutOfMemoryException on first use. It is a typed
-        // argument error now.
         Assert.Throws<ArgumentOutOfRangeException>(() => new BoundedQueue<int>(int.MaxValue));
         Assert.Throws<ArgumentOutOfRangeException>(() => new BoundedQueue<int>(BoundedQueue<int>.MaximumCapacity + 1));
 
-        // The documented bound is the largest the backing store supports; a large
-        // but supported capacity still constructs.
         using var large = new BoundedQueue<int>(8 * 1024 * 1024);
         Assert.Equal(8 * 1024 * 1024, large.Capacity);
     }
@@ -263,8 +243,6 @@ public sealed class BoundedQueueTests
         queue.Close();
         queue.Close();
 
-        // The second close returns at the guard; the already-queued item still
-        // drains before Pop reports empty.
         Assert.True(queue.IsClosed);
         Assert.True(queue.Pop(out var item));
         Assert.Equal(1, item);

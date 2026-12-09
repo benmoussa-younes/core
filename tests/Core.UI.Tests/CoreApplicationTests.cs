@@ -115,9 +115,6 @@ public sealed class CoreApplicationTests
     {
         var (textBefore, textAfter, hoverBefore, hoverAfter) = await Headless.Dispatch(() =>
         {
-            // The theme tokens live in theme dictionaries, so resolve them through
-            // the same path a control uses; a direct Resources indexer does not
-            // search the Light/Dark dictionaries.
             var application = Assert.IsAssignableFrom<CoreApplication>(Application.Current);
 
             var textBefore = Assert.IsType<SolidColorBrush>(ThemeResources.ResolveBrush("AccentTextBrush")).Color;

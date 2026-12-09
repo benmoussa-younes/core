@@ -10,7 +10,6 @@ public sealed class LinuxFileStatusTests
 {
     private static readonly string? StatBinary = ResolveStatBinary();
 
-    /// <summary>A symbolic link's own mode is always 0777 on Linux.</summary>
     private const uint SymbolicLinkMode = 0x1FF;
 
     [Theory]
@@ -93,15 +92,12 @@ public sealed class LinuxFileStatusTests
 
         using var handle = LinuxDirectoryHandle.Open(temp.Path).Value;
 
-        // No-follow (lstat semantics, pinned to the parent descriptor) sees the
-        // link itself: its own type, its own 0777 mode and the link's owner.
         Assert.True(LinuxFileSystem.TryStatAt(handle, "link.txt\0"u8, followSymbolicLinks: false, out var link));
         Assert.Equal(LinuxFileType.SymbolicLink, link.Type);
         Assert.Equal(SymbolicLinkMode, link.Mode);
         Assert.Equal(expected.UserId, link.OwnerUserId);
         Assert.Equal(expected.GroupId, link.OwnerGroupId);
 
-        // Following the link yields the target's status instead.
         Assert.True(LinuxFileSystem.TryStatAt(handle, "link.txt\0"u8, followSymbolicLinks: true, out var followed));
         Assert.Equal(LinuxFileType.RegularFile, followed.Type);
         Assert.Equal(expected.Mode, followed.Mode);
@@ -127,7 +123,6 @@ public sealed class LinuxFileStatusTests
 
         if (stat is null)
         {
-            // The oracle is unavailable on this host; skip rather than fail.
             Assert.Skip("The 'stat' binary was not found under /usr/bin or /bin.");
             return default;
         }

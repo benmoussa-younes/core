@@ -11,11 +11,6 @@ using Core.UI.Adwaita;
 
 namespace Core.UI.Dialogs;
 
-/// <summary>
-/// The modal-looking confirmation the shell draws as a scrim over its host rather
-/// than a second native window. It completes a task with the operator's answer,
-/// so it can be driven in a headless test.
-/// </summary>
 internal class ConfirmDialog : Grid
 {
     private readonly TextBlock _title;
@@ -28,10 +23,6 @@ internal class ConfirmDialog : Grid
     private readonly Action? _endModal;
     private TaskCompletionSource<ConfirmResult>? _completion;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ConfirmDialog"/> class in its
-    /// hidden state.
-    /// </summary>
     public ConfirmDialog()
         : this(null, null)
     {
@@ -91,9 +82,6 @@ internal class ConfirmDialog : Grid
 
         Children.Add(_card);
 
-        // The scrim blocks the pointer; Tab must stay inside the dialog and
-        // Escape must answer Cancel even when focus is on a button. The shell
-        // suspends its accelerators while this overlay is open.
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Cycle);
         KeyDown += (_, args) =>
         {
@@ -105,7 +93,6 @@ internal class ConfirmDialog : Grid
         };
     }
 
-    /// <summary>Gets a value indicating whether the prompt is showing.</summary>
     public bool IsOpen => IsVisible;
 
     internal Button ConfirmButton => _confirm;
@@ -116,11 +103,6 @@ internal class ConfirmDialog : Grid
 
     internal TextBlock BodyBlock => _body;
 
-    /// <summary>Shows the prompt and returns a task that completes with the answer.</summary>
-    /// <param name="request">The question, its body and the button labels.</param>
-    /// <returns>The operator's answer.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">A prompt is already showing.</exception>
     public Task<ConfirmResult> ShowAsync(ConfirmRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -140,8 +122,6 @@ internal class ConfirmDialog : Grid
 
         _confirm.Classes.Set("destructive", request.Destructive);
 
-        // RunContinuationsAsynchronously: Complete runs inside the click handler, so
-        // the awaiting presenter must not resume on this stack (reentrancy).
         var completion = new TaskCompletionSource<ConfirmResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         _completion = completion;
         IsVisible = true;
@@ -152,7 +132,6 @@ internal class ConfirmDialog : Grid
         return completion.Task;
     }
 
-    /// <summary>Re-resolves the brushes set once, so a live theme switch is reflected.</summary>
     internal void ApplyTheme()
     {
         Background = ThemeBrushes.Resolve("ScrimBrush");
@@ -167,8 +146,6 @@ internal class ConfirmDialog : Grid
         var completion = _completion;
         _completion = null;
 
-        // Nothing is showing: a stale click, a second Escape or a dismissal that
-        // raced the answer must not release the modal layer another dialog owns.
         if (completion is null)
         {
             return;
@@ -179,11 +156,8 @@ internal class ConfirmDialog : Grid
         completion.TrySetResult(result);
     }
 
-    /// <summary>Dismisses an open prompt as a cancel; a no-op when none is showing.</summary>
     internal void Dismiss() => Complete(ConfirmResult.Cancel);
 
-    /// <summary>Dismisses the prompt only when it is still the one identified by <paramref name="task"/>.</summary>
-    /// <param name="task">The task returned by <see cref="ShowAsync"/>.</param>
     internal void Dismiss(Task<ConfirmResult> task)
     {
         if (ReferenceEquals(_completion?.Task, task))

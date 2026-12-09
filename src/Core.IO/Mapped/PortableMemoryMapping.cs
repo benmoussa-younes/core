@@ -8,11 +8,6 @@ using Core.Results;
 
 namespace Core.IO.Mapped;
 
-/// <summary>
-/// The portable <see cref="IMemoryMapping"/> over the BCL
-/// <see cref="MemoryMappedFile"/>; the default when no platform factory is
-/// supplied.
-/// </summary>
 internal sealed unsafe class PortableMemoryMapping : IMemoryMapping
 {
     private MemoryMappedFile? _mapping;
@@ -103,9 +98,6 @@ internal sealed unsafe class PortableMemoryMapping : IMemoryMapping
     }
 }
 
-/// <summary>
-/// The default factory: the portable BCL mapping.
-/// </summary>
 internal sealed class PortableMemoryMappingFactory : IMemoryMappingFactory
 {
     internal static PortableMemoryMappingFactory Instance { get; } = new();

@@ -5,13 +5,6 @@ using Core.Concurrency.Platform.Linux;
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards <see cref="ThreadCount.Resolve"/> (the sizing rule) and
-/// <see cref="ThreadCount.ResolvePoolCap"/> (the design §4a HARD RULE: the pool's
-/// total worker count never exceeds the <em>workload's</em> ceiling — physical
-/// cores for CPU-bound work, logical processors for I/O-bound work — at any nesting
-/// depth).
-/// </summary>
 public sealed class ThreadCountTests
 {
     [Theory]
@@ -69,7 +62,6 @@ public sealed class ThreadCountTests
     [Fact]
     public void An_unknown_workload_sizes_on_the_physical_cores_like_cpu_bound()
     {
-        // Unknown is the default and is the CPU rule: SMT is not assumed to help.
         Assert.Equal(
             ThreadCount.Resolve(new ConcurrencyConfiguration { Workload = WorkloadKind.CpuBound }),
             ThreadCount.Resolve(new ConcurrencyConfiguration { Workload = WorkloadKind.Unknown }));
@@ -96,9 +88,6 @@ public sealed class ThreadCountTests
     [Fact]
     public void The_default_pool_cap_is_the_physical_cores()
     {
-        // The CPU-bound ceiling (the default and CpuBound) is the physical core
-        // count — not the logical count, not cpus+1, not 256. The logical count is
-        // the *I/O* ceiling, asserted in the next test.
         Assert.Equal(PhysicalCores(), ThreadCount.ResolvePoolCap(ConcurrencyConfiguration.Default));
         Assert.Equal(PhysicalCores(), ThreadCount.ResolvePoolCap(new ConcurrencyConfiguration { Workload = WorkloadKind.CpuBound }));
     }
@@ -106,9 +95,6 @@ public sealed class ThreadCountTests
     [Fact]
     public void An_io_bound_workload_raises_the_pool_cap_to_the_logical_processors()
     {
-        // The I/O mode's ceiling is the logical count — legitimate, not
-        // oversubscription — and even then the ceiling applies to nesting, so it
-        // never multiplies.
         Assert.Equal(ThreadCount.LogicalProcessorCount(), ThreadCount.ResolvePoolCap(new ConcurrencyConfiguration { Workload = WorkloadKind.IoBound }));
         Assert.Equal(ThreadCount.LogicalProcessorCount(), ThreadCount.ResolvePoolCap(new ConcurrencyConfiguration { AllowOversubscribe = true }));
     }
@@ -116,8 +102,6 @@ public sealed class ThreadCountTests
     [Fact]
     public void An_explicit_pool_cap_wins()
     {
-        // The resolved worker count is physical-1 on this host; a cap at or above it
-        // is honoured exactly.
         var workerCount = ThreadCount.Resolve(ConcurrencyConfiguration.Default);
 
         Assert.Equal(workerCount, ThreadCount.ResolvePoolCap(new ConcurrencyConfiguration { MaximumPoolSize = workerCount }));
@@ -126,14 +110,10 @@ public sealed class ThreadCountTests
     [Fact]
     public void The_pool_cap_never_falls_below_the_resolved_worker_count()
     {
-        // A cap below the resolved steady-state count is raised to it: the pool must
-        // be able to hold every worker the context creates at Create time.
         var workerCount = ThreadCount.Resolve(ConcurrencyConfiguration.Default);
 
         Assert.Equal(workerCount, ThreadCount.ResolvePoolCap(new ConcurrencyConfiguration { MaximumPoolSize = 1 }));
 
-        // An explicit per-config worker count above the physical count likewise
-        // leaves the pool able to hold every one of them.
         Assert.Equal(32, ThreadCount.ResolvePoolCap(new ConcurrencyConfiguration { WorkerCount = 32, MaximumPoolSize = 1 }));
     }
 
@@ -177,8 +157,6 @@ public sealed class ThreadCountTests
 
     private static int PhysicalCores()
     {
-        // The test only mirrors the rule; the physical count itself is the
-        // library's internal topology read.
         return ProcessorTopology.PhysicalCoreCount();
     }
 }

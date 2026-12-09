@@ -3,9 +3,6 @@
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards <see cref="ConcurrencyResult"/>, the outcome value every call returns.
-/// </summary>
 public sealed class ConcurrencyResultTests
 {
     [Fact]

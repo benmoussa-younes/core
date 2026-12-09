@@ -13,8 +13,6 @@ using Core.UI.Tray;
 
 namespace Core.UI.Tests;
 
-// The headless dispatcher reports CheckAccess on every thread, so the thread
-// affinity of the services can only be proven through the seam they call.
 [Collection("headless")]
 public sealed class UiDispatcherSeamTests
 {
@@ -75,8 +73,6 @@ public sealed class UiDispatcherSeamTests
                 _ => Task.FromResult<IStorageFile?>(null));
         });
 
-        // The clipboard and picker members are async, so the guard surfaces on the
-        // returned task rather than synchronously.
         var previous = UiServices.Dispatcher;
         UiServices.Dispatcher = new RejectingDispatcher();
 
@@ -158,7 +154,6 @@ public sealed class UiDispatcherSeamTests
         {
         }
 
-        // The loop is gone: a posted action never runs.
         public void Post(Action action)
         {
         }

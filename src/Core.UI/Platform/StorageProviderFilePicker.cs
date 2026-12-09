@@ -7,20 +7,12 @@ using Core.UI.Hosting;
 
 namespace Core.UI.Platform;
 
-/// <summary>
-/// The <see cref="IFilePicker"/> over Avalonia's <see cref="IStorageProvider"/>:
-/// it maps the headless options to the platform pickers and returns the local
-/// paths, so a presenter never names an Avalonia type.
-/// </summary>
 public sealed class StorageProviderFilePicker : IFilePicker, IFolderPicker
 {
     private readonly Func<FilePickerOpenOptions, Task<IReadOnlyList<IStorageFile>>> _open;
     private readonly Func<FilePickerSaveOptions, Task<IStorageFile?>> _save;
     private readonly Func<FolderPickerOpenOptions, Task<IReadOnlyList<IStorageFolder>>> _openFolder;
 
-    /// <summary>Initializes a new instance of the <see cref="StorageProviderFilePicker"/> class.</summary>
-    /// <param name="provider">The top level's storage provider.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="provider"/> is <see langword="null"/>.</exception>
     public StorageProviderFilePicker(IStorageProvider provider)
         : this(
             Required(provider).OpenFilePickerAsync,
@@ -50,8 +42,6 @@ public sealed class StorageProviderFilePicker : IFilePicker, IFolderPicker
         _openFolder = openFolder;
     }
 
-    /// <inheritdoc />
-    /// <exception cref="ArgumentNullException"><paramref name="options"/> is <see langword="null"/>.</exception>
     public async ValueTask<IReadOnlyList<string>> OpenFilesAsync(
         FilePickerOptions options,
         CancellationToken cancellationToken = default)
@@ -80,8 +70,6 @@ public sealed class StorageProviderFilePicker : IFilePicker, IFolderPicker
         return paths;
     }
 
-    /// <inheritdoc />
-    /// <exception cref="ArgumentNullException"><paramref name="options"/> is <see langword="null"/>.</exception>
     public async ValueTask<string?> SaveFileAsync(
         SaveFilePickerOptions options,
         CancellationToken cancellationToken = default)
@@ -100,8 +88,6 @@ public sealed class StorageProviderFilePicker : IFilePicker, IFolderPicker
         return file is null ? null : LocalPath(file);
     }
 
-    /// <inheritdoc />
-    /// <exception cref="ArgumentNullException"><paramref name="options"/> is <see langword="null"/>.</exception>
     public async ValueTask<string?> PickFolderAsync(
         FolderPickerOptions options,
         CancellationToken cancellationToken = default)

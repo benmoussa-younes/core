@@ -129,7 +129,6 @@ public sealed class HeaderBarInputTests
         Assert.True(bar.IsPointerOnInteractiveChild(pressed));
         Assert.False(bar.IsPointerOnInteractiveChild(plain));
 
-        // Exercises OnPointerPressed's early return through the routed event.
         button.RaiseEvent(pressed);
     }
 

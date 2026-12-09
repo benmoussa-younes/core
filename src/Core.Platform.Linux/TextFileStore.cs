@@ -10,13 +10,6 @@ using Core.Text;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// Reads and writes one UTF-8 text file atomically. The reader returns the text
-/// normalized to line feeds with the file's original line ending and BOM, so the
-/// writer can restore the file byte-identically; invalid UTF-8, a file over the
-/// configured maximum and an unwritable destination are typed failures, never
-/// exceptions.
-/// </summary>
 [SupportedOSPlatform("linux")]
 public sealed class TextFileStore
 {
@@ -25,14 +18,6 @@ public sealed class TextFileStore
     private static readonly byte[] Bom = [0xEF, 0xBB, 0xBF];
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    /// <summary>Initializes a new instance of the <see cref="TextFileStore"/> class.</summary>
-    /// <param name="maximumBytes">The maximum file size read or written; must be positive.</param>
-    /// <remarks>
-    /// The default (256 MiB) is also a memory ceiling: a read allocates one buffer
-    /// of the file size. A UI host that edits ordinary documents should pass a
-    /// smaller value.
-    /// </remarks>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximumBytes"/> is not positive.</exception>
     public TextFileStore(long maximumBytes = 268_435_456)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
@@ -40,23 +25,10 @@ public sealed class TextFileStore
         MaximumBytes = maximumBytes;
     }
 
-    /// <summary>Gets the maximum file size read or written.</summary>
     public long MaximumBytes { get; }
 
-    /// <summary>Reads one text file, following a final symbolic link.</summary>
-    /// <param name="path">The file path.</param>
-    /// <returns>The document, or a failure with code <c>io.unreadable</c>,
-    /// <c>text.too_large</c> or <c>text.invalid_utf8</c>.</returns>
-    /// <remarks>An editor opens the target the user named; the write path refuses a
-    /// symbolic-link destination. A caller that must not follow a link uses
-    /// <see cref="ReadNoFollow"/>.</remarks>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is empty, whitespace, contains a NUL, or is too long to encode.</exception>
     public Result<TextDocument> Read(string path) => ReadCore<OperatingSystemFileChunkReader>(path, noFollow: false);
 
-    /// <summary>Reads one text file, refusing a final symbolic link.</summary>
-    /// <param name="path">The file path.</param>
-    /// <returns>The document, or a typed failure.</returns>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is empty, whitespace, contains a NUL, or is too long to encode.</exception>
     public Result<TextDocument> ReadNoFollow(string path) => ReadCore<OperatingSystemFileChunkReader>(path, noFollow: true);
 
     internal Result<TextDocument> ReadCore<TChunkReader>(string path, bool noFollow = false)
@@ -116,12 +88,6 @@ public sealed class TextFileStore
             hasBom));
     }
 
-    /// <summary>Writes a document, restoring its line ending and BOM.</summary>
-    /// <param name="path">The file path.</param>
-    /// <param name="document">The document.</param>
-    /// <returns>The written path, or a failure.</returns>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is empty, whitespace, contains a NUL, or is too long to encode.</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="document"/> is <see langword="null"/>.</exception>
     public Result<string> Write(string path, TextDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -129,15 +95,6 @@ public sealed class TextFileStore
         return Write(path, document.Text, document.LineEnding, document.HasBom);
     }
 
-    /// <summary>Writes text atomically with the requested line ending and BOM.</summary>
-    /// <param name="path">The file path.</param>
-    /// <param name="text">The text; it is normalized to line feeds before the requested ending is applied.</param>
-    /// <param name="lineEnding">The line ending to write.</param>
-    /// <param name="writeBom">Whether to prefix a UTF-8 byte-order mark.</param>
-    /// <returns>The written path, or a failure with code <c>text.too_large</c>,
-    /// <c>text.unwritable</c> or the atomic writer's <c>io.*</c> code.</returns>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is empty, whitespace, contains a NUL, or is too long to encode.</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="text"/> is <see langword="null"/>.</exception>
     public Result<string> Write(
         string path,
         string text,

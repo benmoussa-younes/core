@@ -4,8 +4,6 @@
 
 import "../modules/report.scs" as support
 
-# gate-build — the Release build; a warning is an error through
-# TreatWarningsAsErrors.
 
 public function check(root: path) -> list<string> {
     return support.execute(root, process.request("dotnet", ["build", "-c", "Release"]), "build")

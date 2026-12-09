@@ -8,11 +8,6 @@ using Core.Results;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// The <see cref="ISystemLinkLauncher"/> over <c>xdg-open</c>: the URL is one
-/// argument of a trusted process, never a shell word, and only an absolute
-/// <c>http</c>, <c>https</c> or <c>mailto</c> URI is accepted.
-/// </summary>
 [SupportedOSPlatform("linux")]
 public sealed class SystemLinkLauncher : ISystemLinkLauncher
 {
@@ -21,9 +16,6 @@ public sealed class SystemLinkLauncher : ISystemLinkLauncher
 
     private readonly IProcessRunner _runner;
 
-    /// <summary>Initializes the launcher over a process seam.</summary>
-    /// <param name="runner">The process runner.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="runner"/> is <see langword="null"/>.</exception>
     public SystemLinkLauncher(IProcessRunner runner)
     {
         ArgumentNullException.ThrowIfNull(runner);
@@ -31,7 +23,6 @@ public sealed class SystemLinkLauncher : ISystemLinkLauncher
         _runner = runner;
     }
 
-    /// <inheritdoc />
     public async ValueTask<Result<bool>> OpenAsync(string url, CancellationToken cancellationToken = default)
     {
         if (!IsAllowed(url, out var reason))

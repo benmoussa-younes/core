@@ -7,30 +7,15 @@ using Avalonia.Layout;
 
 namespace Core.UI.Controls;
 
-/// <summary>
-/// A labelled field row: a muted caption in a fixed column and the field in the
-/// remaining width. It is the two-column layout a settings or editor form repeats.
-/// </summary>
 public sealed class FieldRow : Grid
 {
-    /// <summary>The default caption column width.</summary>
     public const double DefaultLabelWidth = 160;
 
-    /// <summary>Initializes a row with the default caption width.</summary>
-    /// <param name="label">The caption.</param>
-    /// <param name="field">The field control.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="label"/> or <paramref name="field"/> is <see langword="null"/>.</exception>
     public FieldRow(string label, Control field)
         : this(label, field, DefaultLabelWidth)
     {
     }
 
-    /// <summary>Initializes a row with an explicit caption width.</summary>
-    /// <param name="label">The caption.</param>
-    /// <param name="field">The field control.</param>
-    /// <param name="labelWidth">The caption column width; must be positive.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="label"/> or <paramref name="field"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="labelWidth"/> is not positive.</exception>
     public FieldRow(string label, Control field, double labelWidth)
     {
         ArgumentNullException.ThrowIfNull(label);

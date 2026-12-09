@@ -11,10 +11,6 @@ using Core.UI.Adwaita;
 
 namespace Core.UI.Dialogs;
 
-/// <summary>
-/// The text prompt the shell draws as a scrim over its host. Enter confirms and
-/// Escape cancels, so a keyboard-first product never needs a second window.
-/// </summary>
 internal class PromptDialog : Grid
 {
     private readonly TextBlock _title;
@@ -27,7 +23,6 @@ internal class PromptDialog : Grid
     private readonly Action? _endModal;
     private TaskCompletionSource<string?>? _completion;
 
-    /// <summary>Initializes the prompt in its hidden state.</summary>
     public PromptDialog()
         : this(null, null)
     {
@@ -117,7 +112,6 @@ internal class PromptDialog : Grid
         };
     }
 
-    /// <summary>Gets a value indicating whether the prompt is showing.</summary>
     public bool IsOpen => IsVisible;
 
     internal TextBox Input => _input;
@@ -126,11 +120,6 @@ internal class PromptDialog : Grid
 
     internal Button CancelButton => _cancel;
 
-    /// <summary>Shows the prompt and returns the typed value, or null on cancel.</summary>
-    /// <param name="request">The prompt request.</param>
-    /// <returns>The value, or <see langword="null"/>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">A prompt is already showing.</exception>
     public Task<string?> ShowAsync(PromptRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -158,7 +147,6 @@ internal class PromptDialog : Grid
         return completion.Task;
     }
 
-    /// <summary>Re-resolves the brushes set once, so a live theme switch is reflected.</summary>
     internal void ApplyTheme()
     {
         Background = ThemeBrushes.Resolve("ScrimBrush");
@@ -168,11 +156,8 @@ internal class PromptDialog : Grid
         _label.Foreground = ThemeBrushes.Resolve("MutedForegroundBrush");
     }
 
-    /// <summary>Dismisses the prompt as a cancel; a no-op when none is showing.</summary>
     internal void Dismiss() => Complete(null);
 
-    /// <summary>Dismisses the prompt only when it is still the one identified by <paramref name="task"/>.</summary>
-    /// <param name="task">The task returned by <see cref="ShowAsync"/>.</param>
     internal void Dismiss(Task<string?> task)
     {
         if (ReferenceEquals(_completion?.Task, task))
@@ -186,8 +171,6 @@ internal class PromptDialog : Grid
         var completion = _completion;
         _completion = null;
 
-        // Nothing is showing: a stale click, a second Escape or a dismissal that
-        // raced the answer must not release the modal layer another dialog owns.
         if (completion is null)
         {
             return;
@@ -195,9 +178,6 @@ internal class PromptDialog : Grid
 
         IsVisible = false;
 
-        // A password prompt must not keep the secret in the tree, and the box's
-        // undo history would otherwise still hold it. The answer is already in
-        // `result`, so the field can be cleared before the caller resumes.
         _input.Text = string.Empty;
         _input.PasswordChar = '\0';
 

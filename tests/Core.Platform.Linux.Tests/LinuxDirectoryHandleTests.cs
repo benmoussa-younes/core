@@ -108,9 +108,6 @@ public sealed class LinuxDirectoryHandleTests
         using var reader = handle.Enumerate();
         handle.Dispose();
 
-        // Force the descriptor number to be reused by another directory: the
-        // reader must refuse a disposed handle deterministically instead of
-        // calling getdents64 on a descriptor that now belongs to someone else.
         using var reopened = LinuxDirectoryHandle.Open(temp.Path).Value;
 
         Assert.Throws<IOException>(() => reader.TryRead(out _));
@@ -125,8 +122,6 @@ public sealed class LinuxDirectoryHandleTests
         using var handle = LinuxDirectoryHandle.Open(temp.Path).Value;
         var reader = handle.Enumerate();
 
-        // Read one entry so the pooled buffer still holds more records than
-        // _offset; that is the path that built a span over the freed buffer.
         Assert.True(reader.TryRead(out _));
         reader.Dispose();
 

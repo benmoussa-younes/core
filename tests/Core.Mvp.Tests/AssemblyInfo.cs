@@ -3,6 +3,4 @@
 
 using System.Runtime.Versioning;
 
-// The suite runs on the Linux host; the atomic writer factory is the Linux
-// adapter and the settings files use POSIX modes.
 [assembly: SupportedOSPlatform("linux")]

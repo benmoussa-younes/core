@@ -9,7 +9,6 @@ namespace Core.UI.Tests;
 [Collection("headless")]
 public sealed class ClipboardServiceTests
 {
-    // A 1x1 RGBA PNG, valid for the real Bitmap decoder (the headless tests use Skia).
     private const string OnePixelPng =
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 

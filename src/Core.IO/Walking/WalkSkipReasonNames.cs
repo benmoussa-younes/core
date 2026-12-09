@@ -3,17 +3,8 @@
 
 namespace Core.IO.Walking;
 
-/// <summary>
-/// The stable, machine-readable names of the walk skip reasons.
-/// </summary>
 public static class WalkSkipReasonNames
 {
-    /// <summary>
-    /// Maps a skip reason to its stable lowercase name.
-    /// </summary>
-    /// <param name="reason">The skip reason.</param>
-    /// <returns>The stable name.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="reason"/> is not a defined reason.</exception>
     public static string ToName(WalkSkipReason reason)
     {
         return reason switch

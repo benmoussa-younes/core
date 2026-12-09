@@ -3,18 +3,10 @@
 
 namespace Core.Mvp.Services;
 
-/// <summary>
-/// Shapes the transient toasts and the persistent banner. The defaults reproduce
-/// v0.4.1: a four-second toast in the bottom-right corner and a banner without a
-/// close button.
-/// </summary>
 public sealed record NotificationOptions
 {
-    /// <summary>The options that reproduce v0.4.1.</summary>
     public static NotificationOptions Default { get; } = new();
 
-    /// <summary>The time a toast stays on screen before it disappears.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The value is zero or negative.</exception>
     public TimeSpan ToastDuration
     {
         get => _toastDuration;
@@ -27,15 +19,9 @@ public sealed record NotificationOptions
 
     private readonly TimeSpan _toastDuration = TimeSpan.FromSeconds(4);
 
-    /// <summary>Where the toast stack sits.</summary>
     public NotificationPlacement ToastPlacement { get; init; } = NotificationPlacement.BottomRight;
 
-    /// <summary>
-    /// Whether the toast stack stretches up to the shell's maximum width, so a
-    /// long message gets a readable measure.
-    /// </summary>
     public bool IsToastStretched { get; init; }
 
-    /// <summary>Whether the banner carries a close button the operator can press.</summary>
     public bool IsBannerDismissible { get; init; }
 }

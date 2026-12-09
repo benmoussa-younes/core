@@ -60,9 +60,6 @@ public sealed class TextSearchTests
     [Fact]
     public void A_catastrophic_pattern_hits_the_match_timeout()
     {
-        // The timeout is the guard that keeps an operator-supplied pattern from
-        // hanging the window; 100k 'a' plus a non-matching tail is the textbook
-        // backtracking case.
         var text = string.Concat(new string('a', 100_000), "!");
 
         Assert.Throws<System.Text.RegularExpressions.RegexMatchTimeoutException>(

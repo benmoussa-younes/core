@@ -6,9 +6,6 @@ using System.Text.RegularExpressions;
 
 namespace Core.UI.Tests;
 
-// The survival claim needs a process that survives: the unit case only asserts the
-// Handled flag. Core.UI.CrashProbe posts a throwing job, then a marker job, and
-// exits 0 only if the loop kept running.
 [Collection("headless")]
 public sealed class ProcessSurvivalTests : IDisposable
 {

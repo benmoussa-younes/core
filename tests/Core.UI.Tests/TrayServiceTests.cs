@@ -87,7 +87,6 @@ public sealed class TrayServiceTests
         {
             var service = new TrayService(null, _ => { });
 
-            // Nothing to hide yet.
             service.Hide();
 
             service.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));

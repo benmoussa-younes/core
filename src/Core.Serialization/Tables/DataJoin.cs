@@ -7,22 +7,8 @@ using Core.Serialization.Values;
 
 namespace Core.Serialization.Tables;
 
-/// <summary>
-/// Joins two tables on one or more key columns. The right columns are prefixed
-/// (by default with <c>right.</c>) so they can sit beside the left columns, a
-/// duplicate right key produces one output row per match, a null key never
-/// matches, and a left join emits an unmatched left row with null right cells.
-/// </summary>
 public static class DataJoin
 {
-    /// <summary>Joins two tables.</summary>
-    /// <param name="left">The left table.</param>
-    /// <param name="right">The right table.</param>
-    /// <param name="keys">The key column pairs; at least one is required.</param>
-    /// <param name="kind">Inner or left.</param>
-    /// <param name="rightPrefix">The prefix applied to every right column.</param>
-    /// <returns>The joined table, or a failure with code <c>data.invalid_join</c>.</returns>
-    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null"/>.</exception>
     public static Result<DataTable> Join(
         DataTable left,
         DataTable right,
@@ -145,7 +131,6 @@ public static class DataJoin
         return Result<DataTable>.Success(output);
     }
 
-    // A length-prefixed key cannot be forged by a delimiter in a text value.
     private static string? KeyOf(DataTable table, int row, ReadOnlySpan<int> columns)
     {
         var builder = new StringBuilder();

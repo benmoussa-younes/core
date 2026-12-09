@@ -3,14 +3,9 @@
 
 namespace Core.IO.Walking;
 
-/// <summary>
-/// What a directory walk found at a path.
-/// </summary>
 public enum WalkEntryKind
 {
-    /// <summary>A file to process.</summary>
     File,
 
-    /// <summary>A path deliberately not processed, with a stable reason.</summary>
     Skipped,
 }

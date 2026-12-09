@@ -4,8 +4,6 @@
 
 import "../modules/report.scs" as support
 
-# gate-tree — the published tree: the markdown allowlist, the agent files, the
-# release version, the portable layers and the owner's host and home.
 
 function allowed_markdown(name: string) -> boolean {
     return name == "README.md" or name == "AGENTS.md" or name == "CHANGELOG.md" or name == "SECURITY.md" or name == "CONTRIBUTING.md" or name.ends_with("/AGENTS.md")
@@ -100,9 +98,6 @@ function version_findings(root: path) -> list<string> {
 }
 
 function sanctioned(line: string, probe: string) -> boolean {
-    # WHY: the grep line is path:line:content; the exemption holds only when the
-    # path is the probe and the next field is a line number, so a path that
-    # merely starts with the probe stays a leak.
     let parts = line.split(":")
     if parts.length() < 3 or parts[0] != probe {
         return false
@@ -157,7 +152,6 @@ function portable_findings(root: path) -> list<string> {
 }
 
 function host_path_findings(root: path) -> list<string> {
-    # The fragments keep the gate's own source out of the match.
     let host = "bit-crafts"
     let domain = ".com"
     let workspace_root = "/srv/"

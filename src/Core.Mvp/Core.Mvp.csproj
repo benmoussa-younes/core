@@ -5,7 +5,6 @@
   <PropertyGroup>
     <RootNamespace>Core.Mvp</RootNamespace>
     <Description>Passive-view MVP contracts and base classes for the Core toolchain: IService, IModel, IView, IPresenter and PresenterBase, with Result-aware guarded operations. No UI dependency; Linux, NativeAOT and trim-safe.</Description>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsAotCompatible>true</IsAotCompatible>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>10.0-recommended</AnalysisLevel>

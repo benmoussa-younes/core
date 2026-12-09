@@ -5,14 +5,6 @@ using System.Runtime.InteropServices;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// The Linux <c>termios</c> layout shared by the terminal wrappers.
-/// </summary>
-/// <remarks>
-/// LP64 x86-64: four 32-bit flag words, the line discipline byte, 32 control
-/// characters at offset 17, then the two speeds, for 60 bytes. The layout stays
-/// internal; the wrappers expose flags, not the struct.
-/// </remarks>
 internal static class Termios
 {
     internal const int Size = 60;
