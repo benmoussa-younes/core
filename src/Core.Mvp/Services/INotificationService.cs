@@ -9,6 +9,10 @@ namespace Core.Mvp.Services;
 /// </summary>
 public interface INotificationService
 {
+    /// <summary>The options that shape the next toast and the current banner.</summary>
+    /// <exception cref="ArgumentNullException">The assigned value is <see langword="null"/>.</exception>
+    NotificationOptions Options { get; set; }
+
     /// <summary>Shows a transient toast.</summary>
     /// <param name="message">The message.</param>
     /// <param name="severity">The severity, which selects the tone.</param>

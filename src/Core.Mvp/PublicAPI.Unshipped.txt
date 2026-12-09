@@ -235,6 +235,8 @@ Core.Mvp.Services.IFilePicker.SaveFileAsync(Core.Mvp.Services.SaveFilePickerOpti
 Core.Mvp.Services.INotificationService
 Core.Mvp.Services.INotificationService.Banner(string! message, Core.Mvp.Services.MessageSeverity severity = Core.Mvp.Services.MessageSeverity.Error) -> void
 Core.Mvp.Services.INotificationService.DismissBanner() -> void
+Core.Mvp.Services.INotificationService.Options.get -> Core.Mvp.Services.NotificationOptions!
+Core.Mvp.Services.INotificationService.Options.set -> void
 Core.Mvp.Services.INotificationService.Toast(string! message, Core.Mvp.Services.MessageSeverity severity = Core.Mvp.Services.MessageSeverity.Information) -> void
 Core.Mvp.Services.IService
 Core.Mvp.Services.ITrayService
@@ -257,6 +259,21 @@ Core.Mvp.Services.MessageSeverity.Error = 3 -> Core.Mvp.Services.MessageSeverity
 Core.Mvp.Services.MessageSeverity.Information = 0 -> Core.Mvp.Services.MessageSeverity
 Core.Mvp.Services.MessageSeverity.Success = 1 -> Core.Mvp.Services.MessageSeverity
 Core.Mvp.Services.MessageSeverity.Warning = 2 -> Core.Mvp.Services.MessageSeverity
+Core.Mvp.Services.NotificationOptions
+Core.Mvp.Services.NotificationOptions.<Clone>$() -> Core.Mvp.Services.NotificationOptions!
+Core.Mvp.Services.NotificationOptions.Equals(Core.Mvp.Services.NotificationOptions? other) -> bool
+Core.Mvp.Services.NotificationOptions.IsBannerDismissible.get -> bool
+Core.Mvp.Services.NotificationOptions.IsBannerDismissible.init -> void
+Core.Mvp.Services.NotificationOptions.IsToastStretched.get -> bool
+Core.Mvp.Services.NotificationOptions.IsToastStretched.init -> void
+Core.Mvp.Services.NotificationOptions.NotificationOptions() -> void
+Core.Mvp.Services.NotificationOptions.ToastDuration.get -> System.TimeSpan
+Core.Mvp.Services.NotificationOptions.ToastDuration.init -> void
+Core.Mvp.Services.NotificationOptions.ToastPlacement.get -> Core.Mvp.Services.NotificationPlacement
+Core.Mvp.Services.NotificationOptions.ToastPlacement.init -> void
+Core.Mvp.Services.NotificationPlacement
+Core.Mvp.Services.NotificationPlacement.BottomRight = 0 -> Core.Mvp.Services.NotificationPlacement
+Core.Mvp.Services.NotificationPlacement.TopCenter = 1 -> Core.Mvp.Services.NotificationPlacement
 Core.Mvp.Services.QuitChoice
 Core.Mvp.Services.QuitChoice.Cancel = 1 -> Core.Mvp.Services.QuitChoice
 Core.Mvp.Services.QuitChoice.Quit = 0 -> Core.Mvp.Services.QuitChoice
@@ -311,6 +328,9 @@ override Core.Mvp.Services.FilePickerOptions.ToString() -> string!
 override Core.Mvp.Services.FileTypeFilter.Equals(object? obj) -> bool
 override Core.Mvp.Services.FileTypeFilter.GetHashCode() -> int
 override Core.Mvp.Services.FileTypeFilter.ToString() -> string!
+override Core.Mvp.Services.NotificationOptions.Equals(object? obj) -> bool
+override Core.Mvp.Services.NotificationOptions.GetHashCode() -> int
+override Core.Mvp.Services.NotificationOptions.ToString() -> string!
 override Core.Mvp.Services.SaveFilePickerOptions.Equals(object? obj) -> bool
 override Core.Mvp.Services.SaveFilePickerOptions.GetHashCode() -> int
 override Core.Mvp.Services.SaveFilePickerOptions.ToString() -> string!
@@ -333,6 +353,9 @@ static Core.Mvp.Services.FilePickerOptions.operator !=(Core.Mvp.Services.FilePic
 static Core.Mvp.Services.FilePickerOptions.operator ==(Core.Mvp.Services.FilePickerOptions? left, Core.Mvp.Services.FilePickerOptions? right) -> bool
 static Core.Mvp.Services.FileTypeFilter.operator !=(Core.Mvp.Services.FileTypeFilter? left, Core.Mvp.Services.FileTypeFilter? right) -> bool
 static Core.Mvp.Services.FileTypeFilter.operator ==(Core.Mvp.Services.FileTypeFilter? left, Core.Mvp.Services.FileTypeFilter? right) -> bool
+static Core.Mvp.Services.NotificationOptions.Default.get -> Core.Mvp.Services.NotificationOptions!
+static Core.Mvp.Services.NotificationOptions.operator !=(Core.Mvp.Services.NotificationOptions? left, Core.Mvp.Services.NotificationOptions? right) -> bool
+static Core.Mvp.Services.NotificationOptions.operator ==(Core.Mvp.Services.NotificationOptions? left, Core.Mvp.Services.NotificationOptions? right) -> bool
 static Core.Mvp.Services.SaveFilePickerOptions.operator !=(Core.Mvp.Services.SaveFilePickerOptions? left, Core.Mvp.Services.SaveFilePickerOptions? right) -> bool
 static Core.Mvp.Services.SaveFilePickerOptions.operator ==(Core.Mvp.Services.SaveFilePickerOptions? left, Core.Mvp.Services.SaveFilePickerOptions? right) -> bool
 virtual Core.Mvp.Presenters.PresenterBase<TView>.OnActivateAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
