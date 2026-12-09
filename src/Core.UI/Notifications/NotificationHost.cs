@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Core.Mvp.Services;
@@ -17,17 +19,21 @@ internal class NotificationHost : Grid
 {
     private const int MaxToasts = 10;
 
+    // WHY: a stretched toast in a maximised window would otherwise become a 3000-pixel bar.
+    internal const double MaxToastWidth = 720;
+
     // WHY: a zero delay would re-arm the timer in a busy loop when a deadline is
     // already past, which happens under a fake clock or a stalled dispatcher.
     private static readonly TimeSpan MinimumTick = TimeSpan.FromMilliseconds(10);
 
     private readonly Border _banner;
     private readonly TextBlock _bannerText;
+    private readonly Button _bannerClose;
     private readonly StackPanel _toasts;
     private readonly TimeProvider _timeProvider;
     private readonly List<Toast> _pending = [];
     private DispatcherTimer? _timer;
-    private TimeSpan _toastDuration = TimeSpan.FromSeconds(4);
+    private NotificationOptions _options = NotificationOptions.Default;
     private MessageSeverity _bannerSeverity = MessageSeverity.Information;
 
     public NotificationHost()
@@ -43,6 +49,23 @@ internal class NotificationHost : Grid
         RowDefinitions = new RowDefinitions("Auto,*");
 
         _bannerText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center, Foreground = ThemeBrushes.Resolve("ForegroundBrush") };
+        _bannerClose = new Button
+        {
+            Content = "\u2715",
+            IsVisible = false,
+            Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center,
+        };
+        _bannerClose.Classes.Add("flat");
+        AutomationProperties.SetName(_bannerClose, "Dismiss the message");
+        _bannerClose.Foreground = ThemeBrushes.Resolve("ForegroundBrush");
+        _bannerClose.Click += (_, _) => DismissBanner();
+
+        var bannerContent = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        bannerContent.Children.Add(_bannerText);
+        SetColumn(_bannerClose, 1);
+        bannerContent.Children.Add(_bannerClose);
+
         _banner = new Border
         {
             IsVisible = false,
@@ -50,7 +73,7 @@ internal class NotificationHost : Grid
             BorderThickness = new Thickness(3, 0, 0, 1),
             Background = ThemeBrushes.Resolve("SurfaceRaisedBrush"),
             BorderBrush = ThemeBrushes.Resolve("BorderBrush"),
-            Child = _bannerText,
+            Child = bannerContent,
         };
 
         _toasts = new StackPanel
@@ -65,20 +88,33 @@ internal class NotificationHost : Grid
         SetRow(_toasts, 1);
         Children.Add(_banner);
         Children.Add(_toasts);
+
+        ApplyOptions();
     }
 
     // Applies to the toasts shown after the change; a live toast keeps its deadline.
     public TimeSpan ToastDuration
     {
-        get => _toastDuration;
+        get => _options.ToastDuration;
+        set => Options = _options with { ToastDuration = value };
+    }
+
+    public NotificationOptions Options
+    {
+        get => _options;
         set
         {
-            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(value, TimeSpan.Zero);
-            _toastDuration = value;
+            ArgumentNullException.ThrowIfNull(value);
+            _options = value;
+            ApplyOptions();
         }
     }
 
     public bool IsBannerOpen => _banner.IsVisible;
+
+    internal StackPanel ToastStack => _toasts;
+
+    internal Button BannerDismissButton => _bannerClose;
 
     public int ToastCount => _toasts.Children.Count;
 
@@ -100,7 +136,7 @@ internal class NotificationHost : Grid
 
         // Each toast carries its own deadline: a shared timer restarted on every
         // Show never fires while toasts arrive faster than the duration.
-        _pending.Add(new Toast(control, severity, _timeProvider.GetUtcNow() + _toastDuration));
+        _pending.Add(new Toast(control, severity, _timeProvider.GetUtcNow() + _options.ToastDuration));
 
         while (_pending.Count > MaxToasts)
         {
@@ -159,6 +195,7 @@ internal class NotificationHost : Grid
     internal void ApplyTheme()
     {
         _bannerText.Foreground = ThemeBrushes.Resolve("ForegroundBrush");
+        _bannerClose.Foreground = ThemeBrushes.Resolve("ForegroundBrush");
         _banner.Background = ThemeBrushes.Resolve("SurfaceRaisedBrush");
         _banner.BorderBrush = Tone(_bannerSeverity);
 
@@ -175,6 +212,24 @@ internal class NotificationHost : Grid
     }
 
     internal Border BannerView => _banner;
+
+    internal TextBlock BannerTextView => _bannerText;
+
+    // WHY: the placement and the width apply to the live toasts too, so a change re-aligns them.
+    private void ApplyOptions()
+    {
+        var stretched = _options.IsToastStretched;
+
+        _toasts.MaxWidth = stretched ? MaxToastWidth : double.PositiveInfinity;
+        _toasts.HorizontalAlignment = stretched || _options.ToastPlacement == NotificationPlacement.TopCenter
+            ? HorizontalAlignment.Center
+            : HorizontalAlignment.Right;
+        _toasts.VerticalAlignment = _options.ToastPlacement == NotificationPlacement.TopCenter
+            ? VerticalAlignment.Top
+            : VerticalAlignment.Bottom;
+
+        _bannerClose.IsVisible = _options.IsBannerDismissible;
+    }
 
     internal void Expire()
     {
@@ -239,6 +294,7 @@ internal class NotificationHost : Grid
         {
             Padding = new Thickness(12, 8),
             CornerRadius = new CornerRadius(6),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             Background = ThemeBrushes.Resolve("SurfaceRaisedBrush"),
             BorderThickness = new Thickness(1),
             BorderBrush = Tone(severity),

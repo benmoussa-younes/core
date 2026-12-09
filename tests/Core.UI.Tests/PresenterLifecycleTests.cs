@@ -194,7 +194,7 @@ public sealed class PresenterLifecycleTests
             window.Show();
             window.OpenTab("one", "One", presenter);
 
-            var banner = Assert.IsType<TextBlock>(window.NotificationsHost.BannerView.Child);
+            var banner = window.NotificationsHost.BannerTextView;
             Assert.DoesNotContain("abc123", banner.Text ?? string.Empty, StringComparison.Ordinal);
             Assert.Contains("[redacted]", banner.Text ?? string.Empty, StringComparison.Ordinal);
 

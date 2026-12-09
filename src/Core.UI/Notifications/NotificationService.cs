@@ -27,6 +27,20 @@ internal sealed class NotificationService : INotificationService
     }
 
     /// <inheritdoc />
+    public NotificationOptions Options
+    {
+        get => _host.Options;
+
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            UiServices.Dispatcher.VerifyAccess();
+
+            _host.Options = value;
+        }
+    }
+
+    /// <inheritdoc />
     public void Toast(string message, MessageSeverity severity = MessageSeverity.Information)
     {
         ArgumentNullException.ThrowIfNull(message);

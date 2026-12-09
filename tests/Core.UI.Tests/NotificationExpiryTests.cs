@@ -107,6 +107,30 @@ public sealed class NotificationExpiryTests
         });
     }
 
+    [Fact]
+    public async Task A_configured_duration_holds_the_toast_until_its_deadline()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var clock = new FakeTimeProvider();
+            var host = new NotificationHost(clock)
+            {
+                Options = NotificationOptions.Default with { ToastDuration = TimeSpan.FromSeconds(10) },
+            };
+
+            host.Show("long", MessageSeverity.Information);
+            clock.Advance(TimeSpan.FromSeconds(9));
+            host.ExpireDue();
+
+            Assert.Equal(1, host.ToastCount);
+
+            clock.Advance(TimeSpan.FromSeconds(1));
+            host.ExpireDue();
+
+            Assert.Equal(0, host.ToastCount);
+        });
+    }
+
     private sealed class FakeTimeProvider : TimeProvider
     {
         private DateTimeOffset _now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
