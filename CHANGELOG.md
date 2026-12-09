@@ -17,6 +17,12 @@ and this project adheres to
   nothing sees no change; a product that sets the options gives a long error a
   readable top-centre message and lets the operator close a persistent banner.
 
+### Changed
+
+- The build and test packages take their latest patches: Avalonia 12.2.1,
+  Microsoft.NET.Test.Sdk 18.13.0, `xunit.v3.mtp-off` 4.0.4 and
+  `xunit.runner.visualstudio` 4.0.2.
+
 ## [0.4.1] - 2026-12-07
 
 ### Changed
