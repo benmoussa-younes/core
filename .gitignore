@@ -9,7 +9,15 @@ experiments/
 
 # Test and benchmark output
 *.binlog
+*.trx
+*.coverage
+coverage/
+coverage.*
 TestResults/
+
+# NuGet output; Core publishes no package, but a local pack must stay out.
+*.nupkg
+*.snupkg
 
 # Local planning: the roadmap and notes are never published.
 docs/
@@ -20,8 +28,19 @@ docs/
 .vscode/
 .vs/
 .idea/
+.cursor/
+.claude/
+.continue/
+.aider*
 *.user
 *.suo
+*.swp
+*~
+
+# Merge and patch leftovers
+*.orig
+*.rej
 
 # OS
 .DS_Store
+Thumbs.db
