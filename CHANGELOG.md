@@ -19,6 +19,9 @@ and this project adheres to
 
 ### Changed
 
+- The source tree drops every code comment beyond the two SPDX header lines; the
+  linter checks the whole file now, and the copyright address is
+  `younes.benmoussa@bit-crafts.com` in every header, `NOTICE` and `REUSE.toml`.
 - The build and test packages take their latest patches: Avalonia 12.2.1,
   Microsoft.NET.Test.Sdk 18.13.0, `xunit.v3.mtp-off` 4.0.4 and
   `xunit.runner.visualstudio` 4.0.2.

@@ -13,7 +13,8 @@
   every comment a code file carries beyond its two SPDX header lines; a `.scs`
   file also keeps its shebang. Every code file opens with the two SPDX header
   lines; a file without them is refused, so a removal is never silent. It reads
-  the tracked and untracked files, and writes nothing.
+  the tracked and untracked files, and writes nothing. `--base` is accepted for
+  the old callers and no longer changes the scan.
 - `tools/scripts/binaries/test-lint-comments` proves the linter on a git fixture
   under `/tmp/opencode/`; it writes nothing in the repository.
 - `tools/scripts/binaries/test-gate` proves the gate's parser: it runs the gate
