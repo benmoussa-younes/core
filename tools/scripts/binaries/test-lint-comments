@@ -1,5 +1,5 @@
 #!/usr/bin/env -S scripts run
-# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 import "../modules/fs" as fs
 import "../modules/repo" as repo
@@ -25,7 +25,7 @@ function linter() -> string {
 }
 
 function spdx_lines() -> string {
-    return "// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>\n// SPDX-License-Identifier: LGPL-3.0-or-later\n\n"
+    return "// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>\n// SPDX-License-Identifier: LGPL-3.0-or-later\n\n"
 }
 
 function program_body() -> string {
@@ -37,11 +37,11 @@ function base_program() -> string {
 }
 
 function base_binary() -> string {
-    return "#!/usr/bin/env -S scripts run\n# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>\n# SPDX-License-Identifier: LGPL-3.0-or-later\n# a paraphrase that shipped before the rule\nlet value = 1\nio.write_standard_output_line(\"probe\")\n"
+    return "#!/usr/bin/env -S scripts run\n# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>\n# SPDX-License-Identifier: LGPL-3.0-or-later\n# a paraphrase that shipped before the rule\nlet value = 1\nio.write_standard_output_line(\"probe\")\n"
 }
 
 function base_module() -> string {
-    return "# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>\n# SPDX-License-Identifier: LGPL-3.0-or-later\n# a paraphrase that shipped before the rule\npublic function probe_value() -> integer \{\n    return 1\n\}\n"
+    return "# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>\n# SPDX-License-Identifier: LGPL-3.0-or-later\n# a paraphrase that shipped before the rule\npublic function probe_value() -> integer \{\n    return 1\n\}\n"
 }
 
 function headed_new_program() -> string {

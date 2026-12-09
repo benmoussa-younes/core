@@ -11,7 +11,7 @@ in the vendored tree.
 
 ## Reporting a vulnerability
 
-Report privately to <younes.benmoussa@pm.me>. Do **not** open a public issue
+Report privately to <younes.benmoussa@bit-crafts.com>. Do **not** open a public issue
 before a fix is available. Include:
 
 - the affected assembly and version;
