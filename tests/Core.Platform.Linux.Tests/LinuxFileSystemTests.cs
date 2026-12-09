@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
@@ -190,7 +190,6 @@ public sealed class LinuxFileSystemTests
         using var temp = new TempDirectory();
         var path = temp.WriteFile("file.txt", "x");
 
-        // Opening a regular file with O_DIRECTORY fails with ENOTDIR.
         Assert.False(LinuxFileSystem.TrySyncDirectory(path));
     }
 

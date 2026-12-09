@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
@@ -150,8 +150,6 @@ public sealed class CoreHostTests : IDisposable
 
         Assert.Contains("host probe", File.ReadAllText(crashPath), StringComparison.Ordinal);
 
-        // The operational log is what an operator reads: the same failure must be
-        // there, not only in the capped crash log.
         Assert.Contains(
             "host probe",
             File.ReadAllText(host.Paths.StateFile("application.log")),
@@ -328,8 +326,6 @@ public sealed class CoreHostTests : IDisposable
     public async Task Two_vendors_sharing_an_application_name_get_distinct_socket_paths(
         bool includeUser)
     {
-        // ApplicationPaths isolates a product under <vendor>/<application>; the
-        // single-instance socket must isolate it the same way.
         var first = CoreHost.Create(new CoreHostOptions(
             "acme",
             "tool",

@@ -1,12 +1,8 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards the resource contract: workers are created once and reused, so many
-/// calls neither grow the process's thread count nor leak a thread on dispose.
-/// </summary>
 public sealed class WorkerLifecycleTests
 {
     [Fact]
@@ -22,7 +18,6 @@ public sealed class WorkerLifecycleTests
     {
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
 
-        // Warm up so the pool is at its steady state before the baseline.
         context.For(0, 64, 1, _ => { });
         context.Run(() => { });
 
@@ -35,7 +30,6 @@ public sealed class WorkerLifecycleTests
             context.Run(() => { });
         }
 
-        // The pool neither grows nor shrinks: 500 top-level calls create no worker.
         Assert.Equal(poolBefore, context.WorkerCount);
         Assert.Equal(threadsBefore, context.WorkerThreads.Count);
         Assert.All(context.WorkerThreads, thread => Assert.True(thread.IsAlive));
@@ -53,7 +47,6 @@ public sealed class WorkerLifecycleTests
 
         context.Dispose();
 
-        // The join is deterministic: every worker thread has ended.
         Assert.All(threads, thread => Assert.False(thread.IsAlive));
     }
 

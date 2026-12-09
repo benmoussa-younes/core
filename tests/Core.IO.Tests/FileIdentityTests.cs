@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
@@ -83,8 +83,6 @@ public sealed class FileIdentityTests
         var path = temp.WriteFile("d/entry.txt", "one");
         var walked = IdentityOf(path);
 
-        // Replace the file with a different one: a new inode, so the walked
-        // identity no longer describes the bytes at the path.
         var other = temp.WriteFile("d/other.txt", "two");
         File.Move(other, path, overwrite: true);
 

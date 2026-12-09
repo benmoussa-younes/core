@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Diagnostics;
@@ -59,7 +59,6 @@ internal static partial class Program
 
     internal static bool DescriptorZero()
     {
-        // WHY: the first UnixPipe.Create loads the runtime; warm it before close(0) so no lazy load takes descriptor 0.
         var warmup = UnixPipe.Create();
 
         if (!warmup.IsSuccess)

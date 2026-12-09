@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Buffers.Text;
@@ -12,50 +12,18 @@ using Core.Serialization.Values;
 
 namespace Core.Serialization.Codecs.Csv;
 
-/// <summary>
-/// Reads a <see cref="DataDocument"/> from CSV: the first record is the header,
-/// each later record is a row, and the column kind is inferred from every data
-/// value (all-boolean, all-integer, any decimal, a temporal shape, any number,
-/// else text).
-/// </summary>
-/// <remarks>
-/// CSV is a single table: the document has a root table and no sections. An
-/// empty field is a null cell. Quoting follows RFC 4180 — a quoted field may hold
-/// the delimiter, newlines and doubled quotes. The reader makes two passes over
-/// the mapped bytes: the first classifies every field with
-/// <see cref="Utf8Parser"/> without allocating a string, the second builds the
-/// columnar table directly with a reused row buffer. A numeric field is never
-/// decoded to a string, and repeated text is interned in a bounded pool, so a
-/// large table does not hold two copies of its data.
-/// </remarks>
 public static class CsvDataReader
 {
     private const int InterningCapacity = 8192;
     private const int DefaultWindowChunk = 1 << 16;
     private const int MaxRecordBytes = 16_777_216;
 
-    /// <summary>The maximum number of cells (rows × columns) a CSV document may materialize.</summary>
     public const int MaxCells = 4_000_000;
 
-    /// <summary>
-    /// The maximum number of columns a CSV document may declare. A record that
-    /// declares more fails with <c>serialization.too_many_columns</c> rather than
-    /// allocating arrays proportional to an attacker-controlled field count.
-    /// </summary>
     public const int MaxColumns = 65_536;
 
-    /// <summary>Reads a document from UTF-8 CSV with the default dialect.</summary>
-    /// <param name="utf8">The UTF-8 CSV bytes.</param>
-    /// <returns>The document, or a failure with code <c>serialization.uneven_row</c>
-    /// or <c>serialization.invalid_document</c>.</returns>
     public static Result<DataDocument> Read(ReadOnlySpan<byte> utf8) => Read(utf8, CsvDialect.Default);
 
-    /// <summary>Reads a document from UTF-8 CSV with a dialect.</summary>
-    /// <param name="utf8">The UTF-8 CSV bytes.</param>
-    /// <param name="dialect">The dialect (delimiter, quote, header); must not be <see langword="null"/>.</param>
-    /// <returns>The document, or a failure with code <c>serialization.uneven_row</c>
-    /// or <c>serialization.invalid_document</c>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="dialect"/> is <see langword="null"/>.</exception>
     public static Result<DataDocument> Read(ReadOnlySpan<byte> utf8, CsvDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(dialect);
@@ -93,7 +61,6 @@ public static class CsvDataReader
                     continue;
                 }
 
-                // No header: name the columns and classify this first record too.
                 header = GenerateHeader(fields.Length);
                 kinds = new ColumnKindAccumulator[header.Length];
             }
@@ -209,33 +176,10 @@ public static class CsvDataReader
         }
     }
 
-    /// <summary>Reads a document from a memory-mapped CSV file, default dialect.</summary>
-    /// <param name="file">The mapping to read; must not be <see langword="null"/>.</param>
-    /// <returns>The document, or a failure from <see cref="Read(ReadOnlySpan{byte})"/>.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="file"/> is <see langword="null"/>.</exception>
     public static Result<DataDocument> Read(MappedFile file) => Read(file, CsvDialect.Default);
 
-    /// <summary>Reads a document from a memory-mapped CSV file with a dialect.</summary>
-    /// <param name="file">The mapping to read; must not be <see langword="null"/>.</param>
-    /// <param name="dialect">The dialect (delimiter, quote, header); must not be <see langword="null"/>.</param>
-    /// <returns>The document, or a failure from <see cref="Read(ReadOnlySpan{byte})"/>.</returns>
-    /// <remarks>
-    /// A file that fits a single span is read zero-copy over that span; a larger file
-    /// is read in windows with a carry buffer, so the whole file never needs one
-    /// contiguous span.
-    /// </remarks>
-    /// <exception cref="ArgumentNullException"><paramref name="file"/> or <paramref name="dialect"/> is <see langword="null"/>.</exception>
     public static Result<DataDocument> Read(MappedFile file, CsvDialect dialect) => ReadMapped(file, dialect, windowChunk: 0);
 
-    /// <summary>
-    /// Reads a mapped file, choosing the zero-copy span path (when the file fits and
-    /// <paramref name="windowChunk"/> is zero) or the windowed path.
-    /// </summary>
-    /// <param name="file">The mapping to read; must not be <see langword="null"/>.</param>
-    /// <param name="dialect">The dialect; must not be <see langword="null"/>.</param>
-    /// <param name="windowChunk">The window size, or zero to use the span path when it fits.</param>
-    /// <returns>The document, or a failure.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="file"/> or <paramref name="dialect"/> is <see langword="null"/>.</exception>
     internal static Result<DataDocument> ReadMapped(MappedFile file, CsvDialect dialect, int windowChunk) =>
         ReadMapped(file, dialect, windowChunk, MaxRecordBytes);
 
@@ -249,7 +193,6 @@ public static class CsvDataReader
             return Read(file.Slice(0, (int)file.Length), dialect);
         }
 
-        // The windowed path skips a leading BOM, like the span path.
         var start = HasBom(file) ? 3 : 0;
         return ReadWindowed(file, dialect, windowChunk == 0 ? DefaultWindowChunk : windowChunk, start, maxRecordBytes);
     }
@@ -350,8 +293,6 @@ public static class CsvDataReader
         var row = new DataValue[fieldsArray.Length];
         var first = dialect.HasHeader;
 
-        // The first pass already proved every record fits the cap, so the second
-        // pass cannot exceed it; the return value is not an error here.
         _ = Scan(file, dialect, windowChunk, start, maxRecordBytes, (record, fields) =>
         {
             if (first)
@@ -368,9 +309,6 @@ public static class CsvDataReader
         return Result<DataDocument>.Success(DataDocument.FromTable(table));
     }
 
-    // Walks the mapping in windows, keeping the tail of an unterminated record as a
-    // carry buffer, so a record (or a quoted field) may span windows. The consumer
-    // returns false to stop the scan.
     private static CoreError? Scan(
         MappedFile file,
         CsvDialect dialect,
@@ -409,8 +347,6 @@ public static class CsvDataReader
 
             var take = (int)Math.Min(windowChunk, file.Length - offset);
 
-            // A record (an unterminated quoted field) must not grow the carry buffer
-            // without bound from an attacker-controlled input.
             if (length + (long)take > maxRecordBytes)
             {
                 return TooLarge();
@@ -451,8 +387,6 @@ public static class CsvDataReader
             return DataKind.Boolean;
         }
 
-        // Numeric-looking text with a leading zero stays text: a zip code or an
-        // account number must not silently become a number.
         var leadingZero = HasLeadingZero(span);
 
         if (!leadingZero && Utf8Parser.TryParse(span, out long _, out var consumed) && consumed == span.Length)
@@ -509,13 +443,6 @@ public static class CsvDataReader
             : DataKind.Text;
     }
 
-    // A token is numeric only when the integer part of its value has no leading
-    // zero. After an optional sign, the integer part is the digits before the
-    // first '.', 'e' or 'E'; it has a leading zero exactly when the first two
-    // tokens are a '0' followed by anything but those separators. "0", "0.5" and
-    // "-0" are numbers, "00", "-01" and "01e3" are text, so a leading-zero
-    // identifier survives a round trip. The token is never empty here: the
-    // callers check that first.
     private static bool HasLeadingZero(ReadOnlySpan<byte> span)
     {
         var start = span[0] is (byte)'+' or (byte)'-' ? 1 : 0;
@@ -534,8 +461,6 @@ public static class CsvDataReader
             && text[start + 1] is not ('.' or 'e' or 'E');
     }
 
-    // A decimal field never carries an exponent: an exponent form is a double, so
-    // the exact-decimal kind stays a plain money-like number.
     private static bool HasExponent(ReadOnlySpan<byte> span)
     {
         foreach (var value in span)
@@ -549,9 +474,6 @@ public static class CsvDataReader
         return false;
     }
 
-    // A temporal value is recognised by its shape, not by guessing: the bytes must
-    // be digits and separators only, then an exact/round-trip parse decides the kind.
-    // This keeps ordinary text out of the parsers without allocating a string.
     private static bool TryClassifyTemporal(ReadOnlySpan<byte> span, out DataKind kind)
     {
         kind = DataKind.Text;

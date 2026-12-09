@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
@@ -9,22 +9,13 @@ using Core.UI.Chrome;
 
 namespace Core.UI.Dialogs;
 
-/// <summary>
-/// The content-dialog base: a client-side-decorated window with the same
-/// <see cref="HeaderBar"/> chrome as the main window, a close-only set of window
-/// controls and a body the product fills. A product derives from it instead of
-/// rebuilding the chrome for every About, Preferences or settings dialog.
-/// </summary>
 public class CoreDialog : AdwaitaWindow
 {
     private readonly ContentPresenter _body = new();
     private readonly WindowControls _controls = new();
 
-    /// <summary>Initializes a new instance of the <see cref="CoreDialog"/> class.</summary>
     public CoreDialog()
     {
-        // The dialog always carries the shell's own title bar, like the main
-        // window, so it does not get a second OS decoration on top of the header.
         WindowDecorations = global::Avalonia.Controls.WindowDecorations.None;
         ExtendClientAreaToDecorationsHint = true;
         ExtendClientAreaTitleBarHeightHint = GnomeMetrics.HeaderBarHeight;
@@ -53,9 +44,6 @@ public class CoreDialog : AdwaitaWindow
         ThemeResources.Bind(frame, Border.BackgroundProperty, "BackgroundBrush");
         Content = frame;
 
-        // The main window re-applies its own header on a live theme switch; a
-        // dialog is a separate window and must do the same for its header and
-        // caption buttons.
         ActualThemeVariantChanged += (_, _) =>
         {
             Header.ApplyTheme();
@@ -63,22 +51,18 @@ public class CoreDialog : AdwaitaWindow
         };
     }
 
-    /// <summary>Gets the dialog header bar.</summary>
     public HeaderBar Header { get; }
 
-    /// <summary>Gets or sets the body shown under the header.</summary>
     public Control? DialogContent
     {
         get => _body.Content as Control;
         set => _body.Content = value;
     }
 
-    /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
 
-        // The header follows the window title, so a dialog only names its title.
         if (change.Property == TitleProperty)
         {
             Header.Title = Title;

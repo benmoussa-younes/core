@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia.Controls;
@@ -7,24 +7,10 @@ using Avalonia.Media;
 
 namespace Core.UI.Chrome;
 
-/// <summary>
-/// The resize handles of a client-side-decorated window: eight thin transparent
-/// strips along the border that begin a platform resize drag with the matching
-/// cursor.
-/// </summary>
-/// <remarks>
-/// The shell hides the native decorations, so the platform draws no resize
-/// border. The strips only cover the outermost pixels (the middle is left empty
-/// and is not hit-testable), so the content and the header bar keep receiving
-/// their input.
-/// </remarks>
 internal class ResizeGrips : Grid
 {
     private const double Grip = 5;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ResizeGrips"/> class.
-    /// </summary>
     public ResizeGrips()
     {
         ColumnDefinitions = new ColumnDefinitions($"{Grip},*,{Grip}");

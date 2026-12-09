@@ -4,14 +4,14 @@ version = 1
 [[annotations]]
 path = "**"
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
+SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
 SPDX-License-Identifier = "LGPL-3.0-or-later"
 
 # The documentation is CC BY-SA 4.0.
 [[annotations]]
 path = ["README.md", "AGENTS.md", "**/AGENTS.md", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md"]
 precedence = "override"
-SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
+SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # The legal notices are part of the LGPL distribution. THIRD-PARTY is also the
@@ -20,11 +20,11 @@ SPDX-License-Identifier = "CC-BY-SA-4.0"
 [[annotations]]
 path = "NOTICE"
 precedence = "override"
-SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
+SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
 SPDX-License-Identifier = "LGPL-3.0-or-later"
 
 [[annotations]]
 path = "THIRD-PARTY"
 precedence = "override"
-SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@pm.me>"
+SPDX-FileCopyrightText = "2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>"
 SPDX-License-Identifier = "LGPL-3.0-or-later AND MIT AND OFL-1.1 AND Apache-2.0 AND BSD-3-Clause"

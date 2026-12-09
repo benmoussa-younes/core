@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Runtime.InteropServices;
@@ -8,16 +8,6 @@ using Core.Results;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// A caller buffer kept out of swap and pageable kernel memory (<c>mlock</c>),
-/// zeroed before it is unlocked and released.
-/// </summary>
-/// <remarks>
-/// The buffer stays pinned for the lock's lifetime, so the garbage collector
-/// never moves the locked pages. A copy of the bytes elsewhere is not locked:
-/// the caller must not duplicate the buffer, and a span obtained before
-/// <see cref="Dispose"/> stays writable, so the caller must not retain it.
-/// </remarks>
 [SupportedOSPlatform("linux")]
 public sealed class UnixLockedMemory : IDisposable
 {
@@ -31,8 +21,6 @@ public sealed class UnixLockedMemory : IDisposable
         _handle = handle;
     }
 
-    /// <summary>Gets the locked bytes.</summary>
-    /// <exception cref="ObjectDisposedException">The lock has been disposed.</exception>
     public Span<byte> Span
     {
         get
@@ -42,14 +30,8 @@ public sealed class UnixLockedMemory : IDisposable
         }
     }
 
-    /// <summary>Gets the number of bytes the lock covers.</summary>
     public int Length => _buffer.Length;
 
-    /// <summary>Pins a buffer and locks its pages in memory.</summary>
-    /// <param name="buffer">The bytes to lock.</param>
-    /// <returns>The lock, or a failure naming the <c>errno</c> when the kernel refused it.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="buffer"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="buffer"/> is empty.</exception>
     public static unsafe Result<UnixLockedMemory> Lock(byte[] buffer)
     {
         ArgumentNullException.ThrowIfNull(buffer);
@@ -78,7 +60,6 @@ public sealed class UnixLockedMemory : IDisposable
         return Result<UnixLockedMemory>.Success(new UnixLockedMemory(buffer, handle));
     }
 
-    /// <summary>Zeroes the buffer, unlocks its pages and releases the pin.</summary>
     public unsafe void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0)
@@ -92,7 +73,6 @@ public sealed class UnixLockedMemory : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>Releases the lock when the caller forgot <see cref="Dispose"/>.</summary>
     ~UnixLockedMemory()
     {
         Dispose();

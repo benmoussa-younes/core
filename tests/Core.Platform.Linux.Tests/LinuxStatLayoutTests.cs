@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Buffers.Binary;
@@ -10,9 +10,6 @@ namespace Core.Platform.Linux.Tests;
 
 public sealed class LinuxStatLayoutTests
 {
-    // The kernel ABI offsets are written as literals here on purpose: a test
-    // that placed the synthetic field through the production constant would
-    // move with the constant and prove nothing.
     private const int StatxUserId = 20;
     private const int StatxGroupId = 24;
     private const int StatxMode = 28;
@@ -46,8 +43,6 @@ public sealed class LinuxStatLayoutTests
     [Fact]
     public void ParseStatxKeepsOnlyThePermissionBitsInMode()
     {
-        // 0x8FE4 is a regular file whose permission word carries set-user-ID
-        // plus 0o744; the type bits must not leak into Mode.
         var buffer = Statx(0, 0, 0x8FE4, 0, 0, 0, 0, 0, 0);
 
         var status = LinuxStatLayout.ParseStatx(buffer);
@@ -110,9 +105,6 @@ public sealed class LinuxStatLayoutTests
     [Fact]
     public void TryParseStatReadsTheArm64Layout()
     {
-        // The asm-generic layout places the ownership and mode words 8 bytes
-        // before the x86-64 ones; reading the x86-64 offsets here would return
-        // the wrong values instead of failing.
         var buffer = Stat(
             modeOffset: 16,
             userIdOffset: 24,
@@ -168,10 +160,6 @@ public sealed class LinuxStatLayoutTests
     [Fact]
     public void FileStatusLayoutIsPinned()
     {
-        // The status is returned by value from every stat; a field added without
-        // a look at the by-value cost would slip past the byte-offset tests.
-        // Eight words: four 64-bit fields, three 32-bit fields and the file type,
-        // plus the trailing 32-bit padding of the automatic layout.
         Assert.Equal(56, Unsafe.SizeOf<LinuxFileStatus>());
     }
 

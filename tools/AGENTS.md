@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me> -->
+<!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com> -->
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
 # tools
@@ -9,12 +9,12 @@
   `$TMPDIR/opencode/core/logs/gate.log` (`--log <path>` overrides it), nothing
   else in the tree; it fails when a test project is missing from the list or a
   TRX holds no result, and when `TestResults` cannot be cleared.
-- `tools/scripts/binaries/lint-comments [--base <rev>] [<repository>]` judges the
-  lines added since the base: `// WHY:` for a C# line comment, `# WHY:` for an
-  inline scripts comment, and a doc comment only on public API. Every code file
-  opens with the two SPDX header lines; a file without them is refused, so a
-  removal is never silent. It reads the diff and the untracked files, and writes
-  nothing.
+- `tools/scripts/binaries/lint-comments [--base <rev>] [<repository>]` refuses
+  every comment a code file carries beyond its two SPDX header lines; a `.scs`
+  file also keeps its shebang. Every code file opens with the two SPDX header
+  lines; a file without them is refused, so a removal is never silent. It reads
+  the tracked and untracked files, and writes nothing. `--base` is accepted for
+  the old callers and no longer changes the scan.
 - `tools/scripts/binaries/test-lint-comments` proves the linter on a git fixture
   under `/tmp/opencode/`; it writes nothing in the repository.
 - `tools/scripts/binaries/test-gate` proves the gate's parser: it runs the gate

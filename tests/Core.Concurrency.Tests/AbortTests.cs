@@ -1,15 +1,10 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Diagnostics;
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards the abort contract: an early fault stops the run promptly, a late
-/// fault is still recorded, the abort action runs inside the failing worker and
-/// again after the barrier, and no worker runs a body after the call returns.
-/// </summary>
 public sealed class AbortTests
 {
     [Fact]
@@ -37,7 +32,6 @@ public sealed class AbortTests
         Assert.Equal(ConcurrencyStatus.Aborted, result.Status);
         Assert.IsType<InvalidOperationException>(result.FirstFailure);
 
-        // The fault is the first index, so almost nothing else runs.
         Assert.True(ran < 1_000, $"ran {ran}");
     }
 
@@ -83,8 +77,6 @@ public sealed class AbortTests
 
         Assert.Equal(ConcurrencyStatus.Aborted, result.Status);
 
-        // At least one worker ran it, and the post-barrier pass guarantees one
-        // more, so it is never zero.
         Assert.True(abortCalls >= 1, $"abort ran {abortCalls} times");
     }
 
@@ -131,7 +123,6 @@ public sealed class AbortTests
                 Interlocked.Decrement(ref running);
             });
 
-        // Every body has returned when the call returns: no worker is still in one.
         Assert.Equal(0, Volatile.Read(ref running));
         Assert.Equal(0, overlapSeen);
     }
@@ -143,7 +134,6 @@ public sealed class AbortTests
 
         var result = context.For(0, 10, 1, _ => throw new InvalidOperationException(), new ConcurrencyOptions { Partition = WorkPartition.ClaimOne });
 
-        // The process is still here and the failure is data on the result.
         Assert.NotNull(result.FirstFailure);
         Assert.NotEqual(ConcurrencyStatus.Completed, result.Status);
     }
@@ -167,18 +157,6 @@ public sealed class AbortTests
     {
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 2 });
 
-        // StaticChunks contract: the range is split up front, so a slice cannot be
-        // stopped mid-flight. The guarantee is narrower and exact: a worker that
-        // *observes* a recorded failure at its loop top runs no further index of
-        // its slice. A worker that never looks between two bodies (a slice faster
-        // than the failure's publication) may drain the rest of it, so the test
-        // must make the observation deterministic, not race for it.
-        //
-        // The latch is set from the abort action, which the failing worker runs
-        // *after* it recorded the failure, so when worker 1 is released the stop
-        // flag is already published. Worker 1 runs the one index it is already
-        // inside (index 50, the wait), then sees the flag at the top of the next
-        // iteration and leaves the slice: exactly one index runs after the failure.
         using var recorded = new ManualResetEventSlim(false);
 
         var afterFailure = 0;
@@ -205,9 +183,6 @@ public sealed class AbortTests
 
         Assert.Equal(ConcurrencyStatus.Aborted, result.Status);
 
-        // At most one index per worker runs after the failure is recorded: the
-        // in-flight index (if the worker was already inside one) and nothing more —
-        // the next loop top sees the published flag and leaves the slice.
         Assert.True(afterFailure <= 1, $"ran {afterFailure} indices after the failure");
     }
 
@@ -216,8 +191,6 @@ public sealed class AbortTests
     {
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 1 });
 
-        // One worker, one range: the first task fails, so the loop stops before
-        // the second.
         var ran = 0;
 
         context.Submit(() =>
@@ -229,8 +202,6 @@ public sealed class AbortTests
 
         var result = context.DispatchAndWait();
 
-        // The wave collects every failure, so both tasks run; the assertion that
-        // matters is that the range is walked in order without skipping.
         Assert.Equal(2, ran);
         Assert.Equal(ConcurrencyStatus.Faulted, result.Status);
     }
@@ -291,11 +262,6 @@ public sealed class AbortTests
         Assert.Equal(1, abortCalls);
     }
 
-    /// <summary>
-    /// A watched abort: the abort action must let the caller observe a body that
-    /// is still blocked when the failing worker runs it. This is the child-group
-    /// kill shape from the design, reduced to a stopwatch and a latch.
-    /// </summary>
     [Fact]
     public void The_abort_action_unblocks_a_worker_stuck_in_its_body()
     {
@@ -303,8 +269,6 @@ public sealed class AbortTests
 
         using var released = new ManualResetEventSlim(false);
 
-        // Worker A blocks in its body until the abort action releases it; worker
-        // B fails immediately and runs the abort action.
         var stopwatch = Stopwatch.StartNew();
 
         var result = context.For(
@@ -331,8 +295,6 @@ public sealed class AbortTests
 
         Assert.Equal(ConcurrencyStatus.Aborted, result.Status);
 
-        // The blocked worker was released by the abort action, so the call did
-        // not wait for the 30-second timeout.
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(20), $"took {stopwatch.Elapsed}");
     }
 

@@ -1,11 +1,9 @@
 #!/usr/bin/scripts run
-# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 import "../modules/report.scs" as support
 
-# gate-tree — the published tree: the markdown allowlist, the agent files, the
-# release version, the portable layers and the owner's host and home.
 
 function allowed_markdown(name: string) -> boolean {
     return name == "README.md" or name == "AGENTS.md" or name == "CHANGELOG.md" or name == "SECURITY.md" or name == "CONTRIBUTING.md" or name.ends_with("/AGENTS.md")
@@ -100,9 +98,6 @@ function version_findings(root: path) -> list<string> {
 }
 
 function sanctioned(line: string, probe: string) -> boolean {
-    # WHY: the grep line is path:line:content; the exemption holds only when the
-    # path is the probe and the next field is a line number, so a path that
-    # merely starts with the probe stays a leak.
     let parts = line.split(":")
     if parts.length() < 3 or parts[0] != probe {
         return false
@@ -157,13 +152,13 @@ function portable_findings(root: path) -> list<string> {
 }
 
 function host_path_findings(root: path) -> list<string> {
-    # The fragments keep the gate's own source out of the match.
     let host = "bit-crafts"
     let domain = ".com"
     let workspace_root = "/srv/"
     let workspace_leaf = "workspace"
     let user_name = "younes"
     let user_leaf = "-benmoussa"
+    let address = "younes.benmoussa@" + host + domain
     let forbidden = "{host}{domain}|{workspace_root}{workspace_leaf}|/home/{user_name}{user_leaf}"
     match process.run(process.request("grep", ["-rInE", "--exclude-dir=.git", "--exclude-dir=bin", "--exclude-dir=obj", "--exclude-dir=artifacts", "--exclude-dir=docs", "--exclude-dir=TestResults", forbidden, "."]).with_working_directory(root)) {
         ok(completed) => {
@@ -171,7 +166,23 @@ function host_path_findings(root: path) -> list<string> {
                 return support.note(true, "no internal host or personal path", "")
             }
             if completed.exit_code == 0 {
-                return support.note(false, "no internal host or personal path", completed.standard_output.trim_whitespace())
+                let mutable leaks: list<string> = []
+                for line in completed.standard_output.lines() {
+                    let parts = line.split(":")
+                    let mutable pieces: list<string> = []
+                    let mutable part = 2
+                    while part < parts.length() {
+                        pieces.append(parts[part])
+                        part = part + 1
+                    }
+                    let content = pieces.join(":")
+                    let permitted = content.contains(address) and not content.contains("://")
+                    if not permitted {
+                        leaks.append(line)
+                    }
+                }
+                let leak_text = leaks.join(" | ")
+                return support.note(leaks.length() == 0, "no internal host or personal path", leak_text)
             }
             return support.note(false, "no internal host or personal path", "grep exit {completed.exit_code}")
         }

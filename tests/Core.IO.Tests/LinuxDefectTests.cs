@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.Platform.Linux;
@@ -41,7 +41,6 @@ public sealed class LinuxDefectTests
     [Fact]
     public void Advising_a_bad_descriptor_fails()
     {
-        // A closed descriptor is EBADF; the error path must return false, not throw.
         Assert.False(LinuxFileSystem.TryAdvise(descriptor: -1, 0, 0, LinuxFileAdvice.Normal));
     }
 }

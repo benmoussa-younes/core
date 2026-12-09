@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
@@ -12,22 +12,12 @@ using Core.Mvp.Services;
 
 namespace Core.UI.Preferences;
 
-/// <summary>
-/// The shared Preferences dialog: the appearance section (theme variant, accent
-/// palette, remember) driven through <see cref="IAppearanceService"/>, plus any
-/// product-specific <see cref="PreferencesSection"/>. A product adds its own
-/// settings without rebuilding the appearance UI.
-/// </summary>
 public sealed class PreferencesDialog : CoreDialog
 {
     private readonly IAppearanceService _service;
     private readonly List<(string Key, Button Button)> _accentButtons = [];
     private bool _initializing = true;
 
-    /// <summary>Initializes the dialog for an appearance service and extra sections.</summary>
-    /// <param name="service">The appearance service the dialog drives.</param>
-    /// <param name="sections">The product-specific sections, appended after the appearance section.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="service"/> or <paramref name="sections"/> is <see langword="null"/>.</exception>
     public PreferencesDialog(IAppearanceService service, params PreferencesSection[] sections)
     {
         ArgumentNullException.ThrowIfNull(service);
@@ -97,19 +87,14 @@ public sealed class PreferencesDialog : CoreDialog
         DialogContent = card;
     }
 
-    /// <summary>Gets the system-theme radio, for tests.</summary>
     internal RadioButton SystemRadio { get; }
 
-    /// <summary>Gets the light-theme radio, for tests.</summary>
     internal RadioButton LightRadio { get; }
 
-    /// <summary>Gets the dark-theme radio, for tests.</summary>
     internal RadioButton DarkRadio { get; }
 
-    /// <summary>Gets the remember checkbox, for tests.</summary>
     internal CheckBox RememberCheck { get; }
 
-    /// <summary>Gets the accent swatches in palette order, for tests.</summary>
     internal IReadOnlyList<(string Key, Button Button)> AccentButtons => _accentButtons;
 
     private RadioButton ThemeRadio(string label, ThemePreference theme)

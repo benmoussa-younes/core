@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
@@ -9,29 +9,12 @@ using Core.Serialization.Values;
 
 namespace Core.Serialization.Codecs.Ini;
 
-/// <summary>
-/// Reads a <see cref="DataDocument"/> from INI: the keys before any section form
-/// the root table, and each <c>[section]</c> is a table of its <c>key = value</c>
-/// rows. A repeated key is another row, so a WireGuard config with several
-/// <c>Address</c> entries keeps every line.
-/// </summary>
-/// <remarks>
-/// Blank lines and lines starting with <c>#</c> or <c>;</c> are skipped. A
-/// repeated section header appends to the first table of that name. Every table
-/// has exactly two text columns, <c>key</c> and <c>value</c>; the format is text
-/// only, so a typed value is read back as text.
-/// </remarks>
 public static class IniDataReader
 {
-    /// <summary>The maximum INI input size a read accepts.</summary>
     public const int MaxBytes = 16 * 1024 * 1024;
 
-    /// <summary>The maximum number of non-empty logical lines.</summary>
     public const int MaxLines = 1_000_000;
 
-    /// <summary>Reads a document from UTF-8 INI.</summary>
-    /// <param name="utf8">The UTF-8 INI bytes.</param>
-    /// <returns>The document, or a failure with code <c>serialization.syntax</c>.</returns>
     public static Result<DataDocument> Read(ReadOnlySpan<byte> utf8)
     {
         if (utf8.Length > MaxBytes)

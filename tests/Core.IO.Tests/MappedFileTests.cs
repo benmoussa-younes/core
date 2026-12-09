@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.IO.Mapped;
@@ -81,8 +81,6 @@ public sealed class MappedFileTests
     [Fact]
     public void A_size_zero_directory_is_unreadable()
     {
-        // A /proc directory reports st_size == 0: the size fast path must not
-        // call it a successful empty mapping.
         var result = MappedFile.Open("/proc/self");
 
         Assert.True(result.IsFailure);

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
@@ -20,8 +20,6 @@ public sealed class CsvDialectTests
         Assert.Equal(2, document.Root.ColumnCount);
         Assert.Equal(DataValue.From("x,y"), document.Root[0, 1]);
 
-        // The comma inside the field is not the delimiter, so it is written raw and
-        // read back as one field.
         Assert.Equal("a;b\n1;x,y\n", Write(document, dialect));
     }
 
@@ -155,14 +153,13 @@ public sealed class CsvDialectTests
     {
         var document = Read("t\n\"x\"\n", new CsvDialect(quote: '\0'));
 
-        // With quoting off, the quote character is ordinary data.
         Assert.Equal(DataValue.From("\"x\""), document.Root[0, 0]);
     }
 
     [Theory]
-    [InlineData('\n', '"', "\n")] // delimiter is a newline
-    [InlineData('a', 'a', "\n")] // quote equals the delimiter
-    [InlineData(',', '"', "x")] // unsupported line ending
+    [InlineData('\n', '"', "\n")]
+    [InlineData('a', 'a', "\n")]
+    [InlineData(',', '"', "x")]
     public void An_invalid_dialect_is_rejected(char delimiter, char quote, string lineEnding)
     {
         Assert.Throws<ArgumentException>(() => new CsvDialect(delimiter, quote, lineEnding: lineEnding));

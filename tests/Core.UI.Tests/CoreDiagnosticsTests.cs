@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.Platform.Linux;
@@ -111,8 +111,6 @@ public sealed class CoreDiagnosticsTests : IDisposable
     [Fact]
     public void A_home_path_cut_by_the_line_cap_leaves_no_fragment()
     {
-        // The home is redacted before the 2048-character cap, so a path that starts
-        // just before the cut cannot leave its first characters in the log.
         using var diagnostics = CoreDiagnostics.Create(Options()).Value;
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var padding = new string('a', 2_040);
@@ -128,8 +126,6 @@ public sealed class CoreDiagnosticsTests : IDisposable
     [Fact]
     public void A_control_character_in_the_state_home_falls_back_to_the_default()
     {
-        // XdgDirectories refuses a value it cannot use and the spec default applies;
-        // the failure must not surface as an uncaught ArgumentException.
         using var diagnostics = CoreDiagnostics.Create(OptionsWithStateHome(string.Concat(_root, "/state\0evil"))).Value;
 
         Assert.Equal(

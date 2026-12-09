@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia.Controls;
@@ -24,7 +24,6 @@ public sealed class AboutDialogTests
 
             var dialog = new AboutDialog(info, launcher);
 
-            // No platform bypass: the HyperlinkButton has nothing to navigate to.
             Assert.Null(dialog.SourceLink.NavigateUri);
             Assert.Null(dialog.LicenseLink.NavigateUri);
 

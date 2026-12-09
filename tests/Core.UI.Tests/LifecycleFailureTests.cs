@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
@@ -8,8 +8,6 @@ using Core.UI.Hosting;
 
 namespace Core.UI.Tests;
 
-// The shell has one classification for its catch blocks: every failure shows a
-// banner, and a programming fault also reaches the crash log.
 [Collection("headless")]
 public sealed class LifecycleFailureTests : IDisposable
 {

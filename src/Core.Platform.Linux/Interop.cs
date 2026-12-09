@@ -1,78 +1,48 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Runtime.InteropServices;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// The raw libc surface of the Linux platform layer.
-/// </summary>
-/// <remarks>
-/// This is the libc surface of <c>Core.Platform.Linux</c>. The source-generated
-/// imports are NativeAOT-safe and allocate nothing. Paths
-/// are raw, null-terminated UTF-8 byte pointers so the caller controls the
-/// buffer; the managed wrappers own the encoding. <c>errno</c> is read with
-/// <see cref="Marshal.GetLastPInvokeError"/> immediately after a call whose
-/// import sets the last error.
-/// </remarks>
 internal static unsafe partial class Interop
 {
-    /// <summary>The special directory descriptor value meaning "the current directory" (<c>AT_FDCWD</c>).</summary>
     internal const int AtCurrentWorkingDirectory = -100;
 
-    /// <summary>Do not follow a final symbolic link (<c>AT_SYMLINK_NOFOLLOW</c>).</summary>
     internal const int AtSymbolicLinkNoFollow = 0x100;
 
-    /// <summary>Operate on the descriptor itself with an empty path (<c>AT_EMPTY_PATH</c>).</summary>
     internal const int AtEmptyPath = 0x1000;
 
-    /// <summary>Open write-only (<c>O_WRONLY</c>).</summary>
     internal const int OpenWriteOnly = 1;
 
-    /// <summary>Create the file when it does not exist (<c>O_CREAT</c>).</summary>
     internal const int OpenCreate = 0x40;
 
-    /// <summary>Append every write at the end (<c>O_APPEND</c>).</summary>
     internal const int OpenAppend = 0x400;
 
-    /// <summary>Open read-only (<c>O_RDONLY</c>).</summary>
     internal const int OpenReadOnly = 0;
 
-    /// <summary>Open read-write (<c>O_RDWR</c>).</summary>
     internal const int OpenReadWrite = 2;
 
-    /// <summary>Open with close-on-exec (<c>O_CLOEXEC</c>).</summary>
     internal const int OpenCloseOnExec = 0x80000;
 
-    /// <summary>Open a directory only (<c>O_DIRECTORY</c>).</summary>
     internal const int OpenDirectory = 0x10000;
 
-    /// <summary>Do not follow a final symbolic link when opening (<c>O_NOFOLLOW</c>).</summary>
     internal const int OpenNoFollow = 0x20000;
 
-    /// <summary>Do not block on opening a special file (<c>O_NONBLOCK</c>).</summary>
     internal const int OpenNonBlock = 0x800;
 
-    /// <summary>Do not make the opened terminal the controlling terminal (<c>O_NOCTTY</c>).</summary>
     internal const int OpenNoControlTerminal = 0x100;
 
-    /// <summary>Read the descriptor flags (<c>F_GETFD</c>).</summary>
     internal const int FileDescriptorStatusCommand = 1;
 
-    /// <summary>Close the descriptor at exec, from <c>F_GETFD</c> (<c>FD_CLOEXEC</c>).</summary>
     internal const int FileDescriptorCloseOnExec = 1;
 
-    /// <summary>Read the terminal window size (<c>TIOCGWINSZ</c>).</summary>
     internal const nuint TerminalGetWindowSize = 0x5413;
 
-    /// <summary>Set the terminal window size (<c>TIOCSWINSZ</c>).</summary>
     internal const nuint TerminalSetWindowSize = 0x5414;
 
-    /// <summary>Duplicate a descriptor above the given minimum, close-on-exec (<c>F_DUPFD_CLOEXEC</c>).</summary>
     internal const int FileDescriptorDuplicateCloseOnExec = 1030;
 
-    /// <summary>The basic stat mask: type, mode, links, ownership, times, inode, size and blocks (<c>STATX_BASIC_STATS</c>).</summary>
     internal const uint StatxBasicStats = 0x07ff;
 
     [LibraryImport("libc", EntryPoint = "openat", SetLastError = true)]
@@ -111,7 +81,6 @@ internal static unsafe partial class Interop
     [LibraryImport("libc", EntryPoint = "pread64", SetLastError = true)]
     internal static partial nint PRead64(int descriptor, byte* buffer, nuint count, long offset);
 
-    // posix_fadvise returns the errno; it does not set the thread's last error.
     [LibraryImport("libc", EntryPoint = "posix_fadvise")]
     internal static partial int PosixFAdvise(int descriptor, long offset, long length, int advice);
 
@@ -183,13 +152,10 @@ internal static unsafe partial class Interop
     [LibraryImport("libc", EntryPoint = "kill", SetLastError = true)]
     internal static partial int Kill(int processId, int signal);
 
-    /// <summary>Read the mapping (<c>PROT_READ</c>).</summary>
     internal const int ProtectionRead = 0x1;
 
-    /// <summary>Copy-on-write, private mapping (<c>MAP_PRIVATE</c>).</summary>
     internal const int MapPrivate = 0x2;
 
-    /// <summary>The value <c>mmap</c> returns on failure (<c>MAP_FAILED</c>).</summary>
     internal static readonly void* MapFailed = unchecked((void*)(-1));
 
     [LibraryImport("libc", EntryPoint = "mmap", SetLastError = true)]

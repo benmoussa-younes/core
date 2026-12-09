@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
@@ -7,11 +7,6 @@ using Avalonia.Threading;
 using Core.Platform.Linux;
 using Core.UI.Hosting;
 
-// A throwaway process for the survival claim: it posts a throwing job on the
-// dispatcher, then a marker job, and exits 0 only if the loop kept running and the
-// failure was reported. Exit codes: 0 survived, 2 the loop stopped, 3 no
-// application, 4 no diagnostics, 64 usage. The test reads crash.log and
-// application.log from the state directory it passes.
 if (args.Length != 1)
 {
     Console.Error.WriteLine("usage: Core.UI.CrashProbe <state-directory>");

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Globalization;
@@ -9,36 +9,6 @@ using Core.Results;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// Starts a child process without a shell, with an explicit environment, an
-/// explicit working directory and inherited descriptors.
-/// </summary>
-/// <remarks>
-/// The program is started with <c>posix_spawn</c>: no shell, no <c>PATH</c>
-/// lookup and no <c>system</c>. The environment and the working directory are
-/// the request's, not the parent's. Descriptors 0, 1 and 2 are inherited unless
-/// mapped, or opened on the request's terminal slave when it has one. The
-/// <c>/proc/self/fd</c> scan closes every descriptor it observes
-/// except the sources and the targets; each source that is not a target is
-/// closed in the child after its duplication. <c>addclosefrom_np</c> closes the
-/// close-from base, 3 or the highest target plus one, and above, including a
-/// descriptor opened after the scan; it is skipped when the base reaches the
-/// soft limit, where nothing inheritable is left. A descriptor at or above the
-/// soft <c>RLIMIT_NOFILE</c> that is not close-on-exec cannot be closed by a
-/// file action, so the spawn is refused with
-/// <see cref="LinuxErrno.InvalidArgument"/> when one is observed; a
-/// close-on-exec one is closed at exec and skipped.
-/// The child is a session leader and its <c>SIGPIPE</c> disposition is reset to
-/// the default at exec; a .NET child's runtime may ignore it again when it
-/// initialises. The spawn flags set <c>SETSIGDEF</c>, <c>SETSIGMASK</c> and
-/// <c>SETSID</c>. A descriptor another thread opens after the scan and below the
-/// base can be inherited, so the caller keeps its other descriptors
-/// close-on-exec or ensures no other thread opens a non-CLOEXEC descriptor while
-/// the spawn runs. A source that is also a target is duplicated in the parent,
-/// so the mapping is independent of the descriptor numbers. The caller reaps the
-/// child with <see cref="UnixChildProcess.TryWait"/>; the close-from action needs
-/// glibc 2.34 or later (Debian 12 and Ubuntu 22.04 ship newer).
-/// </remarks>
 [SupportedOSPlatform("linux")]
 public static unsafe class UnixProcessSpawn
 {
@@ -50,13 +20,6 @@ public static unsafe class UnixProcessSpawn
     private const int BufferWords = 64;
     private const int SignalWords = 16;
 
-    /// <summary>Starts a child process.</summary>
-    /// <param name="request">The program, arguments, working directory, environment and descriptor mappings.</param>
-    /// <returns>The child handle, or a failure with code <see cref="CoreErrorCodes.UnixSpawnFailed"/>.</returns>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="request"/>, its program, its arguments, its working directory
-    /// or its environment is <see langword="null"/>.
-    /// </exception>
     public static Result<UnixChildProcess> Start(UnixSpawnRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -262,7 +225,6 @@ public static unsafe class UnixProcessSpawn
                 }
             }
 
-            // WHY: glibc rejects a close-from at or above the soft limit, and nothing inheritable is left there.
             if ((ulong)closeFrom < limit.Soft)
             {
                 var fromResult = Interop.PosixSpawnFileActionsAddCloseFrom(actions, closeFrom);

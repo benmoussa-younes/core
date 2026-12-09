@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.Mvp.Services;
@@ -6,22 +6,11 @@ using Core.UI.Hosting;
 
 namespace Core.UI.Dialogs;
 
-/// <summary>
-/// The <see cref="IDialogService"/> the shell exposes: every product asks the
-/// operator the same way through one <see cref="ConfirmDialog"/>. A shared
-/// <see cref="DialogGate"/> keeps a confirmation and a prompt from overlapping.
-/// </summary>
 internal sealed class DialogService : IDialogService
 {
     private readonly ConfirmDialog _dialog;
     private readonly DialogGate _gate;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="DialogService"/> class.
-    /// </summary>
-    /// <param name="dialog">The window's confirmation overlay.</param>
-    /// <param name="gate">The gate shared with the prompt service, or a private one.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="dialog"/> is <see langword="null"/>.</exception>
     public DialogService(ConfirmDialog dialog, DialogGate? gate = null)
     {
         ArgumentNullException.ThrowIfNull(dialog);
@@ -30,19 +19,15 @@ internal sealed class DialogService : IDialogService
         _gate = gate ?? new DialogGate();
     }
 
-    /// <inheritdoc />
     public ValueTask<ConfirmResult> ConfirmAsync(ConfirmRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        // UI-thread affine: fail fast rather than mutate the visual tree from a
-        // pool thread once the await below resumes.
         UiServices.Dispatcher.VerifyAccess();
 
         return ConfirmAsyncCore(request, cancellationToken);
     }
 
-    /// <inheritdoc />
     public async ValueTask<SavePromptChoice> ConfirmSaveAsync(string documentName, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(documentName);
@@ -64,7 +49,6 @@ internal sealed class DialogService : IDialogService
         };
     }
 
-    /// <inheritdoc />
     public async ValueTask<QuitChoice> ConfirmQuitAsync(CancellationToken cancellationToken = default)
     {
         var answer = await ConfirmAsync(

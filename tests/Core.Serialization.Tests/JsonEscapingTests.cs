@@ -1,17 +1,10 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.Serialization.Codecs.Json;
 
 namespace Core.Serialization.Tests;
 
-/// <summary>
-/// The encoder contract itself, not only the text it produces through the writer:
-/// the writer sizes its scratch buffer from <c>MaxOutputCharactersPerInputCharacter</c>
-/// and copies the untouched prefix from <c>FindFirstCharacterToEncode</c>, so a
-/// buffer two characters short, an escaped scalar and an unescaped one each have a
-/// defined answer.
-/// </summary>
 public sealed unsafe class JsonEscapingTests
 {
     [Theory]
@@ -54,9 +47,6 @@ public sealed unsafe class JsonEscapingTests
     [Fact]
     public void A_scalar_the_encoder_leaves_literal_is_refused_by_try_encode()
     {
-        // WillEncode is false for it, so the writer transcodes it rather than
-        // asking for an escape; a caller that asks anyway gets a refusal, not a
-        // silently wrong character.
         var buffer = stackalloc char[6];
 
         Assert.False(JsonEscaping.Utf8Raw.TryEncodeUnicodeScalar('a', buffer, 6, out var written));

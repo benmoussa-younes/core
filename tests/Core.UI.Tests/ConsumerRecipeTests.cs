@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
@@ -28,11 +28,6 @@ using Core.Validation;
 
 namespace Core.UI.Tests;
 
-/// <summary>
-/// Compiles and runs the consumer recipes against the shipped API. A compile
-/// error here means a recipe no longer builds; keep the types below in lockstep
-/// with the shipped API.
-/// </summary>
 [Collection("headless")]
 public sealed class ConsumerRecipeTests
 {
@@ -117,11 +112,6 @@ public sealed class ConsumerRecipeTests
         Assert.NotNull(CoreAppBuilder.Configure<GreetingApp>("core-recipe"));
     }
 
-    /// <summary>
-    /// The guide's XAML includes must be the exact URIs the shipped-shape app
-    /// compiles and must resolve to a file on disk, so a renamed or removed theme
-    /// file fails here instead of in a product.
-    /// </summary>
     [Fact]
     public void The_theme_recipe_names_the_shipped_includes()
     {
@@ -141,8 +131,6 @@ public sealed class ConsumerRecipeTests
         {
             Assert.Contains(include, app, StringComparison.Ordinal);
 
-            // Uri.Host lowercases the authority; take the literal segment so a
-            // renamed Core.UI folder is caught on a case-sensitive file system.
             var authority = include["avares://".Length..].Split('/')[0];
             var path = Path.Combine(
                 repositoryRoot, "src", authority,
@@ -152,10 +140,6 @@ public sealed class ConsumerRecipeTests
         }
     }
 
-    /// <summary>
-    /// Compiles and runs the enterprise-module recipe of the guide: text, data
-    /// views, diagnostics, validation and the process seam.
-    /// </summary>
     [Fact]
     public async Task The_enterprise_module_recipe_builds_and_runs()
     {
@@ -260,7 +244,6 @@ public sealed class ConsumerRecipeTests
                 "Core.slnx was not found above the test output directory.");
     }
 
-    /// <summary>The guide's screen recipe: a passive view that is an Avalonia control.</summary>
     private sealed class GreetingView : ContentControl, IView
     {
         private readonly TextBlock _label = new();
@@ -295,7 +278,6 @@ public sealed class ConsumerRecipeTests
         }
     }
 
-    /// <summary>The guide's service contract: expected failures are a <see cref="Result{T}"/>.</summary>
     private interface IGreetingService : IService
     {
         ValueTask<Result<string>> GreetAsync(CancellationToken cancellationToken);
@@ -309,7 +291,6 @@ public sealed class ConsumerRecipeTests
         }
     }
 
-    /// <summary>The guide's presenter: the view stays passive, the presenter owns the logic.</summary>
     private sealed class GreetingPresenter : PresenterBase<GreetingView>
     {
         private readonly IGreetingService _service;
@@ -326,7 +307,6 @@ public sealed class ConsumerRecipeTests
         }
     }
 
-    /// <summary>The guide's window recipe: the product owns the tray and the content.</summary>
     private sealed class GreetingWindow : CoreWindow
     {
         public GreetingWindow()
@@ -336,7 +316,6 @@ public sealed class ConsumerRecipeTests
         }
     }
 
-    /// <summary>The process seam a recipe substitutes for a real executable.</summary>
     private sealed class RecipeProcessRunner : IProcessRunner
     {
         public Task<Result<ProcessResult>> RunAsync(
@@ -345,7 +324,6 @@ public sealed class ConsumerRecipeTests
             Task.FromResult(Result<ProcessResult>.Success(new ProcessResult(0, string.Empty, string.Empty)));
     }
 
-    /// <summary>The guide's application recipe: derive, name the app id, build the window.</summary>
     private sealed class GreetingApp : CoreApplication
     {
         protected override string ApplicationId => "core-recipe";

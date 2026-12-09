@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
@@ -9,10 +9,6 @@ using Core.Serialization.Values;
 
 namespace Core.Serialization.Tests;
 
-/// <summary>
-/// The windowed mapped read: a tiny window forces records, quotes and line endings
-/// to straddle the window boundary, so the carry buffer is exercised.
-/// </summary>
 public sealed class CsvWindowedTests
 {
     [Fact]
@@ -149,8 +145,6 @@ public sealed class CsvWindowedTests
     [Fact]
     public void A_record_larger_than_the_maximum_is_refused()
     {
-        // An unterminated quoted field makes the carry buffer grow without a record
-        // boundary; the cap must stop it.
         var path = Write(string.Concat("a\n\"", new string('x', 256)));
 
         try

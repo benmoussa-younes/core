@@ -1,17 +1,7 @@
 #!/usr/bin/env -S scripts run
-# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 import "../modules/verdict.scs" as verdict
-# test-gate — prove the gate's parser and its argument guard.
-#
-#   tools/scripts/binaries/test-gate
-# Run from the repository root (the gate does). It runs the gate with an unknown
-# option, an empty token and one carrying a newline; the guard stops before any
-# check, so the child never runs the gate's own checks. The child carries a
-# deadline: a gate whose guard stopped working would run its full checks and call
-# this test again, so the deadline kills it and its descendants instead of
-# letting the run nest. It also proves --list and --help exit 0 without a check.
-# It writes nothing.
 
 function refused(arguments: list<string>, expected_token: string) -> boolean {
     match process.run(process.request("tools/scripts/binaries/gate.scs", arguments).with_timeout(15000)) {
@@ -30,8 +20,6 @@ function refused(arguments: list<string>, expected_token: string) -> boolean {
             io.write_standard_error_line("FAIL refuses a bad argument: exit {completed.exit_code}, {verdict_lines} verdict line(s)")
             for line in combined.lines() {
                 if line != "" {
-                    # WHY: the child output is evidence, not a verdict line: an
-                    # indent keeps a forged VERDICT from starting a log line.
                     io.write_standard_error_line("  {line}")
                 }
             }
@@ -93,7 +81,7 @@ if refused(["--log", ""], "") {
 } else {
     success = false
 }
-if accepts(["--list"], "tree secrets build format lint tests api aot reuse self", "--list prints the contract") {
+if accepts(["--list"], "tree secrets build format lint tests aot reuse self", "--list prints the contract") {
     io.write_standard_output_line("PASS --list prints the contract")
 } else {
     success = false

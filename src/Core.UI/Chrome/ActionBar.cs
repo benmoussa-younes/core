@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
@@ -10,31 +10,13 @@ using Core.UI.Adwaita;
 
 namespace Core.UI.Chrome;
 
-/// <summary>
-/// The single contextual toolbar of the shell: it renders the active view's
-/// <see cref="CommandSet"/> as flat buttons, separated into the command groups,
-/// and raises the activated id back to the presenter.
-/// </summary>
-/// <remarks>
-/// The bar is rebuilt whenever the command set changes, so switching tabs or
-/// navigation pages swaps the toolbar in place. A command with an
-/// <see cref="AppCommand.IconKey"/> that resolves to a glyph renders as a square
-/// icon button (its label moves to the tooltip); a command without one renders as
-/// a text button. A command with <see cref="AppCommand.IsChecked"/> is rendered as
-/// a toggled-on button, and <see cref="AppCommand.Shortcut"/> is shown in the
-/// tooltip, so the accelerator the window wires is discoverable.
-/// </remarks>
 internal class ActionBar : StackPanel
 {
-    /// <summary>Identifies the <see cref="Commands"/> property.</summary>
     public static readonly StyledProperty<CommandSet?> CommandsProperty =
         AvaloniaProperty.Register<ActionBar, CommandSet?>(nameof(Commands));
 
     private IReadOnlyList<AppCommand>? _rendered;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ActionBar"/> class.
-    /// </summary>
     public ActionBar()
     {
         Orientation = Orientation.Horizontal;
@@ -42,19 +24,14 @@ internal class ActionBar : StackPanel
         VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center;
     }
 
-    /// <summary>Raised when a command is activated; the argument is the command id.</summary>
     public event Action<string>? CommandInvoked;
 
-    /// <summary>
-    /// Gets or sets the commands to render.
-    /// </summary>
     public CommandSet? Commands
     {
         get => GetValue(CommandsProperty);
         set => SetValue(CommandsProperty, value);
     }
 
-    /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -65,14 +42,6 @@ internal class ActionBar : StackPanel
         }
     }
 
-    /// <summary>
-    /// Rebuilds the buttons so resolved brushes and glyphs follow the active theme.
-    /// </summary>
-    /// <param name="force">
-    /// Rebuild even when the command sequence is unchanged, so a live theme switch
-    /// re-resolves the brushes; a plain command update skips an unchanged set so a
-    /// presenter that re-publishes identical commands does not churn the toolbar.
-    /// </param>
     internal void Rebuild(bool force = false)
     {
         if (Commands is not { } set)
@@ -146,13 +115,6 @@ internal class ActionBar : StackPanel
         return button;
     }
 
-    /// <summary>
-    /// Compares two command sequences by value, so an unchanged sequence can be
-    /// skipped without rebuilding the toolbar or re-parsing its shortcuts.
-    /// </summary>
-    /// <param name="left">The rendered commands, or <see langword="null"/>.</param>
-    /// <param name="right">The incoming commands, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when both hold equal commands in the same order.</returns>
     internal static bool SameCommands(IReadOnlyList<AppCommand>? left, IReadOnlyList<AppCommand>? right)
     {
         if (ReferenceEquals(left, right))

@@ -1,5 +1,5 @@
 Core
-Copyright (C) 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+Copyright (C) 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 
 This library is free software: you can redistribute it and/or modify it under the terms
 of the GNU Lesser General Public License as published by the Free Software Foundation,
@@ -50,7 +50,7 @@ Build and test only (not linked into a product):
 - xUnit.net (xunit.v3) — Apache-2.0 (https://xunit.net)
 - xunit.runner.visualstudio — Apache-2.0 (https://xunit.net)
 - coverlet — MIT (https://github.com/coverlet-coverage/coverlet)
-- Microsoft.CodeAnalysis.PublicApiAnalyzers, Microsoft.NET.Test.Sdk — MIT
+- Microsoft.NET.Test.Sdk — MIT
 
 The full texts ship in `LICENSES/` (LGPL-3.0-or-later, MIT, OFL-1.1,
 Apache-2.0, BSD-3-Clause, CC-BY-SA-4.0); the component list is `THIRD-PARTY`.

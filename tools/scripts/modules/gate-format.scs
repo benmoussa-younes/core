@@ -1,14 +1,8 @@
 #!/usr/bin/scripts run
-# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 import "../modules/verdict.scs" as verdict
 
-# gate-format — `dotnet format` in verify mode.
-#
-# The route runs the exact check `dotnet format Core.slnx --verify-no-changes
-# --no-restore`. That flag needs the assets file a restore writes, so the route
-# restores only when the file is absent and stays a valid standalone
-# subcommand on a fresh checkout.
 
 public function check(root: path) -> list<string> {
     let assets = root / "src" / "Core" / "obj" / "project.assets.json"

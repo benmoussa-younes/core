@@ -1,25 +1,10 @@
 #!/usr/bin/env -S scripts run
-# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 import "../modules/fs" as fs
 import "../modules/repo" as repo
 import "../modules/testkit" as testkit
 import "../modules/verdict" as verdict
-# test-lint-comments — prove that lint-comments judges the added lines of the
-# working tree and of the commits since the base, that it refuses a code file
-# without its SPDX header, and nothing else.
-#
-#   tools/scripts/binaries/test-lint-comments
-#
-# It builds a git fixture under /tmp/opencode, one per run, with one .cs file,
-# one extensionless scripts binary and one .scs module at the base commit, copies
-# the real linter and the verdict module it imports into it, then applies one
-# change per case. The base lines are paraphrases on purpose: they are
-# grandfathered, which the clean tree case proves; every fixture file carries the
-# SPDX header the real tree requires. No network, no image, no model.
-#
-# Check with `scripts check` (not --deny-warnings): the linter path is computed,
-# which raises SCRIPTS-LINT-0004 by design.
 
 let mutable success = true
 
@@ -40,11 +25,11 @@ function linter() -> string {
 }
 
 function spdx_lines() -> string {
-    return "// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>\n// SPDX-License-Identifier: LGPL-3.0-or-later\n\n"
+    return "// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>\n// SPDX-License-Identifier: LGPL-3.0-or-later\n\n"
 }
 
 function program_body() -> string {
-    return "public class Counter \{\n    private int total;\n\n    /// <summary>Adds one.</summary>\n    public void Add() \{\n        // a paraphrase that shipped before the rule\n        total = total + 1;\n    \}\n\}\n"
+    return "public class Counter \{\n    private int total;\n\n    public void Add() \{\n        total = total + 1;\n    \}\n\}\n"
 }
 
 function base_program() -> string {
@@ -52,11 +37,11 @@ function base_program() -> string {
 }
 
 function base_binary() -> string {
-    return "#!/usr/bin/env -S scripts run\n# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>\n# SPDX-License-Identifier: LGPL-3.0-or-later\n# a paraphrase that shipped before the rule\nlet value = 1\nio.write_standard_output_line(\"probe\")\n"
+    return "#!/usr/bin/env -S scripts run\n# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>\n# SPDX-License-Identifier: LGPL-3.0-or-later\nlet value = 1\nio.write_standard_output_line(\"probe\")\n"
 }
 
 function base_module() -> string {
-    return "# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>\n# SPDX-License-Identifier: LGPL-3.0-or-later\n# a paraphrase that shipped before the rule\npublic function probe_value() -> integer \{\n    return 1\n\}\n"
+    return "# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>\n# SPDX-License-Identifier: LGPL-3.0-or-later\npublic function probe_value() -> integer \{\n    return 1\n\}\n"
 }
 
 function headed_new_program() -> string {
@@ -65,6 +50,14 @@ function headed_new_program() -> string {
 
 function headerless_new_program() -> string {
     return "public class Meter \{\n    public int Value;\n\}\n"
+}
+
+function base_markup() -> string {
+    return "<!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com> -->\n<!-- SPDX-License-Identifier: LGPL-3.0-or-later -->\n\n<Project Sdk=\"Microsoft.NET.Sdk\" />\n"
+}
+
+function base_yaml() -> string {
+    return "# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>\n# SPDX-License-Identifier: LGPL-3.0-or-later\nname: probe\n"
 }
 
 function git(arguments: list<string>) -> boolean {
@@ -91,7 +84,6 @@ function git_in(directory: string, arguments: list<string>) -> boolean {
     }
 }
 
-# A clean fixture: one git repository whose HEAD holds the base files.
 function reset_fixture() -> boolean {
     match process.run(process.request("rm", ["-rf", fixture_base()])) {
         ok(_) => {}
@@ -111,10 +103,11 @@ function reset_fixture() -> boolean {
     made = fs.write_text(base_program(), "{fixture()}/src/Counter.cs") and made
     made = fs.write_text(base_binary(), "{fixture()}/tools/scripts/binaries/probe") and made
     made = fs.write_text(base_module(), "{fixture()}/tools/scripts/modules/probe.scs") and made
+    made = fs.write_text(base_markup(), "{fixture()}/src/app.csproj") and made
+    made = fs.write_text(base_yaml(), "{fixture()}/src/build.yml") and made
     made = git(["init", "-q"]) and made
     made = git(["config", "user.email", "test@example.invalid"]) and made
     made = git(["config", "user.name", "lint-comments test"]) and made
-    # A global commit.gpgsign would make the fixture depend on a key it must not need.
     made = git(["config", "commit.gpgsign", "false"]) and made
     made = git(["add", "."]) and made
     made = git(["commit", "-q", "-m", "base"]) and made
@@ -143,8 +136,6 @@ function copy_file(rel: string, destination: string) -> boolean {
     }
 }
 
-# The change of one case: the file, the exact lines appended to it, the expected
-# exit code and a text the output must carry.
 function case_append(label: string, rel: string, added: string, expected_exit: integer, expected_text: string) -> boolean {
     let path = "{fixture()}/{rel}"
     if not fs.write_text("{fs.read_text(path)}{added}\n", path) {
@@ -177,12 +168,8 @@ function check_lint_arguments(label: string, arguments: list<string>, expected_e
     }
 }
 
-# --- case 1: a clean tree passes, the base paraphrases are grandfathered ----
-
 success = reset_fixture() and success
 success = check_lint("clean tree passes", 0, "VERDICT: PASS") and success
-
-# --- case 1b: a tracked header removed is refused ---------------------------
 
 success = reset_fixture() and success
 if not fs.write_text(program_body(), "{fixture()}/src/Counter.cs") {
@@ -192,8 +179,6 @@ if not fs.write_text(program_body(), "{fixture()}/src/Counter.cs") {
     success = check_lint("SPDX removal refused", 1, "COMMENT src/Counter.cs:1: MISSING-SPDX") and success
 }
 
-# --- case 1c: an untracked code file without a header is refused -----------
-
 success = reset_fixture() and success
 if not fs.write_text(headerless_new_program(), "{fixture()}/src/Meter.cs") {
     io.write_standard_error_line("FAIL untracked file without SPDX refused: fixture not written")
@@ -201,8 +186,6 @@ if not fs.write_text(headerless_new_program(), "{fixture()}/src/Meter.cs") {
 } else {
     success = check_lint("untracked file without SPDX refused", 1, "MISSING-SPDX") and success
 }
-
-# --- case 1d: an untracked code file with its SPDX header passes -----------
 
 success = reset_fixture() and success
 if not fs.write_text(headed_new_program(), "{fixture()}/src/Meter.cs") {
@@ -212,8 +195,6 @@ if not fs.write_text(headed_new_program(), "{fixture()}/src/Meter.cs") {
     success = check_lint("untracked SPDX header passes", 0, "VERDICT: PASS") and success
 }
 
-# --- case 1e: a UTF-8 BOM does not hide the SPDX header ---------------------
-
 success = reset_fixture() and success
 if not fs.write_text("\u{FEFF}{headed_new_program()}", "{fixture()}/src/Meter.cs") {
     io.write_standard_error_line("FAIL BOM with SPDX header passes: fixture not written")
@@ -222,54 +203,47 @@ if not fs.write_text("\u{FEFF}{headed_new_program()}", "{fixture()}/src/Meter.cs
     success = check_lint("BOM with SPDX header passes", 0, "VERDICT: PASS") and success
 }
 
-# --- case 2: an added `//` paraphrase is refused ----------------------------
+success = reset_fixture() and success
+success = case_append("cs line comment refused", "src/Counter.cs", "// increments the counter", 1, "COMMENT src/Counter.cs:11:") and success
 
 success = reset_fixture() and success
-success = case_append("cs paraphrase refused", "src/Counter.cs", "// increments the counter", 1, "COMMENT src/Counter.cs:13:") and success
-
-# --- case 3: an added `// WHY:` line passes --------------------------------
+success = case_append("cs why comment refused", "src/Counter.cs", "// WHY: the counter starts at zero by contract", 1, "COMMENT src/Counter.cs:11:") and success
 
 success = reset_fixture() and success
-success = case_append("cs WHY passes", "src/Counter.cs", "// WHY: the counter starts at zero by contract", 0, "VERDICT: PASS") and success
-
-# --- case 4: an inline `#` after code is refused ---------------------------
+success = case_append("cs doc comment refused", "src/Counter.cs", "/// <summary>A counter.</summary>\npublic class Meter \{\n    public int Value;\n\}", 1, "COMMENT src/Counter.cs:11:") and success
 
 success = reset_fixture() and success
-success = case_append("inline hash refused", "tools/scripts/binaries/probe", "let other = 2 # increments", 1, "COMMENT tools/scripts/binaries/probe:7:") and success
-
-# --- case 5: an inline `# WHY:` passes ------------------------------------
+success = case_append("cs block comment refused", "src/Counter.cs", "/* a note */", 1, "COMMENT src/Counter.cs:11:") and success
 
 success = reset_fixture() and success
-success = case_append("inline WHY passes", "tools/scripts/binaries/probe", "let other = 2 # WHY: the probe needs a second value", 0, "VERDICT: PASS") and success
+success = case_append("cs open block comment refused", "src/Counter.cs", "/* a note", 1, "COMMENT src/Counter.cs:11:") and success
 
-# --- case 5b: a `#` inside a string is not a comment -----------------------
+success = reset_fixture() and success
+success = case_append("cs block marker inside a string passes", "src/Counter.cs", "var note = \"/* not a comment */\";", 0, "VERDICT: PASS") and success
 
+success = reset_fixture() and success
+success = case_append("scripts inline hash refused", "tools/scripts/binaries/probe", "let other = 2 # increments", 1, "COMMENT tools/scripts/binaries/probe:6:") and success
+
+success = reset_fixture() and success
+success = case_append("scripts inline why refused", "tools/scripts/binaries/probe", "let other = 2 # WHY: the probe needs a second value", 1, "COMMENT tools/scripts/binaries/probe:6:") and success
+
+success = reset_fixture() and success
+success = case_append("scripts full-line comment refused", "tools/scripts/binaries/probe", "# a header\nio.write_standard_output_line(\"done\")", 1, "COMMENT tools/scripts/binaries/probe:6:") and success
+
+success = reset_fixture() and success
 success = case_append("hash inside a string passes", "tools/scripts/binaries/probe", "let model = \"deepseek-flash#low\"", 0, "VERDICT: PASS") and success
 
-# --- case 5c: a `.scs` inline `#` after code is refused --------------------
+success = reset_fixture() and success
+success = case_append("scs inline hash refused", "tools/scripts/modules/probe.scs", "let other = 2 # increments", 1, "COMMENT tools/scripts/modules/probe.scs:6:") and success
 
 success = reset_fixture() and success
-success = case_append("scs inline hash refused", "tools/scripts/modules/probe.scs", "let other = 2 # increments", 1, "COMMENT tools/scripts/modules/probe.scs:7:") and success
-
-# --- case 5d: a `.scs` inline `# WHY:` passes -----------------------------
+success = case_append("markup comment refused", "src/app.csproj", "<!-- a note -->", 1, "COMMENT src/app.csproj:5:") and success
 
 success = reset_fixture() and success
-success = case_append("scs inline WHY passes", "tools/scripts/modules/probe.scs", "let other = 2 # WHY: the probe needs a second value", 0, "VERDICT: PASS") and success
-
-# --- case 6: a `///` on a private member is refused -----------------------
-
-success = case_append("private doc refused", "src/Counter.cs", "    /// <summary>The total.</summary>\n    private int Count() \{\n        return total;\n    \}", 1, "PRIVATE-DOC") and success
-
-# --- case 7: a `///` on a public type passes ------------------------------
+success = case_append("yaml inline comment refused", "src/build.yml", "target: probe # the probe", 1, "COMMENT src/build.yml:4:") and success
 
 success = reset_fixture() and success
-success = case_append("public doc passes", "src/Counter.cs", "/// <summary>A counter.</summary>\npublic class Meter \{\n    public int Value;\n\}", 0, "VERDICT: PASS") and success
-
-# --- case 8: a full-line `#` comment is allowed ---------------------------
-
-success = case_append("full-line comment passes", "tools/scripts/binaries/probe", "# a header\nio.write_standard_output_line(\"done\")", 0, "VERDICT: PASS") and success
-
-# --- case 9: a committed change since the base is judged ------------------
+success = case_append("yaml hash inside a string passes", "src/build.yml", "target: \"probe#one\"", 0, "VERDICT: PASS") and success
 
 success = reset_fixture() and success
 let committed_path = "{fixture()}/src/Counter.cs"
@@ -282,7 +256,7 @@ if not fs.write_text("{fs.read_text(committed_path)}// committed paraphrase\n", 
         committed = git(["commit", "-q", "-m", "change"])
     }
     if committed {
-        success = check_lint_arguments("committed paraphrase refused", ["--base", "HEAD^"], 1, "COMMENT src/Counter.cs:") and success
+        success = check_lint_arguments("committed paraphrase refused", ["--base", "HEAD^"], 1, "COMMENT src/Counter.cs:11:") and success
     } else {
         success = false
     }

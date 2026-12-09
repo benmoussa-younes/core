@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Runtime.Versioning;
@@ -6,22 +6,6 @@ using Core.Results;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// Puts a terminal in raw mode for the lifetime of the object, so bytes pass
-/// through unprocessed, and restores the previous attributes on dispose.
-/// </summary>
-/// <remarks>
-/// The attributes are the <c>cfmakeraw</c> set: input bytes are no longer mapped
-/// or stripped, output is not post-processed, the line discipline stops
-/// buffering canonical lines, signalling and extended input are off, the
-/// character size is eight bits, and a read returns at least one byte as soon as
-/// it arrives. The layout stays internal; the restore uses <c>TCSAFLUSH</c> and
-/// is best effort: a failed restore is not reported, and a <c>tcsetattr</c> that
-/// fails when enabling puts the saved attributes back. The class holds no
-/// reference to the descriptor and never closes it. The library does not own the
-/// signal disposition: if the process is signalled while the mode is raw, the
-/// terminal keeps the raw attributes.
-/// </remarks>
 [SupportedOSPlatform("linux")]
 public sealed class UnixTerminalRawMode : IDisposable
 {
@@ -55,9 +39,6 @@ public sealed class UnixTerminalRawMode : IDisposable
         _original = original;
     }
 
-    /// <summary>Puts a terminal descriptor in raw mode.</summary>
-    /// <param name="descriptor">The terminal descriptor to change.</param>
-    /// <returns>The scope that restores the previous attributes, or a failure naming the <c>errno</c>.</returns>
     public static unsafe Result<UnixTerminalRawMode> Enable(int descriptor)
     {
         if (!OperatingSystem.IsLinux())
@@ -98,7 +79,6 @@ public sealed class UnixTerminalRawMode : IDisposable
         return Result<UnixTerminalRawMode>.Success(new UnixTerminalRawMode(descriptor, original));
     }
 
-    /// <summary>Restores the terminal attributes saved when raw mode was enabled.</summary>
     public unsafe void Dispose()
     {
         if (_disposed)

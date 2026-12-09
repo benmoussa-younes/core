@@ -1,11 +1,9 @@
 #!/usr/bin/scripts run
-# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 import "verdict.scs" as verdict
 
-# Shared by the routes: one finding shape, one file list, one command result.
-# A route only orchestrates; a helper two routes need lives here.
 
 public function note(ok_value: boolean, name: string, detail: string) -> list<string> {
     return verdict.finding(ok_value, name, detail)

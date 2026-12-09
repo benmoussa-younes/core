@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Net.Sockets;
@@ -8,10 +8,6 @@ using Core.Platform.Linux;
 
 namespace Core.IO.Tests;
 
-/// <summary>
-/// The single-instance lock is an OS resource, so these are integration tests over
-/// a real Unix domain socket in a temporary directory.
-/// </summary>
 public sealed class SingleInstanceLockTests : IDisposable
 {
     private readonly string _directory =
@@ -263,7 +259,6 @@ public sealed class SingleInstanceLockTests : IDisposable
             stalled.Connect(new UnixDomainSocketEndPoint(path));
             stalled.Send([1]);
 
-            // The server drops an incomplete frame after its activation timeout.
             await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
         }
 
@@ -310,9 +305,6 @@ public sealed class SingleInstanceLockTests : IDisposable
         using var instance = new SingleInstanceLock(path);
         Assert.True(instance.TryAcquire());
 
-        // Close the listener directly, without cancelling the lifetime token: this
-        // is the production path where AcceptAsync raises ObjectDisposedException
-        // or SocketException. The accept loop must absorb it and not fault.
         var listener = (Socket)typeof(SingleInstanceLock)
             .GetField("_listener", BindingFlags.Instance | BindingFlags.NonPublic)!
             .GetValue(instance)!;

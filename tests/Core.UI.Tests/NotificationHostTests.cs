@@ -1,6 +1,11 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Core.Mvp.Services;
 using Core.UI.Adwaita;
 using Core.UI.Notifications;
@@ -123,5 +128,74 @@ public sealed class NotificationHostTests
 
             Assert.Equal(0, host.ToastCount);
         });
+    }
+
+    [Fact]
+    public async Task The_toast_stack_sits_at_the_top_centre_when_configured()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var host = new NotificationHost();
+            host.Show("saved", MessageSeverity.Success);
+            var live = host.ToastViews[0];
+
+            host.Options = NotificationOptions.Default with { ToastPlacement = NotificationPlacement.TopCenter };
+
+            Assert.Equal(HorizontalAlignment.Center, host.ToastStack.HorizontalAlignment);
+            Assert.Equal(VerticalAlignment.Top, host.ToastStack.VerticalAlignment);
+            Assert.Same(live, host.ToastViews[0]);
+        });
+    }
+
+    [Fact]
+    public async Task A_stretched_toast_fills_the_width_up_to_the_maximum()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var host = new NotificationHost
+            {
+                Options = NotificationOptions.Default with { IsToastStretched = true },
+            };
+
+            host.Show(new string('x', 400), MessageSeverity.Information);
+            host.Measure(new Size(2000, 600));
+            host.Arrange(new Rect(0, 0, 2000, 600));
+
+            var width = host.ToastViews[0].Bounds.Width;
+
+            Assert.True(width <= NotificationHost.MaxToastWidth, $"The toast outgrew the maximum: {width}.");
+            Assert.True(width >= NotificationHost.MaxToastWidth * 0.9, $"The toast did not stretch: {width}.");
+        });
+    }
+
+    [Fact]
+    public async Task A_dismissible_banner_closes_from_its_button()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var host = new NotificationHost
+            {
+                Options = NotificationOptions.Default with { IsBannerDismissible = true },
+            };
+
+            host.Banner("failed", MessageSeverity.Error);
+
+            Assert.True(host.BannerDismissButton.IsVisible);
+            Assert.Equal("Dismiss the message", AutomationProperties.GetName(host.BannerDismissButton));
+
+            host.BannerDismissButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            Assert.False(host.IsBannerOpen);
+        });
+    }
+
+    [Fact]
+    public void A_default_banner_has_no_close_button()
+    {
+        var host = new NotificationHost();
+
+        host.Banner("failed", MessageSeverity.Error);
+
+        Assert.False(host.BannerDismissButton.IsVisible);
     }
 }

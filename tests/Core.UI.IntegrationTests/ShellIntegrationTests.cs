@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia.Threading;
@@ -8,8 +8,6 @@ using Core.UI.Tray;
 
 namespace Core.UI.IntegrationTests;
 
-// The proof the headless suite cannot give: a real dispatcher that enforces the
-// thread, and a window that reaches the compositor.
 [Collection("desktop")]
 public sealed class ShellIntegrationTests
 {

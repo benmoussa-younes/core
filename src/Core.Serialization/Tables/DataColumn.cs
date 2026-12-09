@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Runtime.InteropServices;
@@ -6,22 +6,8 @@ using Core.Serialization.Values;
 
 namespace Core.Serialization.Tables;
 
-/// <summary>
-/// One column of a <see cref="DataTable"/>: a name, a declared
-/// <see cref="DataKind"/> and the values in row order.
-/// </summary>
-/// <remarks>
-/// Storage is one typed list per kind plus a null flag per value-type cell: a
-/// <c>Nullable&lt;long&gt;</c> is sixteen bytes because the flag is padded to the
-/// value's alignment, so a separate <c>bool</c> beside a <c>long</c> stores the
-/// same information in nine. A reference kind (text, node) carries its own null.
-/// An integer value widens into a number or decimal column; no other kind
-/// converts, so a mismatched value is a failure before it is stored.
-/// </remarks>
 public sealed class DataColumn
 {
-    // The storage kinds are exactly the concrete DataKinds, so every switch over
-    // them is exhaustive with one reachable arm per kind and no dead default.
     private enum Storage
     {
         Text,
@@ -53,13 +39,6 @@ public sealed class DataColumn
     private readonly List<DateTime>? _timestamp;
     private readonly List<bool>? _timestampNulls;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="DataColumn"/> class.
-    /// </summary>
-    /// <param name="name">The column name; must not be <see langword="null"/>.</param>
-    /// <param name="kind">The value kind; must not be <see cref="DataKind.Null"/>.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="kind"/> is <see cref="DataKind.Null"/> or unknown.</exception>
     internal DataColumn(string name, DataKind kind)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -107,13 +86,10 @@ public sealed class DataColumn
         }
     }
 
-    /// <summary>Gets the column name.</summary>
     public string Name { get; private set; }
 
-    /// <summary>Gets the declared value kind.</summary>
     public DataKind Kind { get; }
 
-    /// <summary>Gets the number of values.</summary>
     public int Count
     {
         get
@@ -155,10 +131,6 @@ public sealed class DataColumn
         }
     }
 
-    /// <summary>Determines whether a value can be stored in a column of a kind.</summary>
-    /// <param name="kind">The column kind.</param>
-    /// <param name="value">The value.</param>
-    /// <returns><see langword="true"/> when the value can be stored.</returns>
     internal static bool CanStore(DataKind kind, DataValue value)
     {
         if (value.IsNull)
@@ -205,46 +177,26 @@ public sealed class DataColumn
         return canStore;
     }
 
-    /// <summary>Gets the values as a span, without the per-cell value round-trip.</summary>
-    /// <exception cref="InvalidOperationException">The column is not an integer column.</exception>
     public ReadOnlySpan<long> Integers => Typed(Storage.Integer, _integer);
 
-    /// <summary>Gets the values as a span, without the per-cell value round-trip.</summary>
-    /// <exception cref="InvalidOperationException">The column is not a number column.</exception>
     public ReadOnlySpan<double> Numbers => Typed(Storage.Number, _number);
 
-    /// <summary>Gets the values as a span, without the per-cell value round-trip.</summary>
-    /// <exception cref="InvalidOperationException">The column is not a boolean column.</exception>
     public ReadOnlySpan<bool> Booleans => Typed(Storage.Boolean, _boolean);
 
-    /// <summary>Gets the values as a span, without boxing a decimal per cell.</summary>
-    /// <exception cref="InvalidOperationException">The column is not a decimal column.</exception>
     public ReadOnlySpan<decimal> Decimals => Typed(Storage.Decimal, _decimal);
 
-    /// <summary>Gets the values as a span, without the per-cell value round-trip.</summary>
-    /// <exception cref="InvalidOperationException">The column is not a date column.</exception>
     public ReadOnlySpan<DateOnly> Dates => Typed(Storage.Date, _date);
 
-    /// <summary>Gets the values as a span, without the per-cell value round-trip.</summary>
-    /// <exception cref="InvalidOperationException">The column is not a time column.</exception>
     public ReadOnlySpan<TimeOnly> Times => Typed(Storage.Time, _time);
 
-    /// <summary>Gets the values as a span, without the per-cell value round-trip.</summary>
-    /// <exception cref="InvalidOperationException">The column is not a timestamp column.</exception>
     public ReadOnlySpan<DateTime> Timestamps => Typed(Storage.Timestamp, _timestamp);
 
-    /// <summary>Gets the values as a span, without the per-cell value round-trip.</summary>
-    /// <exception cref="InvalidOperationException">The column is not a text column.</exception>
     public ReadOnlySpan<string?> Texts => Typed(Storage.Text, _text);
 
     private ReadOnlySpan<T> Typed<T>(Storage storage, List<T>? values) => _storage == storage
         ? CollectionsMarshal.AsSpan(values!)
         : throw new InvalidOperationException($"The column '{Name}' is {Kind}, not {storage}.");
 
-    /// <summary>Reads the value at a row.</summary>
-    /// <param name="index">The row index.</param>
-    /// <returns>The value.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is outside the rows.</exception>
     public DataValue Get(int index)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
@@ -300,8 +252,6 @@ public sealed class DataColumn
         _ => false,
     };
 
-    /// <summary>Copies the null flags into a caller-owned array, without a value round-trip.</summary>
-    /// <param name="nulls">The destination; its length is the column count.</param>
     internal void FillNulls(bool[] nulls)
     {
         switch (_storage)
@@ -344,9 +294,6 @@ public sealed class DataColumn
         }
     }
 
-    /// <summary>Appends a value at the end of the column.</summary>
-    /// <param name="value">The value; a mismatched kind is a programmer error.</param>
-    /// <exception cref="ArgumentException">The value cannot be stored in this column's kind.</exception>
     internal void Add(DataValue value)
     {
         if (!CanStore(Kind, value))
@@ -357,15 +304,8 @@ public sealed class DataColumn
         Append(value);
     }
 
-    /// <summary>Appends a value the caller has already validated.</summary>
-    /// <param name="value">The value, known to be storable.</param>
     internal void AddUnchecked(DataValue value) => Append(value);
 
-    /// <summary>Replaces the value at a row.</summary>
-    /// <param name="index">The row index.</param>
-    /// <param name="value">The value; a mismatched kind is a programmer error.</param>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is outside the rows.</exception>
-    /// <exception cref="ArgumentException">The value cannot be stored in this column's kind.</exception>
     public void Set(int index, DataValue value)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
@@ -379,11 +319,6 @@ public sealed class DataColumn
         WriteCore(index, value, replace: true);
     }
 
-    /// <summary>Inserts a value at a row, shifting the later values down.</summary>
-    /// <param name="index">The row index to insert at, from zero to <see cref="Count"/>.</param>
-    /// <param name="value">The value; a mismatched kind is a programmer error.</param>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is outside the rows.</exception>
-    /// <exception cref="ArgumentException">The value cannot be stored in this column's kind.</exception>
     public void Insert(int index, DataValue value)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
@@ -397,9 +332,6 @@ public sealed class DataColumn
         WriteCore(index, value, replace: false);
     }
 
-    /// <summary>Removes the value at a row, shifting the later values up.</summary>
-    /// <param name="index">The row index.</param>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is outside the rows.</exception>
     public void RemoveAt(int index)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
@@ -408,9 +340,6 @@ public sealed class DataColumn
         RemoveCore(index);
     }
 
-    /// <summary>Renames the column; the caller rebuilds the table's schema.</summary>
-    /// <param name="name">The new name.</param>
-    /// <exception cref="ArgumentException"><paramref name="name"/> is empty or whitespace.</exception>
     internal void Rename(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -474,9 +403,6 @@ public sealed class DataColumn
         }
     }
 
-    // One arm per storage kind: replace at the index (Set) or insert and shift the
-    // later values (Insert). The append path is kept separate because
-    // `Insert(Count, x)` is slower than `Add` and the table build is hot.
     private void WriteCore(int index, DataValue value, bool replace)
     {
         switch (_storage)

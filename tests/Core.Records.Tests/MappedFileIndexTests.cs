@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.IO.Mapped;
@@ -8,7 +8,6 @@ namespace Core.IO.Records.Tests;
 
 public sealed class MappedFileIndexTests
 {
-    // Newlines at indices 2, 4, 7 and 10.
     private static readonly byte[] Sample = [1, 2, 10, 3, 10, 4, 5, 10, 6, 7, 10];
 
     [Fact]
@@ -168,8 +167,6 @@ public sealed class MappedFileIndexTests
             data[index] = (byte)random.Next(256);
         }
 
-        // A newline at an irregular spacing, so delimiters land on window and
-        // thread boundaries.
         for (var index = 0; index < data.Length; index += random.Next(1, 200))
         {
             data[index] = 10;

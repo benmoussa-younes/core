@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Microsoft.Win32.SafeHandles;
@@ -6,16 +6,6 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// The Linux <see cref="IFileSystem"/> adapter over the static
-/// <see cref="LinuxFileSystem"/> surface.
-/// </summary>
-/// <remarks>
-/// The adapter is a thin stateless mapping: the static Linux surface stays the
-/// syscall implementation, and the portable read layers consume only
-/// <see cref="IFileSystem"/>. A Windows or macOS adapter implements the same port
-/// with its own calls.
-/// </remarks>
 public sealed class LinuxFileSystemAdapter : IFileSystem
 {
     bool IFileSystem.TryStat(string path, out FileStatus status)

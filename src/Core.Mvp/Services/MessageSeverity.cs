@@ -1,20 +1,15 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 namespace Core.Mvp.Services;
 
-/// <summary>The tone of a notification.</summary>
 public enum MessageSeverity
 {
-    /// <summary>Neutral information.</summary>
     Information,
 
-    /// <summary>The operation succeeded.</summary>
     Success,
 
-    /// <summary>The operation succeeded with a caveat.</summary>
     Warning,
 
-    /// <summary>The operation failed.</summary>
     Error,
 }

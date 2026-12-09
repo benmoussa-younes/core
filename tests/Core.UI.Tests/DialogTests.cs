@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
@@ -94,9 +94,9 @@ public sealed class DialogTests
     [Fact]
     public void The_legal_notice_has_the_copyright_and_the_lgpl_terms()
     {
-        var notice = LegalNotice.Lgpl(2026, "Younes BENMOUSSA", "younes.benmoussa@pm.me");
+        var notice = LegalNotice.Lgpl(2026, "Younes BENMOUSSA", "younes.benmoussa@bit-crafts.com");
 
-        Assert.Contains("Copyright (C) 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>", notice, StringComparison.Ordinal);
+        Assert.Contains("Copyright (C) 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>", notice, StringComparison.Ordinal);
         Assert.Contains("GNU Lesser General Public License", notice, StringComparison.Ordinal);
         Assert.DoesNotContain("GNU General Public License", notice, StringComparison.Ordinal);
         Assert.Equal("GNU LGPL v3.0 or later", LegalNotice.LicenseName);
@@ -161,8 +161,6 @@ public sealed class DialogTests
             Assert.True(expected.IsChecked);
             Assert.Null(service.LastTheme);
 
-            // The constructor must not persist the initial radio; only a real
-            // operator change drives the service. Select the other variant.
             var changed = theme == ThemePreference.Light ? dialog.DarkRadio : dialog.LightRadio;
             changed.IsChecked = true;
             Assert.Equal(

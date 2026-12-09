@@ -1,17 +1,10 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.Serialization.Values;
 
 namespace Core.Serialization.Tables;
 
-/// <summary>
-/// Infers a column's <see cref="DataKind"/> from the kinds of its values, shared
-/// by the JSON and CSV readers: a nested node wins, any text makes the column
-/// text, a boolean mixed with a number or a temporal value makes it text, an
-/// integer widens into a decimal, a number mixed with a decimal is a decimal, and
-/// a date mixed with a timestamp is a timestamp.
-/// </summary>
 internal struct ColumnKindAccumulator
 {
     private bool _node;
@@ -24,8 +17,6 @@ internal struct ColumnKindAccumulator
     private bool _timestamp;
     private bool _text;
 
-    /// <summary>Adds one value's kind.</summary>
-    /// <param name="kind">The value kind.</param>
     internal void Add(DataKind kind)
     {
         switch (kind)
@@ -62,8 +53,6 @@ internal struct ColumnKindAccumulator
         }
     }
 
-    /// <summary>Resolves the column kind.</summary>
-    /// <returns>The inferred kind.</returns>
     internal DataKind Resolve()
     {
         if (_node)
@@ -84,7 +73,6 @@ internal struct ColumnKindAccumulator
             return numeric || temporal ? DataKind.Text : DataKind.Boolean;
         }
 
-        // A column that mixes a number with a date (or a time) is not typed.
         if (numeric && temporal)
         {
             return DataKind.Text;
@@ -95,7 +83,6 @@ internal struct ColumnKindAccumulator
             return DataKind.Timestamp;
         }
 
-        // A date and a time of day in the same column do not make an instant.
         if (_date && _time)
         {
             return DataKind.Text;

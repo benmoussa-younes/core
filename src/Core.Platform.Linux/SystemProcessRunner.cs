@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.ComponentModel;
@@ -13,27 +13,9 @@ using Core.Results;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// The real process runner. It starts the executable directly with an argument
-/// vector: <c>UseShellExecute</c> is false, no shell is spawned, and the runner
-/// never wraps a call in a privilege-escalation program; an explicit absolute
-/// path is used as given (see remarks).
-/// </summary>
-/// <remarks>
-/// A bare executable name is resolved against a fixed list of trusted system
-/// directories, never against the caller's <c>PATH</c>, so a writable directory
-/// earlier in <c>PATH</c> cannot shadow <c>nmcli</c>, <c>wg</c> or
-/// <c>notify-send</c> with a rogue binary. The output is captured up to
-/// <see cref="ProcessRequest.MaxOutputBytes"/> and the remainder is drained, so a
-/// chatty child cannot block on a full pipe or exhaust memory. A run that exceeds
-/// <see cref="ProcessRequest.Timeout"/> is killed as a process tree. The runner is
-/// a trusted-caller API: an explicit absolute path and the caller's environment
-/// overlay are honoured, so an untrusted input must not reach them.
-/// </remarks>
 [SupportedOSPlatform("linux")]
 public sealed class SystemProcessRunner : IProcessRunner
 {
-    /// <summary>The default run time when the request does not set one.</summary>
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
 
     private static readonly string[] TrustedDirectories =
@@ -42,7 +24,6 @@ public sealed class SystemProcessRunner : IProcessRunner
     private static readonly string[] ForbiddenEnvironment =
         ["LD_PRELOAD", "LD_LIBRARY_PATH", "LD_AUDIT", "BASH_ENV", "ENV", "GCONV_PATH"];
 
-    /// <inheritdoc />
     public async Task<Result<ProcessResult>> RunAsync(
         ProcessRequest request,
         CancellationToken cancellationToken = default)
@@ -106,16 +87,10 @@ public sealed class SystemProcessRunner : IProcessRunner
             return Result<ProcessResult>.Failure(startFailure);
         }
 
-        // Start draining immediately: a child that writes more than the pipe
-        // buffer holds would otherwise block before we ever wait for it. The
-        // reads are not tied to the caller token: a cancellation kills the child,
-        // which closes the pipes, so the reads finish with the partial output.
         var standardOutput = ReadCappedAsync(process.StandardOutput.BaseStream, request.MaxOutputBytes);
         var standardError = ReadCappedAsync(process.StandardError.BaseStream, request.MaxOutputBytes);
         var timedOut = false;
 
-        // One deadline covers the stdin write and the wait. A child that never
-        // reads its input must not hold the caller past ProcessRequest.Timeout.
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(timeout);
 
@@ -144,8 +119,6 @@ public sealed class SystemProcessRunner : IProcessRunner
                 }
                 catch (IOException)
                 {
-                    // The child exited before reading its input; the exit code and
-                    // the captured output still describe the run.
                 }
             }
 
@@ -174,8 +147,6 @@ public sealed class SystemProcessRunner : IProcessRunner
             }
             else
             {
-                // A daemonised grandchild can inherit the write end and survive
-                // the parent; bound the drain so the caller is not held forever.
                 try
                 {
                     await Task.WhenAll(standardOutput, standardError)
@@ -201,8 +172,6 @@ public sealed class SystemProcessRunner : IProcessRunner
         }
         finally
         {
-            // Closing our read ends unblocks a drain held open by a grandchild
-            // that survived the process-tree kill; the partial output is kept.
             if (timedOut || cancellationToken.IsCancellationRequested)
             {
                 TryClose(process.StandardOutput);
@@ -226,7 +195,6 @@ public sealed class SystemProcessRunner : IProcessRunner
         }
         catch (Exception exception) when (exception is IOException or ObjectDisposedException or InvalidOperationException)
         {
-            // The child may already have closed its input.
         }
     }
 
@@ -238,7 +206,6 @@ public sealed class SystemProcessRunner : IProcessRunner
         }
         catch (Exception exception) when (exception is IOException or ObjectDisposedException)
         {
-            // The pipe is already gone.
         }
     }
 
@@ -246,8 +213,6 @@ public sealed class SystemProcessRunner : IProcessRunner
     {
         if (fileName.Contains('/'))
         {
-            // A relative path resolves against the caller's CWD, outside the
-            // trusted-directory policy; only an absolute explicit path is accepted.
             return Path.IsPathRooted(fileName) ? fileName : null;
         }
 
@@ -283,8 +248,6 @@ public sealed class SystemProcessRunner : IProcessRunner
         catch (Exception exception) when (
             exception is Win32Exception or InvalidOperationException or PlatformNotSupportedException)
         {
-            // The exception message can carry the absolute path; it stays out of
-            // the code and the message.
             return new CoreError(
                 CoreErrorCodes.ExecutionStartFailed,
                 $"'{PathRedaction.ForMessage(executable)}' could not be started.");
@@ -298,7 +261,6 @@ public sealed class SystemProcessRunner : IProcessRunner
             process.Kill(entireProcessTree: true);
         }
 
-        // Reap the child so ExitCode is observable even after a timeout.
         _ = process.WaitForExit(5_000);
     }
 
@@ -318,8 +280,6 @@ public sealed class SystemProcessRunner : IProcessRunner
             }
             catch (Exception exception) when (exception is IOException or ObjectDisposedException)
             {
-                // CancelProcess closes our read end to unblock a grandchild that
-                // still holds the write end; the bytes already captured are kept.
                 break;
             }
 

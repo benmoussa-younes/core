@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia.Automation;
@@ -20,7 +20,6 @@ public sealed class TabStripTests
         var container = Assert.IsType<Border>(strip.Children[0]);
         var content = Assert.IsType<StackPanel>(container.Child);
 
-        // No gap: the close button sits inside the tab box.
         Assert.Equal(0, content.Spacing);
         Assert.Equal(2, content.Children.Count);
     }

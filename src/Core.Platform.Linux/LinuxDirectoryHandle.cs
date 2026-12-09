@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Buffers;
@@ -9,15 +9,6 @@ using Core.Results;
 
 namespace Core.Platform.Linux;
 
-/// <summary>
-/// An open Linux directory descriptor.
-/// </summary>
-/// <remarks>
-/// A directory is opened with <c>openat</c> and <c>O_DIRECTORY</c>. Opening a
-/// child relative to its parent descriptor pins the traversal: a rename of an
-/// ancestor cannot redirect the walk to a different directory between the list
-/// and the descent. The handle owns its descriptor and closes it on disposal.
-/// </remarks>
 public sealed class LinuxDirectoryHandle : IDirectoryHandle
 {
     private readonly LinuxFileDescriptor _descriptor;
@@ -27,36 +18,18 @@ public sealed class LinuxDirectoryHandle : IDirectoryHandle
         _descriptor = descriptor;
     }
 
-    /// <summary>
-    /// Gets the raw descriptor. Valid until the handle is disposed.
-    /// </summary>
-    /// <exception cref="ObjectDisposedException">The handle has been disposed.</exception>
     public int FileDescriptor =>
         _descriptor.IsClosed
             ? throw new ObjectDisposedException(nameof(LinuxDirectoryHandle))
             : (int)_descriptor.DangerousGetHandle();
 
-    /// <summary>
-    /// Gets a value indicating whether the descriptor has been closed.
-    /// </summary>
     internal bool IsDisposed => _descriptor.IsClosed;
 
-    /// <summary>
-    /// Wraps an already-open descriptor and takes ownership of it.
-    /// </summary>
-    /// <param name="descriptor">The open descriptor to own.</param>
-    /// <returns>A handle that closes the descriptor on disposal.</returns>
     internal static LinuxDirectoryHandle FromDescriptor(int descriptor)
     {
         return new LinuxDirectoryHandle(new LinuxFileDescriptor(descriptor));
     }
 
-    /// <summary>
-    /// Opens a directory path.
-    /// </summary>
-    /// <param name="path">The directory path.</param>
-    /// <returns>The open handle, or an error when the directory cannot be opened.</returns>
-    /// <exception cref="ArgumentException"><paramref name="path"/> contains a NUL or is too long to encode.</exception>
     public static Result<LinuxDirectoryHandle> Open(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -79,38 +52,21 @@ public sealed class LinuxDirectoryHandle : IDirectoryHandle
             new CoreError("platform.directory_open_failed", $"Unable to open directory '{PathRedaction.ForMessage(path)}'."));
     }
 
-    /// <summary>
-    /// Opens a child directory relative to this handle.
-    /// </summary>
-    /// <param name="nullTerminatedName">The null-terminated UTF-8 child name.</param>
-    /// <param name="followSymbolicLinks">Whether a symbolic link child is followed.</param>
-    /// <param name="handle">The child handle when the open succeeded.</param>
-    /// <returns><see langword="true"/> when the child was opened.</returns>
     public bool TryOpenAt(ReadOnlySpan<byte> nullTerminatedName, bool followSymbolicLinks, out LinuxDirectoryHandle? handle)
     {
         return TryOpen(FileDescriptor, nullTerminatedName, noFollow: !followSymbolicLinks, out handle);
     }
 
-    /// <summary>
-    /// Reads the status of the directory this handle refers to.
-    /// </summary>
-    /// <param name="status">The status when the call succeeds.</param>
-    /// <returns><see langword="true"/> when the directory was stat-ed.</returns>
     public bool TryGetStatus(out LinuxFileStatus status)
     {
         return LinuxFileSystem.TryStatDescriptor(FileDescriptor, out status);
     }
 
-    /// <summary>
-    /// Creates a reader over this directory's entries.
-    /// </summary>
-    /// <returns>The directory reader. It must be disposed.</returns>
     public LinuxDirectoryReader Enumerate()
     {
         return new LinuxDirectoryReader(this);
     }
 
-    /// <inheritdoc />
     public void Dispose()
     {
         _descriptor.Dispose();
@@ -144,8 +100,6 @@ public sealed class LinuxDirectoryHandle : IDirectoryHandle
                     return true;
                 }
 
-                // A signal can interrupt openat before the descriptor is built;
-                // retry on EINTR, exactly as the read and write wrappers do.
                 if (Marshal.GetLastPInvokeError() != (int)LinuxErrno.Interrupted)
                 {
                     return false;

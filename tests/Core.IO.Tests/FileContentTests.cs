@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
@@ -113,8 +113,6 @@ public sealed class FileContentTests
     [Fact]
     public void AZeroSizeDirectoryIsUnreadable()
     {
-        // A directory on a file system that reports st_size == 0 (procfs, btrfs)
-        // must not pass the zero-size fast path as a successful empty read.
         var status = new FileStatus(FileType.Directory, 0, 0, 0, 0, 0, 0, 0);
 
         var result = FileContent.Read<OperatingSystemFileChunkReader>(FileSystem, "proc-like", new byte[16], _ => { }, status);
@@ -125,8 +123,6 @@ public sealed class FileContentTests
     [Fact]
     public void AnOpenFailureAfterTheProbeIsUnreadable()
     {
-        // The path passed the probe but the open fails (it vanished, or a special
-        // file refuses): that is io.unreadable, not a crash.
         var status = new FileStatus(FileType.RegularFile, 3, 0, 0, 0, 0, 0, 0);
 
         var result = FileContent.Read<OperatingSystemFileChunkReader>(FileSystem, "missing-after-probe", new byte[16], _ => { }, status);
@@ -247,7 +243,6 @@ public sealed class FileContentTests
     {
         public static int Read(SafeFileHandle handle, Span<byte> buffer, long offset)
         {
-            // Fewer bytes than the pinned 8-byte chunk: never success.
             return 2;
         }
     }
@@ -256,7 +251,6 @@ public sealed class FileContentTests
     {
         public static int Read(SafeFileHandle handle, Span<byte> buffer, long offset)
         {
-            // Zero before the pinned size is reached: never success.
             return 0;
         }
     }

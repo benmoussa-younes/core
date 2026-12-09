@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia.Controls;
@@ -13,8 +13,6 @@ public sealed class NotificationExpiryTests
     [Fact]
     public async Task Each_toast_expires_on_its_own_deadline()
     {
-        // A shared timer restarted by every Show never fires while toasts arrive
-        // faster than the duration, so the first toast outlives its own deadline.
         await Headless.Dispatch(() =>
         {
             var clock = new FakeTimeProvider();
@@ -69,8 +67,6 @@ public sealed class NotificationExpiryTests
     [Fact]
     public async Task The_timer_is_armed_on_the_earliest_deadline()
     {
-        // A timer restarted by every Show would report the second toast's duration
-        // and let the first outlive its deadline.
         await Headless.Dispatch(() =>
         {
             var clock = new FakeTimeProvider();
@@ -104,6 +100,30 @@ public sealed class NotificationExpiryTests
             Assert.True(host.IsTimerArmed);
 
             window.Close();
+        });
+    }
+
+    [Fact]
+    public async Task A_configured_duration_holds_the_toast_until_its_deadline()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var clock = new FakeTimeProvider();
+            var host = new NotificationHost(clock)
+            {
+                Options = NotificationOptions.Default with { ToastDuration = TimeSpan.FromSeconds(10) },
+            };
+
+            host.Show("long", MessageSeverity.Information);
+            clock.Advance(TimeSpan.FromSeconds(9));
+            host.ExpireDue();
+
+            Assert.Equal(1, host.ToastCount);
+
+            clock.Advance(TimeSpan.FromSeconds(1));
+            host.ExpireDue();
+
+            Assert.Equal(0, host.ToastCount);
         });
     }
 

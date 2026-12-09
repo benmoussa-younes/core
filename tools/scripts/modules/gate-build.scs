@@ -1,11 +1,9 @@
 #!/usr/bin/scripts run
-# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+# SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 import "../modules/report.scs" as support
 
-# gate-build — the Release build; a warning is an error through
-# TreatWarningsAsErrors.
 
 public function check(root: path) -> list<string> {
     return support.execute(root, process.request("dotnet", ["build", "-c", "Release"]), "build")

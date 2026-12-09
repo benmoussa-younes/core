@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.Diagnostics;
@@ -9,18 +9,6 @@ using Core.Security;
 
 namespace Core.UI.Hosting;
 
-/// <summary>
-/// The durable diagnostics of one application: the application log, the operation
-/// journal and the crash log, all below its XDG state directory.
-/// </summary>
-/// <remarks>
-/// The layout is the one <see cref="CoreHost"/> uses and it is named by
-/// <see cref="ApplicationPaths"/>: <c>&lt;state&gt;/&lt;vendor&gt;/&lt;application&gt;</c>.
-/// A product that does not create a host can build this alone, assign it to
-/// <see cref="CoreApplication.Diagnostics"/> and still get a crash entry instead of
-/// silence. The identity is never guessed: the vendor and the application come
-/// from <see cref="CoreHostOptions"/>, exactly as they do for the host.
-/// </remarks>
 public sealed class CoreDiagnostics : IDisposable
 {
     private readonly IApplicationLogger _logger;
@@ -42,36 +30,20 @@ public sealed class CoreDiagnostics : IDisposable
         _crashLog = crashLog;
     }
 
-    /// <summary>Gets the resolved base directories.</summary>
     public PathSet Directories { get; }
 
-    /// <summary>Gets the application directories, which name the three files.</summary>
     public ApplicationPaths Paths { get; }
 
-    /// <summary>Gets the durable application log.</summary>
     public IApplicationLogger Logger => _logger;
 
-    /// <summary>Gets the operation journal.</summary>
     public IOperationJournal Journal => _journal;
 
-    /// <summary>Gets the last-chance crash log.</summary>
     public ICrashLog CrashLog => _crashLog;
 
-    /// <summary>
-    /// Resolves the XDG state directory, creates it, then opens the application
-    /// log, the operation journal and the crash log.
-    /// </summary>
-    /// <param name="options">The identity, the retention sizes and the platform composition.</param>
-    /// <returns>The diagnostics, or a typed failure when a path or an option is invalid.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="options"/> is <see langword="null"/>.</exception>
     public static Result<CoreDiagnostics> Create(CoreHostOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        // WHY: the composition is checked before the environment is read, so a
-        // missing platform reports host.platform_required rather than an XDG
-        // failure; the sizes and the paths are then checked by the shared overload,
-        // in the same order the host follows.
         if (options.Platform?.HostServices is null)
         {
             return Result<CoreDiagnostics>.Failure(new CoreError(
@@ -86,14 +58,6 @@ public sealed class CoreDiagnostics : IDisposable
             : Create(resolved.Value, options);
     }
 
-    /// <summary>
-    /// Creates the three sinks below an already resolved state home; the host uses
-    /// this overload so it resolves the XDG paths once for its own needs.
-    /// </summary>
-    /// <param name="directories">The resolved base directories.</param>
-    /// <param name="options">The identity, the retention sizes and the platform composition.</param>
-    /// <returns>The diagnostics, or a typed failure when a path or an option is invalid.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="directories"/> or <paramref name="options"/> is <see langword="null"/>.</exception>
     public static Result<CoreDiagnostics> Create(PathSet directories, CoreHostOptions options)
     {
         ArgumentNullException.ThrowIfNull(directories);
@@ -157,14 +121,6 @@ public sealed class CoreDiagnostics : IDisposable
         }
     }
 
-    /// <summary>Writes one unhandled exception to the crash log and to the application log.</summary>
-    /// <param name="exception">The exception.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
-    /// <remarks>
-    /// Both sinks receive the failure: the crash log keeps the stack for the last
-    /// chance, the application log is the trail an operator reads. The message line
-    /// is redacted the same way in both.
-    /// </remarks>
     public void Report(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
@@ -178,7 +134,6 @@ public sealed class CoreDiagnostics : IDisposable
                     PathRedaction.Scrub(SecretRedaction.Scrub(exception.Message)), 2_048)));
     }
 
-    /// <inheritdoc />
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 1)
@@ -208,8 +163,6 @@ public sealed class CoreDiagnostics : IDisposable
         IOperationJournal? journal,
         ICrashLog? crashLog)
     {
-        // WHY: the cleanup runs after a failed creation, so each sink is released
-        // even when one of them throws while being disposed.
         try
         {
             journal?.Dispose();

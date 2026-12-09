@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.Primitives;
@@ -157,10 +157,6 @@ public sealed class PathPatternTests
     [Fact]
     public void A_many_globstar_pattern_resolves_every_globstar_segment_without_comparing_one()
     {
-        // The many-globstar memo walk answers a `**` pattern segment from the
-        // globstar branch (it spans zero or more path segments) and never asks the
-        // compiled globstar segment to compare text: that branch is what the walk
-        // owns, so the segment's own match is the unreachable-by-design body.
         Assert.True(Pattern("a/b/**/c/**/d").IsMatch("a/b/c/d"));
         Assert.True(Pattern("a/b/**/c/**/d").IsMatch("a/b/x/c/y/z/d"));
         Assert.False(Pattern("a/b/**/c/**/d").IsMatch("a/b/c"));

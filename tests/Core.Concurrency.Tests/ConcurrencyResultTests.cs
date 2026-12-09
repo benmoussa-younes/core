@@ -1,11 +1,8 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards <see cref="ConcurrencyResult"/>, the outcome value every call returns.
-/// </summary>
 public sealed class ConcurrencyResultTests
 {
     [Fact]

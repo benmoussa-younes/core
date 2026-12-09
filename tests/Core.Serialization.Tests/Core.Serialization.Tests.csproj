@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me> -->
+<!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com> -->
 <!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
 
 <Project Sdk="Microsoft.NET.Sdk">
@@ -6,8 +6,6 @@
     <RootNamespace>Core.Serialization.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
-    <!-- JsonEscapingTests: the encoder's pointer-based TryEncodeUnicodeScalar and
-         FindFirstCharacterToEncode are the contract the writer relies on. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>

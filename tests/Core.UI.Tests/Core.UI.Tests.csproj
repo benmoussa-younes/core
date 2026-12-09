@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me> -->
+<!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com> -->
 <!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
 
 <Project Sdk="Microsoft.NET.Sdk">
@@ -21,8 +21,6 @@
     <ProjectReference Include="../../src/Core.UI/Core.UI.csproj" />
     <ProjectReference Include="../../src/Core.Platform/Core.Platform.csproj" />
     <ProjectReference Include="../../src/Core.Platform.Linux/Core.Platform.Linux.csproj" />
-    <!-- The probe is a separate process; it is copied with its runtimeconfig so the
-         test can start it with `dotnet <out>/crash-probe/Core.UI.CrashProbe.dll`. -->
     <ProjectReference Include="../Core.UI.CrashProbe/Core.UI.CrashProbe.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/Core.IO/Core.IO.csproj" />
     <ProjectReference Include="../../src/Core.Serialization/Core.Serialization.csproj" />

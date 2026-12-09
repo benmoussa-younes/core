@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Runtime.CompilerServices;
@@ -11,9 +11,6 @@ public sealed class ResultLayoutTests
     [Fact]
     public void The_result_struct_is_two_references_wide()
     {
-        // The failure flag is derived from the error reference, so a value and a
-        // reference result are both two machine words. Guarded so a re-added bool
-        // cannot silently grow every Result<T>.
         Assert.Equal(16, Unsafe.SizeOf<Result<long>>());
         Assert.Equal(16, Unsafe.SizeOf<Result<string>>());
     }

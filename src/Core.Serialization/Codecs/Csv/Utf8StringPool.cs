@@ -1,17 +1,10 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
 
 namespace Core.Serialization.Codecs.Csv;
 
-/// <summary>
-/// A bounded UTF-8 string intern pool for CSV text: a repeated value is decoded
-/// once and returned again, so a large table with a low-cardinality text column
-/// does not hold a string per row. Once the pool is full, later values are
-/// decoded without being kept. A hash collision is detected by comparing the
-/// original bytes, so a wrong string is never returned.
-/// </summary>
 internal sealed class Utf8StringPool
 {
     private readonly int _capacity;
@@ -44,7 +37,6 @@ internal sealed class Utf8StringPool
 
     private static ulong Hash(ReadOnlySpan<byte> utf8)
     {
-        // FNV-1a 64: a cheap, well-distributed hash for short strings.
         var hash = 14695981039346656037UL;
 
         foreach (var value in utf8)

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.UI.Platform;
@@ -17,8 +17,6 @@ public sealed class StorageItemPathsTests
     [Fact]
     public void A_remote_uri_never_names_a_local_path()
     {
-        // GVFS returns these for a mounted share; LocalPath would be "/share" or
-        // "/etc", a local directory that is not the one the operator picked.
         Assert.Null(StorageItemPaths.File(new Uri("smb://server/share/file.txt")));
         Assert.Null(StorageItemPaths.Folder(new Uri("smb://server/share")));
         Assert.Null(StorageItemPaths.Folder(new Uri("sftp://host/etc")));
@@ -28,7 +26,6 @@ public sealed class StorageItemPathsTests
     [Fact]
     public void A_unc_file_uri_never_names_a_local_path()
     {
-        // file://server/share is IsFile, but its LocalPath is a Windows UNC path.
         Assert.Null(StorageItemPaths.File(new Uri("file://server/share/file.txt")));
         Assert.Null(StorageItemPaths.Folder(new Uri("file://server/share")));
         Assert.Null(StorageItemPaths.Folder(new Uri("file://localhost/home/user")));

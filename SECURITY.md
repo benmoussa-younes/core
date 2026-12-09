@@ -2,16 +2,16 @@
 
 ## Supported versions
 
-Security fixes are considered on a **best-effort** basis for the current 0.2.x
+Security fixes are considered on a **best-effort** basis for the current 0.4.x
 tree. There is no long-term support branch, support contract, response-time
 guarantee or warranty. The software is distributed under
 **LGPL-3.0-or-later**, without warranty, as stated in [`LICENSE`](LICENSE). The
-vendored the Scripts interpreter source is under **GPL-3.0-or-later** and carries its own licence
-in the vendored tree.
+Scripts interpreter is a separately installed toolchain prerequisite under
+**GPL-3.0-or-later**.
 
 ## Reporting a vulnerability
 
-Report privately to <younes.benmoussa@pm.me>. Do **not** open a public issue
+Report privately to <younes.benmoussa@bit-crafts.com>. Do **not** open a public issue
 before a fix is available. Include:
 
 - the affected assembly and version;

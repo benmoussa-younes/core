@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.IO.MemoryMappedFiles;
@@ -8,11 +8,6 @@ using Core.Results;
 
 namespace Core.IO.Mapped;
 
-/// <summary>
-/// The portable <see cref="IMemoryMapping"/> over the BCL
-/// <see cref="MemoryMappedFile"/>; the default when no platform factory is
-/// supplied.
-/// </summary>
 internal sealed unsafe class PortableMemoryMapping : IMemoryMapping
 {
     private MemoryMappedFile? _mapping;
@@ -103,9 +98,6 @@ internal sealed unsafe class PortableMemoryMapping : IMemoryMapping
     }
 }
 
-/// <summary>
-/// The default factory: the portable BCL mapping.
-/// </summary>
 internal sealed class PortableMemoryMappingFactory : IMemoryMappingFactory
 {
     internal static PortableMemoryMappingFactory Instance { get; } = new();

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Runtime.CompilerServices;
@@ -783,11 +783,6 @@ public sealed class BlockPipelineTests
             yield return payload;
         }
 
-        // The compiler-generated iterator keeps the last yielded value in its
-        // current field, so the final tracked payload would stay alive as a false
-        // positive. This untracked trailing item takes that slot, leaving every
-        // tracked payload reachable only through a pooled array if one were not
-        // cleared.
         yield return new Payload(count);
     }
 

@@ -1,13 +1,8 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards the unit-step fast path of the two claim cursors: the shortcut must
-/// return exactly the indices the Int128 formula returns, including at the
-/// long range's edges, and it must not be taken where the range can leave it.
-/// </summary>
 public sealed class ClaimCursorFastPathTests
 {
     [Fact]
@@ -78,7 +73,6 @@ public sealed class ClaimCursorFastPathTests
     [Fact]
     public void A_range_whose_last_index_is_long_MaxValue_uses_the_general_path()
     {
-        // WHY: this range's last index is long.MaxValue, so `start + count` overflows; the fast path stays off and the Int128 path maps every index exactly.
         const long start = long.MaxValue - 2;
         const long count = 3;
         var cursor = new ClaimCursor(start, count, step: 1);
@@ -140,7 +134,6 @@ public sealed class ClaimCursorFastPathTests
     [InlineData(WorkPartition.ClaimChunk)]
     public void A_unit_step_range_ending_at_the_long_boundary_runs_every_index(WorkPartition partition)
     {
-        // WHY: this is the real path for the Wave.Slice unit-step arm; the last index is long.MaxValue - 1, the largest an exclusive end can reach.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 4 });
 
         var seen = new System.Collections.Concurrent.ConcurrentBag<long>();

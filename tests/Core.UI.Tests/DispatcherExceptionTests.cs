@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Reflection;
@@ -32,9 +32,6 @@ public sealed class DispatcherExceptionTests
         Assert.Equal(1, reports);
     }
 
-    // WHY: Avalonia 12 raises these args from its dispatcher and offers no public
-    // way to build them; the exception is a private field of an object whose only
-    // constructor takes the dispatcher.
     private static DispatcherUnhandledExceptionEventArgs ExceptionArgs(Exception exception)
     {
         var args = (DispatcherUnhandledExceptionEventArgs)RuntimeHelpers.GetUninitializedObject(

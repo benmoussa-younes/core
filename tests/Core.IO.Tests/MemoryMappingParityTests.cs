@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.Platform.Linux;
@@ -6,10 +6,6 @@ using Core.IO.Mapped;
 
 namespace Core.IO.Tests;
 
-/// <summary>
-/// The raw <c>mmap</c> mapping must behave exactly like the BCL-backed
-/// <see cref="MappedFile"/>: same length, same bytes, same failure.
-/// </summary>
 public sealed class MemoryMappingParityTests
 {
     [Theory]

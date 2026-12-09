@@ -6,7 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.2] - 2026-12-09
+
+### Added
+
+- `INotificationService.Options` carries a `NotificationOptions`: the toast
+  duration (default 4 s), its placement (`BottomRight`, the v0.4.1 corner, or
+  `TopCenter`), a stretched width capped at 720 px, and a close button for a
+  dismissible banner. The defaults reproduce v0.4.1, so a product that sets
+  nothing sees no change; a product that sets the options gives a long error a
+  readable top-centre message and lets the operator close a persistent banner.
+
+### Changed
+
+- The public API pair and its analyzer are gone: the compiler and the tests are
+  the contract, and no XML documentation file is generated.
+- The source tree drops every code comment beyond the two SPDX header lines; the
+  linter checks the whole file now, and the copyright address is
+  `younes.benmoussa@bit-crafts.com` in every header, `NOTICE` and `REUSE.toml`.
+- The build and test packages take their latest patches: Avalonia 12.2.1,
+  Microsoft.NET.Test.Sdk 18.13.0, `xunit.v3.mtp-off` 4.0.4 and
+  `xunit.runner.visualstudio` 4.0.2.
 
 ## [0.4.1] - 2026-12-07
 
@@ -337,6 +357,8 @@ First public source release.
   headers; non-commentable `.txt` files use `.license` sidecars.
 - The texts in `LICENSES/` are the official Apache, GNU, Creative Commons and
   SPDX License List texts; the project `LICENSE` embeds the official LGPL text.
+
+[0.4.2]: https://github.com/benmoussa-younes/core/releases/tag/v0.4.2
 
 [0.4.1]: https://github.com/benmoussa-younes/core/releases/tag/v0.4.1
 

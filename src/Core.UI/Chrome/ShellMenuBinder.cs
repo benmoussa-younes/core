@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Windows.Input;
@@ -13,13 +13,6 @@ using Core.Mvp.Services;
 
 namespace Core.UI.Chrome;
 
-/// <summary>
-/// Builds and owns the shell's primary menu and its keyboard accelerators: the
-/// product commands, the standard About/Preferences/Quit tail, and the single
-/// deduplicated <see cref="KeyBinding"/> set shared by the toolbar and the menu.
-/// Extracted from <see cref="CoreWindow"/> so the window stays composition
-/// and routing.
-/// </summary>
 internal sealed class ShellMenuBinder
 {
     private readonly CoreWindow _window;
@@ -41,8 +34,6 @@ internal sealed class ShellMenuBinder
         RebuildApplicationMenu();
     }
 
-    // The dialog factories are a seam for tests: the shell opens the real shared
-    // dialogs, a headless test substitutes a stub so it can assert the routing.
     internal Func<AboutInfo, Window> AboutFactory { get; set; } = static info => new AboutDialog(info);
 
     internal Func<IAppearanceService, Window> PreferencesFactory { get; set; } =
@@ -75,8 +66,6 @@ internal sealed class ShellMenuBinder
     {
         var menuCommands = _applicationMenu.Commands;
 
-        // A presenter that re-publishes an unchanged command set must not re-parse
-        // every shortcut and swap the accelerators on each snapshot.
         if (!force
             && ActionBar.SameCommands(_boundViewCommands, viewCommands)
             && ActionBar.SameCommands(_boundMenuCommands, menuCommands))
@@ -87,8 +76,6 @@ internal sealed class ShellMenuBinder
         _boundViewCommands = viewCommands;
         _boundMenuCommands = menuCommands;
 
-        // A modal overlay suspends the accelerators; the last snapshot is kept so
-        // ResumeBindings can rebuild the same set once the dialog closes.
         if (_suspended)
         {
             return;
@@ -96,10 +83,6 @@ internal sealed class ShellMenuBinder
 
         ClearBindings();
 
-        // One key press runs one command: a gesture is bound at most once, the
-        // first declaration winning, so a command that appears both in the toolbar
-        // and the application menu does not fire twice. The gesture, not its
-        // string spelling, is the identity: Ctrl+S and ctrl+s are the same key.
         var gestures = new HashSet<KeyGesture>();
         AddBindings(viewCommands, gestures);
         AddBindings(StandardCommands(), gestures);
@@ -225,8 +208,6 @@ internal sealed class ShellMenuBinder
         }
     }
 
-    // The standard tail the shell always offers, above whatever the product
-    // published: About and Preferences once they are wired, and Quit always.
     private List<AppCommand> StandardCommands()
     {
         var commands = new List<AppCommand>();
@@ -283,9 +264,6 @@ internal sealed class ShellMenuBinder
             return new TextBlock { Text = command.Label };
         }
 
-        // The shortcut is shown next to the label but is not registered here: the
-        // window's single KeyBinding set owns the accelerator, so the menu never
-        // double-registers it.
         var label = new TextBlock { Text = command.Label };
         var shortcut = new TextBlock
         {

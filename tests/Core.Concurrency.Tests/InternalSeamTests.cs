@@ -1,13 +1,8 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards the internal seams whose branches a public-API test cannot reach: a
-/// worker or pool disposed twice, a worker returned after the pool is disposed.
-/// The suite has <c>InternalsVisibleTo</c>, so these run against the real types.
-/// </summary>
 public sealed class InternalSeamTests
 {
     [Fact]
@@ -18,7 +13,6 @@ public sealed class InternalSeamTests
 
         worker.Dispose();
 
-        // The second dispose returns at the guard instead of joining twice.
         worker.Dispose();
 
         Assert.False(worker.Thread.IsAlive);
@@ -43,8 +37,6 @@ public sealed class InternalSeamTests
 
         pool.Dispose();
 
-        // A call outliving the pool returns its workers to a closed pool; the
-        // return must be dropped, not resurrect the worker or throw.
         pool.Return(rented);
 
         Assert.Equal(2, pool.Count);
@@ -59,8 +51,6 @@ public sealed class InternalSeamTests
 
         Assert.Equal(5, grown.Length);
 
-        // A second request for a length already covered returns the same array: it
-        // is not replaced with a smaller one.
         Assert.Same(grown, slot.GrowToFit(3));
         Assert.Same(grown, slot.GrowToFit(5));
     }
@@ -68,9 +58,6 @@ public sealed class InternalSeamTests
     [Fact]
     public void An_empty_slice_runs_no_body()
     {
-        // The caller's slice is empty when it has no index of its own (a one-item
-        // call split across two participants). Running it must be a no-op, not a
-        // stray index or an exception.
         var failures = new FailureRecord(collectAll: false);
         var ran = 0;
 
@@ -97,7 +84,6 @@ public sealed class InternalSeamTests
 
         pool.Return(grown);
 
-        // The grown workers are returned, not destroyed.
         Assert.Equal(6, pool.Count);
 
         pool.Dispose();
@@ -115,8 +101,6 @@ public sealed class InternalSeamTests
     [Fact]
     public void Rent_never_creates_past_the_ceiling()
     {
-        // The physical ceiling: Rent returns at most the ceiling workers even when
-        // the caller asks for more, so the caller runs the deficit itself.
         var pool = new WorkerPool(initialCount: 2, stackBytes: 256 * 1024, maximumSize: 3);
 
         var rented = pool.Rent(10);
@@ -130,16 +114,11 @@ public sealed class InternalSeamTests
     [Fact]
     public void A_draining_worker_is_not_replaced_past_the_ceiling()
     {
-        // A Front abort returns while its workers drain; those workers are not idle,
-        // so the next call cannot rent them — but the pool may NOT create fresh
-        // threads past the ceiling to replace them. The deficit runs on the caller.
         var pool = new WorkerPool(initialCount: 2, stackBytes: 256 * 1024, maximumSize: 4);
 
         var first = pool.Rent(2);
         pool.BeginDrain(first.Length);
 
-        // The two rented workers are draining; the pool holds 2 total, so it may
-        // create up to the ceiling (4), not ceiling + draining.
         var second = pool.Rent(4);
         Assert.Equal(2, second.Length);
         Assert.Equal(4, pool.Count);
@@ -149,7 +128,6 @@ public sealed class InternalSeamTests
         pool.Return(first);
         pool.Return(second);
 
-        // The draining count is back to zero; a later Rent cannot pass the ceiling.
         Assert.Equal(0, pool.DrainingCount);
         var third = pool.Rent(10);
         Assert.Equal(4, third.Length);
@@ -160,8 +138,6 @@ public sealed class InternalSeamTests
     [Fact]
     public void The_idle_stack_grows_past_its_initial_capacity()
     {
-        // The idle set is a stack with a 16-worker backing array; a pool with a
-        // larger ceiling grows it. Rent then Return must preserve every worker.
         var pool = new WorkerPool(initialCount: 2, stackBytes: 256 * 1024, maximumSize: 40);
 
         var rented = pool.Rent(40);
@@ -169,8 +145,6 @@ public sealed class InternalSeamTests
 
         pool.Return(rented);
 
-        // The returned workers refill the grown idle stack; a second full rent finds
-        // them all idle (no new worker is created).
         var again = pool.Rent(40);
         Assert.Equal(40, again.Length);
         Assert.Equal(40, pool.Count);
@@ -199,7 +173,6 @@ public sealed class InternalSeamTests
 
         record.Record(1, new InvalidOperationException("i1"));
 
-        // Collect-all keeps going and does not set the stop flag or the front signal.
         Assert.True(record.ShouldKeepGoing);
         Assert.False(record.Failed.IsSet);
 

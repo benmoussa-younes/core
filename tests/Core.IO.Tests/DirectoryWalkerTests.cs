@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Core.Platform.Linux;
@@ -150,8 +150,6 @@ public sealed class DirectoryWalkerTests
         using var handle = LinuxDirectoryHandle.Open(temp.Path).Value;
         Assert.True(handle.TryGetStatus(out var status));
 
-        // The directory's own identity is already among its ancestors, which is
-        // what a bind mount looks like: a plain directory, not a symbolic link.
         List<(ulong Device, ulong Inode)> ancestors = [(status.Device, status.Inode)];
 
         var entries = Walker()

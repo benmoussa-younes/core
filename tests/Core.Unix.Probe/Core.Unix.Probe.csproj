@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me> -->
+<!-- SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com> -->
 <!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
 
 <Project Sdk="Microsoft.NET.Sdk">
@@ -11,12 +11,7 @@
     <PublishAot>true</PublishAot>
     <StripSymbols>true</StripSymbols>
     <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
-    <!-- WHY: the probe is this repository's only AOT-published project, so it
-         proves the speed build; an application sets these for its own publish,
-         a library cannot. -->
     <OptimizationPreference>Speed</OptimizationPreference>
-    <!-- WHY: the products target x86-64-v3 (AVX2, BMI2, FMA; Haswell 2013+);
-         the probe proves that floor, and a v4 build is a separate artifact. -->
     <IlcInstructionSet>x86-64-v3</IlcInstructionSet>
   </PropertyGroup>
   <ItemGroup>

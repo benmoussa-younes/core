@@ -1,16 +1,10 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Collections.Concurrent;
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards the arbitrary-task level: <see cref="ConcurrencyContext.Submit"/>,
-/// <see cref="ConcurrencyContext.SubmitBatch"/>,
-/// <see cref="ConcurrencyContext.DispatchAndWait"/> and
-/// <see cref="ConcurrencyContext.Run(Action)"/>, and the per-worker slot model.
-/// </summary>
 public sealed class SubmitTests
 {
     [Fact]
@@ -33,7 +27,6 @@ public sealed class SubmitTests
         context.Submit(() => Interlocked.Increment(ref ran));
         context.Submit(() => Interlocked.Increment(ref ran));
 
-        // Staged, not run: the barrier has not been crossed.
         Assert.Equal(0, ran);
 
         var result = context.DispatchAndWait();
@@ -69,7 +62,6 @@ public sealed class SubmitTests
         context.Submit(() => Interlocked.Increment(ref ran));
         context.DispatchAndWait();
 
-        // A second barrier runs nothing: the stage was emptied by the first.
         context.DispatchAndWait();
 
         Assert.Equal(1, ran);
@@ -98,7 +90,6 @@ public sealed class SubmitTests
         Assert.Equal(ConcurrencyStatus.Aborted, result.Status);
         Assert.IsType<InvalidOperationException>(result.FirstFailure);
 
-        // ThrowIfFailed rethrows the recorded failure only when asked to.
         Assert.Throws<InvalidOperationException>(result.ThrowIfFailed);
     }
 
@@ -186,8 +177,6 @@ public sealed class SubmitTests
             _ => seen.Add(context.WorkerSlot<Holder>(slot).Id),
             new ConcurrencyOptions { Partition = WorkPartition.StaticChunks });
 
-        // One holder per worker, and each worker only ever saw its own: a static
-        // chunk gives every worker a slice, so all four take part.
         Assert.Equal(4, created);
         Assert.Equal(4, seen.Distinct().Count());
     }
@@ -235,24 +224,17 @@ public sealed class SubmitTests
             index => EnsureSlot(context, slot, index),
             new ConcurrencyOptions { Partition = WorkPartition.StaticChunks });
 
-        // Nothing is destroyed while the context lives; a static chunk gives every
-        // worker a slice, so every worker's value is created.
         Assert.Equal(3, created.Count);
         Assert.Empty(destroyed);
 
         context.Dispose();
 
-        // Every created value is destroyed exactly once.
         Assert.Equal(created.Order(), destroyed.Order());
     }
 
     [Fact]
     public void A_slot_creates_a_value_for_a_worker_the_pool_grows_later()
     {
-        // Steady state is 2, but a nested call grows the pool to 4. Pin the ceiling
-        // to 4 so a 2-physical-core runner still exercises the growth path. The
-        // slot array starts at 2 and must grow so the grown workers each get their
-        // own value.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration
         {
             WorkerCount = 2,
@@ -286,9 +268,6 @@ public sealed class SubmitTests
                 new ConcurrencyOptions { WorkerCount = 2 }),
             new ConcurrencyOptions { WorkerCount = 2 });
 
-        // The pool grew past two, so at least one worker with an index beyond the
-        // steady-state array size read its slot, which forced the array to grow;
-        // every worker that ran got its own value.
         Assert.True(context.WorkerCount > 2, $"pool holds {context.WorkerCount}");
         Assert.True(seen.Keys.Any(index => index >= 2), $"indices {string.Join(",", seen.Keys)}");
         Assert.Equal(seen.Count, created.Count);
@@ -297,12 +276,6 @@ public sealed class SubmitTests
     [Fact]
     public void A_slot_keeps_one_stable_instance_per_worker_across_concurrent_growth()
     {
-        // BLOCKER 1 regression: the pool grows while workers first use the slot,
-        // so a worker whose index is beyond the live array grows it. If that grow
-        // is not coordinated with the first-use write, the worker's value lands in
-        // a discarded array: the same worker gets a different instance on the next
-        // call, the value is never destroyed and create runs twice. Hammer the
-        // growth path from many workers and assert the three invariants.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 2 });
 
         var created = 0;
@@ -320,8 +293,6 @@ public sealed class SubmitTests
 
         for (var round = 0; round < 20; round++)
         {
-            // Outer 2 workers, inner up to 64: the inner call grows the pool to a
-            // fresh high-water mark each round, racing GrowToFit with first-use.
             context.For(
                 0,
                 2,
@@ -352,14 +323,11 @@ public sealed class SubmitTests
                 new ConcurrencyOptions { WorkerCount = 2 });
         }
 
-        // One instance per worker for the whole context lifetime, created exactly
-        // once per worker.
         Assert.Equal(0, identityViolations);
         Assert.Equal(byWorker.Count, created);
 
         context.Dispose();
 
-        // No value is leaked: every created value is destroyed exactly once.
         Assert.Equal(created, destroyed);
     }
 

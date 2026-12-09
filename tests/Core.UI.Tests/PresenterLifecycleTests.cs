@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
@@ -171,8 +171,6 @@ public sealed class PresenterLifecycleTests
 
             Assert.True(window.NotificationsHost.IsBannerOpen);
 
-            // A presenter whose initialization failed was never active, so
-            // switching away must not deactivate it.
             window.OpenTab("two", "Two", second);
             Assert.Equal(0, presenter.DeactivateCount);
 
@@ -194,7 +192,7 @@ public sealed class PresenterLifecycleTests
             window.Show();
             window.OpenTab("one", "One", presenter);
 
-            var banner = Assert.IsType<TextBlock>(window.NotificationsHost.BannerView.Child);
+            var banner = window.NotificationsHost.BannerTextView;
             Assert.DoesNotContain("abc123", banner.Text ?? string.Empty, StringComparison.Ordinal);
             Assert.Contains("[redacted]", banner.Text ?? string.Empty, StringComparison.Ordinal);
 
@@ -371,8 +369,6 @@ public sealed class PresenterLifecycleTests
             window.UpdateLayout();
             window.Activate();
 
-            // The tab strip was rendered before the presenters finished activating;
-            // hit testing needs a frame that includes the current visual tree.
             _ = window.CaptureRenderedFrame();
 
             var button = window.Tabs.SelectButtons[0];

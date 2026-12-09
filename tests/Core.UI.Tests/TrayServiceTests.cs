@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
@@ -87,7 +87,6 @@ public sealed class TrayServiceTests
         {
             var service = new TrayService(null, _ => { });
 
-            // Nothing to hide yet.
             service.Hide();
 
             service.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));

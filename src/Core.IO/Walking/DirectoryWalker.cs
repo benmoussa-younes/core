@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Buffers;
@@ -9,53 +9,17 @@ using Core.Primitives;
 
 namespace Core.IO.Walking;
 
-/// <summary>
-/// A deterministic, descriptor-pinned depth-first walk of one root.
-/// </summary>
-/// <remarks>
-/// Directory entries come from <c>getdents64</c>'s <c>d_type</c>, so a regular
-/// file costs no metadata syscall; only <c>DT_UNKNOWN</c> falls back to a stat.
-/// Each directory is opened with <c>openat</c> from its parent handle, so a
-/// rename of an ancestor cannot redirect the traversal. Entries of each
-/// directory are sorted by ordinal name. Exclude patterns prune files and
-/// directories; include patterns filter files only, because a directory must be
-/// descended for its children to have a chance to match. Symbolic links are
-/// reported as skipped unless following is enabled, and every directory is
-/// refused as a cycle when its physical identity already appears among its
-/// ancestors.
-/// <para>
-/// A root that is not a directory is a single entry under its own name, whatever
-/// its type: a regular file, a FIFO or a device yields a file entry (the
-/// consumer decides whether to read it), while a root whose stat fails — a
-/// dangling symbolic link or a missing path — yields an unreadable skip. This is
-/// the pre-extraction tool contract and must not change silently.
-/// </para>
-/// </remarks>
 public sealed class DirectoryWalker
 {
-    /// <summary>The upper bound of one name in bytes (<c>NAME_MAX</c>, 255) plus its terminator.</summary>
     private const int MaximumNameBytes = 256;
 
-    /// <summary>
-    /// The pseudo filesystems that are never walked by default: they have no
-    /// meaningful content hash and some entries block forever or reject reads.
-    /// </summary>
     private static readonly string[] PseudoFileSystems = ["/proc", "/sys", "/dev", "/run"];
 
     private readonly WalkOptions _options;
     private readonly IFileSystem _fileSystem;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="DirectoryWalker"/> class over
-    /// an explicit platform file system.
-    /// </summary>
-    /// <param name="options">The walk policy.</param>
-    /// <param name="fileSystem">The platform file system.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="options"/> has null pattern lists, or <paramref name="fileSystem"/> is <see langword="null"/>.</exception>
     public DirectoryWalker(WalkOptions options, IFileSystem fileSystem)
     {
-        // A default(WalkOptions) bypasses the struct constructor and leaves the
-        // lists null, which would fail later mid-walk; reject it here.
         ArgumentNullException.ThrowIfNull(options.Includes);
         ArgumentNullException.ThrowIfNull(options.Excludes);
         ArgumentNullException.ThrowIfNull(fileSystem);
@@ -64,13 +28,6 @@ public sealed class DirectoryWalker
         _fileSystem = fileSystem;
     }
 
-    /// <summary>
-    /// Walks a root and yields its files and skipped paths in deterministic order.
-    /// </summary>
-    /// <param name="root">The root directory, or a single file.</param>
-    /// <returns>The ordered walk entries.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="root"/> is empty.</exception>
     public IEnumerable<WalkEntry> Walk(string root)
     {
         ArgumentException.ThrowIfNullOrEmpty(root);
@@ -88,11 +45,6 @@ public sealed class DirectoryWalker
             yield break;
         }
 
-        // A root that is not a directory is a single entry, whatever its type:
-        // a FIFO or a device is yielded as a file so the reader's zero-byte fast
-        // path decides it, and a root whose stat fails (a dangling symbolic
-        // link) is unreadable. Both keep the root's own name rather than the
-        // directory walk's "." placeholder.
         if (_fileSystem.TryStat(rootFull, out var status))
         {
             if (status.Type != FileType.Directory)
@@ -155,8 +107,6 @@ public sealed class DirectoryWalker
 
     internal static int EncodeName(string name, byte[] buffer)
     {
-        // Bound the write before touching the rented buffer: a file system that
-        // reported a name longer than the buffer must fail clearly, not overrun it.
         var required = Encoding.UTF8.GetByteCount(name) + 1;
 
         if (required > buffer.Length)
@@ -170,14 +120,6 @@ public sealed class DirectoryWalker
         return written + 1;
     }
 
-    /// <summary>
-    /// Resolves an entry whose <c>d_type</c> was <c>DT_UNKNOWN</c> with a
-    /// no-follow stat; a known type is returned unchanged.
-    /// </summary>
-    /// <param name="handle">The open parent directory.</param>
-    /// <param name="nullTerminatedName">The null-terminated UTF-8 entry name.</param>
-    /// <param name="type">The raw entry type.</param>
-    /// <returns>The resolved type, or <see cref="FileType.Unknown"/>.</returns>
     internal static FileType ResolveType(
         IDirectoryHandle handle,
         ReadOnlySpan<byte> nullTerminatedName,
@@ -193,12 +135,6 @@ public sealed class DirectoryWalker
             : FileType.Unknown;
     }
 
-    /// <summary>
-    /// Determines whether an absolute path is one of the pseudo filesystems
-    /// (<c>/proc</c>, <c>/sys</c>, <c>/dev</c>, <c>/run</c>) or lives under one.
-    /// </summary>
-    /// <param name="fullPath">An absolute path.</param>
-    /// <returns><see langword="true"/> when the path is inside a pseudo filesystem.</returns>
     internal static bool IsPseudoFileSystem(string fullPath)
     {
         foreach (var pseudo in PseudoFileSystems)
@@ -245,10 +181,6 @@ public sealed class DirectoryWalker
         var directoryDevice = 0UL;
         var deviceKnown = false;
 
-        // The ancestor chain is maintained unconditionally. A bind mount is a
-        // plain directory whose identity repeats an ancestor, so gating the guard
-        // on FollowSymbolicLinks would recurse without bound on the default walk.
-        // Only *following* a symbolic link stays behind the option.
         if (handle.TryGetStatus(out var status))
         {
             directoryDevice = status.Device;
@@ -298,11 +230,6 @@ public sealed class DirectoryWalker
                     var relative = isRoot ? item.Name : string.Concat(relativeDirectory, "/", item.Name);
                     var entryPath = Path.Combine(directoryPath, item.Name);
 
-                    // A pseudo-filesystem skip is part of the completeness
-                    // contract, not ordinary content, so it stays visible even
-                    // when an exclude pattern also matches the path. The check
-                    // is four fixed name comparisons and only applies at the top
-                    // of a root walk.
                     var pseudoFileSystem = isRoot &&
                         !_options.IncludePseudoFilesystems &&
                         IsPseudoFileSystem(entryPath);
@@ -356,14 +283,9 @@ public sealed class DirectoryWalker
                             continue;
                         }
 
-                        // A followed symbolic link to a non-directory falls through
-                        // and is reported as a file.
                     }
                     else if (type == FileType.Directory)
                     {
-                        // The pseudo filesystems are only ever mounted at the
-                        // filesystem root, so the check is scoped to the top
-                        // level of the root walk and never descends into them.
                         if (pseudoFileSystem)
                         {
                             yield return new WalkEntry(relative, entryPath, WalkEntryKind.Skipped, WalkSkipReason.PseudoFilesystem);

@@ -1,22 +1,10 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
-using System.Buffers;
 using System.Collections.Concurrent;
 
 namespace Core.Concurrency.Tests;
 
-/// <summary>
-/// Guards the first-class per-worker buffer pool: a buffer belongs to one worker
-/// for the context's life, two workers never share one, it grows on demand and
-/// keeps its size, and the pooled body matches or beats
-/// <see cref="ArrayPool{T}.Shared"/>.
-/// </summary>
-/// <remarks>
-/// The class is in <see cref="TimingSensitiveCollection"/> because its buffer
-/// throughput test measures the library: under the rest of the suite's contention
-/// the ratio measures the contention, not the pool.
-/// </remarks>
 [Collection(TimingSensitiveCollection.Name)]
 public sealed class WorkerBufferPoolTests
 {
@@ -66,12 +54,10 @@ public sealed class WorkerBufferPoolTests
         Assert.NotNull(buffer);
         Assert.Equal(8, buffer!.Capacity);
 
-        // Ensure beyond the current capacity grows to a power of two >= the request.
         var grown = buffer.Ensure(20);
         Assert.True(grown.Length >= 20);
         Assert.Equal(32, buffer.Capacity);
 
-        // Ensure within capacity keeps the same array and does not shrink it.
         var same = buffer.Ensure(10);
         Assert.Equal(32, same.Length);
         Assert.Equal(32, buffer.Capacity);
@@ -136,17 +122,12 @@ public sealed class WorkerBufferPoolTests
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = 1 });
         using var pool = context.RegisterBufferPool<byte>(4);
 
-        // The calling thread is not a worker of the context.
         Assert.Throws<InvalidOperationException>(() => context.WorkerBuffer(pool));
     }
 
     [Fact]
     public void Each_worker_gets_its_own_buffer_never_shared()
     {
-        // Per-worker identity: two workers must see two different arrays, and each
-        // worker must see the same one across items and calls. A countdown makes
-        // every rented worker enter the body before any leaves it, so the
-        // observation does not depend on how the scheduler distributed the work.
         const int workers = 4;
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration { WorkerCount = workers });
         using var pool = context.RegisterBufferPool<int>(16);
@@ -176,15 +157,12 @@ public sealed class WorkerBufferPoolTests
                         perWorker[context.WorkerIndex] = buffer;
                     }
 
-                    // Every worker is inside the call before any returns, so all four
-                    // are observed.
                     arrived.Signal();
                     Assert.True(arrived.Wait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
                 },
                 new ConcurrencyOptions { WorkerCount = workers, Partition = WorkPartition.ClaimOne });
         }
 
-        // One buffer per distinct worker that ran, never shared between workers.
         Assert.Equal(workers, perWorker.Count);
         Assert.Equal(perWorker.Count, identities.Count);
     }
@@ -192,12 +170,6 @@ public sealed class WorkerBufferPoolTests
     [Fact]
     public void A_grown_worker_gets_its_own_buffer()
     {
-        // The pool grows for nesting; a worker the pool created later must get its
-        // own buffer on first use, not share another's. The invariant is identity,
-        // not a count of participants: one buffer per distinct worker that ran, and
-        // each worker always sees the same buffer. A wide inner range gives the
-        // grown workers items to claim, without asserting how many the scheduler
-        // picks — a narrow range can collapse onto fewer participants.
         using var context = ConcurrencyContext.Create(new ConcurrencyConfiguration
         {
             WorkerCount = 2,
@@ -237,8 +209,6 @@ public sealed class WorkerBufferPoolTests
                 new ConcurrencyOptions { WorkerCount = 4 });
         }
 
-        // One buffer per distinct worker that ran, never shared between workers,
-        // including the workers the pool created after the steady state.
         Assert.NotEmpty(perWorker);
         Assert.Equal(perWorker.Count, identities.Count);
     }
@@ -246,18 +216,12 @@ public sealed class WorkerBufferPoolTests
     [Fact]
     public void A_scratch_buffer_body_is_pooled_and_allocates_nothing_per_item()
     {
-        // The ~2× win over ArrayPool.Shared (20.5 vs 41.9 ns/item) is measured by the
-        // dedicated AOT probe / the spike; a JIT test host under coverage
-        // instrumentation is not a micro-benchmark. This guard therefore asserts the
-        // hard, deterministic property — the pooled shape allocates nothing per item
-        // — and only sanity-checks that the pooled arm is not pathologically slower.
         var measurement = Measure.BufferedBody(workers: 8, items: 50_000, payload: 256);
 
         Assert.True(
             measurement.PooledNsPerItem < measurement.ArrayPoolNsPerItem * 4,
             $"pooled {measurement.PooledNsPerItem:F1} ns/item vs ArrayPool {measurement.ArrayPoolNsPerItem:F1} ns/item");
 
-        // The pooled shape allocates nothing on the caller's side beyond dispatch.
         Assert.True(measurement.AllocatedBytesForTwoThousandItems < 50_000, $"allocated {measurement.AllocatedBytesForTwoThousandItems} B");
     }
 }

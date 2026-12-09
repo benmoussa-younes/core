@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@pm.me>
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
@@ -77,8 +77,6 @@ public sealed class UnhandledExceptionTests
 
         Assert.Contains("boom", text, StringComparison.Ordinal);
 
-        // The fallback redacts like CrashLog.Write: the home path and a control
-        // character must not reach a journal or a terminal as-is.
         Assert.DoesNotContain(home, text, StringComparison.Ordinal);
         Assert.DoesNotContain("\nsecond", text, StringComparison.Ordinal);
     }
