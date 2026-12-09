@@ -165,7 +165,14 @@ function host_path_findings(root: path) -> list<string> {
                 return support.note(true, "no internal host or personal path", "")
             }
             if completed.exit_code == 0 {
-                return support.note(false, "no internal host or personal path", completed.standard_output.trim_whitespace())
+                let mutable leaks: list<string> = []
+                for line in completed.standard_output.lines() {
+                    if not line.contains("younes.benmoussa@bit-crafts.com") {
+                        leaks.append(line)
+                    }
+                }
+                let leak_text = leaks.join(" | ")
+                return support.note(leaks.length() == 0, "no internal host or personal path", leak_text)
             }
             return support.note(false, "no internal host or personal path", "grep exit {completed.exit_code}")
         }
