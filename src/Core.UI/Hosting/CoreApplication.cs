@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Markup.Xaml.Styling;
 using Core.Diagnostics;
 using Core.Primitives;
 using Core.Security;
@@ -11,6 +13,7 @@ using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Core.UI.Adwaita;
+using Core.UI.Themes;
 using Core.Mvp.Services;
 
 namespace Core.UI.Hosting;
@@ -18,6 +21,8 @@ namespace Core.UI.Hosting;
 public abstract class CoreApplication : Application
 {
     private static int _unhandledWired;
+
+    private FluentTheme? _fluentTheme;
 
     protected CoreApplication()
     {
@@ -35,16 +40,46 @@ public abstract class CoreApplication : Application
     public override void Initialize()
     {
         RequestedThemeVariant = ThemeVariant.Default;
-        Styles.Add(new FluentTheme());
+        _fluentTheme = VerdantFluentTheme.Create();
+        Styles.Add(_fluentTheme);
     }
 
     public override void OnFrameworkInitializationCompleted()
     {
         RequestedThemeVariant = StartupVariant(PlatformSettings?.GetColorValues().ThemeVariant);
+        EnsureSharedTheme();
         ApplyThemeOverrides(ThemeOverrides);
         WireUnhandledExceptions();
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private void EnsureSharedTheme()
+    {
+        if (!this.TryFindResource("PageBrush", ThemeVariant.Light, out _))
+        {
+            Resources.MergedDictionaries.Add(new VerdantResources());
+        }
+
+        var controlsUri = new Uri("avares://Core.UI/Themes/Controls.axaml");
+        var hasControls = Styles.OfType<VerdantStyles>().Any() ||
+            Styles
+                .OfType<StyleInclude>()
+                .Any(include => string.Equals(include.Source?.ToString(), controlsUri.ToString(), StringComparison.Ordinal));
+        if (!hasControls)
+        {
+            var index = 0;
+            for (var position = 0; position < Styles.Count; position++)
+            {
+                if (Styles[position] is FluentTheme)
+                {
+                    index = position + 1;
+                    break;
+                }
+            }
+
+            Styles.Insert(index, new VerdantStyles());
+        }
     }
 
     public void ReportUnhandledException(Exception exception)
@@ -133,8 +168,19 @@ public abstract class CoreApplication : Application
 
         Resources["PrimaryBrush"] = new SolidColorBrush(accent);
         Resources["PrimaryForegroundBrush"] = new SolidColorBrush(onAccent);
+        Resources["AccentBrush"] = new SolidColorBrush(accent);
+        Resources["OnAccentBrush"] = new SolidColorBrush(onAccent);
+        Resources["FocusBrush"] = new SolidColorBrush(accent);
         Resources["HoverBrush"] = new SolidColorBrush(Color.FromArgb(0x1A, accent.R, accent.G, accent.B));
         Resources["SelectedBrush"] = new SolidColorBrush(Color.FromArgb(0x40, accent.R, accent.G, accent.B));
+
+        if (_fluentTheme is not null)
+        {
+            foreach (var palette in _fluentTheme.Palettes.Values)
+            {
+                palette.Accent = accent;
+            }
+        }
     }
 
     private static void WireUnhandledExceptions()

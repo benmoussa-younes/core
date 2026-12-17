@@ -638,7 +638,7 @@ public sealed class CoreWindowTests
             var surface = (ISolidColorBrush)ThemeBrushes.Resolve("SurfaceBrush");
             var selected = (ISolidColorBrush)ThemeBrushes.Resolve("SelectedBrush");
 
-            Assert.Equal(background.Color, ((ISolidColorBrush)window.Background!).Color);
+            Assert.Equal(background.Color, ((ISolidColorBrush)window.FrameView.Background!).Color);
             Assert.Equal(surface.Color, ((ISolidColorBrush)window.Header.Background!).Color);
 
             var first = (Border)window.Tabs.Children[0];
@@ -646,6 +646,22 @@ public sealed class CoreWindowTests
 
             Assert.Equal(selected.Color, ((ISolidColorBrush)second.Background!).Color);
             Assert.NotEqual(selected.Color, ((ISolidColorBrush)first.Background!).Color);
+
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public async Task The_window_frame_uses_the_shared_window_radius()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var window = Create();
+            window.Show();
+
+            Assert.Equal(new CornerRadius(12), window.FrameView.CornerRadius);
+            Assert.Equal(1, window.FrameView.BorderThickness.Left);
+            Assert.Same(global::Avalonia.Media.Brushes.Transparent, window.Background);
 
             window.Close();
         });
@@ -663,7 +679,7 @@ public sealed class CoreWindowTests
             window.ApplyTheme();
 
             var background = (ISolidColorBrush)ThemeBrushes.Resolve("BackgroundBrush");
-            Assert.Equal(background.Color, ((ISolidColorBrush)window.Background!).Color);
+            Assert.Equal(background.Color, ((ISolidColorBrush)window.FrameView.Background!).Color);
 
             window.Close();
         });

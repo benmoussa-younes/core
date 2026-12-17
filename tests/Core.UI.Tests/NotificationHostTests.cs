@@ -55,9 +55,9 @@ public sealed class NotificationHostTests
     }
 
     [Fact]
-    public async Task The_banner_sits_on_the_surface_with_a_severity_accent()
+    public async Task The_banner_sits_on_the_severity_wash_with_its_accent()
     {
-        var (background, border, surface, tone) = await Headless.Dispatch(() =>
+        var (background, border, wash, tone) = await Headless.Dispatch(() =>
         {
             var host = new NotificationHost();
             host.Banner("failed", MessageSeverity.Error);
@@ -65,11 +65,11 @@ public sealed class NotificationHostTests
             return (
                 host.BannerView.Background,
                 host.BannerView.BorderBrush,
-                ThemeBrushes.Resolve("SurfaceRaisedBrush"),
+                ThemeBrushes.Resolve("DangerWashBrush"),
                 NotificationHost.Tone(MessageSeverity.Error));
         });
 
-        Assert.Same(surface, background);
+        Assert.Same(wash, background);
         Assert.Same(tone, border);
     }
 
@@ -82,7 +82,7 @@ public sealed class NotificationHostTests
             host.Banner("warned", MessageSeverity.Warning);
             host.ApplyTheme();
 
-            Assert.Same(ThemeBrushes.Resolve("SurfaceRaisedBrush"), host.BannerView.Background);
+            Assert.Same(ThemeBrushes.Resolve("WarnWashBrush"), host.BannerView.Background);
             Assert.Same(NotificationHost.Tone(MessageSeverity.Warning), host.BannerView.BorderBrush);
         });
     }
@@ -190,12 +190,60 @@ public sealed class NotificationHostTests
     }
 
     [Fact]
-    public void A_default_banner_has_no_close_button()
+    public void A_default_banner_has_a_close_button()
     {
         var host = new NotificationHost();
 
         host.Banner("failed", MessageSeverity.Error);
 
-        Assert.False(host.BannerDismissButton.IsVisible);
+        Assert.True(host.BannerDismissButton.IsVisible);
+    }
+
+    [Fact]
+    public async Task A_default_toast_has_a_dismiss_glyph_that_closes_it()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var host = new NotificationHost();
+            host.Show("saved", MessageSeverity.Success);
+
+            var dismiss = host.ToastDismissButtons[0];
+
+            Assert.True(dismiss.IsVisible);
+            Assert.Equal("Dismiss the notification", AutomationProperties.GetName(dismiss));
+
+            dismiss.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            Assert.Equal(0, host.ToastCount);
+        });
+    }
+
+    [Fact]
+    public async Task A_toast_dismiss_glyph_can_be_disabled()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var host = new NotificationHost
+            {
+                Options = NotificationOptions.Default with { IsToastDismissible = false },
+            };
+            host.Show("saved", MessageSeverity.Success);
+
+            Assert.False(host.ToastDismissButtons[0].IsVisible);
+        });
+    }
+
+    [Fact]
+    public async Task Changing_the_toast_dismiss_option_updates_live_toasts()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var host = new NotificationHost();
+            host.Show("saved", MessageSeverity.Success);
+
+            host.Options = NotificationOptions.Default with { IsToastDismissible = false };
+
+            Assert.False(host.ToastDismissButtons[0].IsVisible);
+        });
     }
 }

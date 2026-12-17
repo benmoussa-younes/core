@@ -9,7 +9,7 @@ namespace Core.Tests;
 
 public sealed class PlacementTests
 {
-    private const int ExpectedAssemblyCount = 8;
+    private const int ExpectedAssemblyCount = 9;
 
     private static readonly IReadOnlyDictionary<string, string> FilenameExceptions =
         new Dictionary<string, string>(StringComparer.Ordinal)

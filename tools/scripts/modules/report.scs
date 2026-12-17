@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
-import "verdict.scs" as verdict
+import "./verdict.scs" as verdict
 
 
 public function note(ok_value: boolean, name: string, detail: string) -> list<string> {

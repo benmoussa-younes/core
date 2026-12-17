@@ -5,74 +5,279 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-            <SolidColorBrush x:Key="BackgroundBrush" Color="#F4F6F5" />
-            <SolidColorBrush x:Key="SurfaceBrush" Color="#FBFCFB" />
-            <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#EFF1F0" />
-            <SolidColorBrush x:Key="ForegroundBrush" Color="#1F2422" />
-            <SolidColorBrush x:Key="MutedForegroundBrush" Color="#59605D" />
-            <SolidColorBrush x:Key="BorderBrush" Color="#DCE2E0" />
+            <SolidColorBrush x:Key="PageBrush" Color="#F7F8F6" />
+            <SolidColorBrush x:Key="CardBrush" Color="#FBFCFA" />
+            <SolidColorBrush x:Key="RaisedBrush" Color="#ECF4F0" />
+            <SolidColorBrush x:Key="OverlayBrush" Color="#FBFCFA" />
+            <SolidColorBrush x:Key="InkBrush" Color="#14201C" />
+            <SolidColorBrush x:Key="InkMutedBrush" Color="#4A5A54" />
+            <SolidColorBrush x:Key="InkDisabledBrush" Color="#8F9D97" />
+            <SolidColorBrush x:Key="RuleBrush" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="RuleStrongBrush" Color="#7D8D86" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#047857" />
+            <SolidColorBrush x:Key="AccentStrongBrush" Color="#065F46" />
+            <SolidColorBrush x:Key="AccentWashBrush" Color="#ECF4F0" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="FocusBrush" Color="#047857" />
+            <SolidColorBrush x:Key="HoverBrush" Color="#E0EFE9" />
+            <SolidColorBrush x:Key="SelectionBrush" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="WarnBrush" Color="#9A5B00" />
+            <SolidColorBrush x:Key="WarnWashBrush" Color="#FDF3E3" />
+            <SolidColorBrush x:Key="DangerBrush" Color="#B3261E" />
+            <SolidColorBrush x:Key="DangerWashBrush" Color="#FEF3F2" />
+            <SolidColorBrush x:Key="OnDangerBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SuccessBrush" Color="#047857" />
+            <SolidColorBrush x:Key="SuccessWashBrush" Color="#ECF4F0" />
+            <SolidColorBrush x:Key="CodeBgBrush" Color="#0F1F1B" />
+            <SolidColorBrush x:Key="CodeInkBrush" Color="#D9EDE5" />
+            <SolidColorBrush x:Key="CodeAccentBrush" Color="#7ECCAE" />
+            <SolidColorBrush x:Key="InlineBgBrush" Color="#E7EEEA" />
+            <SolidColorBrush x:Key="ScrimBrush" Color="#8C14201C" />
+            <SolidColorBrush x:Key="ScrimForegroundBrush" Color="#FBFCFA" />
+            <SolidColorBrush x:Key="ShadowBrush" Color="#14020D09" />
 
-            <SolidColorBrush x:Key="ViewBrush" Color="#FCFDFC" />
-            <SolidColorBrush x:Key="GridHeaderBrush" Color="#F0F2F1" />
-            <SolidColorBrush x:Key="RowNumberBrush" Color="#EAECEB" />
-            <SolidColorBrush x:Key="GridLineBrush" Color="#D2DAD6" />
-
-            <SolidColorBrush x:Key="PrimaryBrush" Color="#10B981" />
-            <SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#052E16" />
+            <SolidColorBrush x:Key="BackgroundBrush" Color="#F7F8F6" />
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#FBFCFA" />
+            <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#ECF4F0" />
+            <SolidColorBrush x:Key="ForegroundBrush" Color="#14201C" />
+            <SolidColorBrush x:Key="MutedForegroundBrush" Color="#4A5A54" />
+            <SolidColorBrush x:Key="BorderBrush" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="ViewBrush" Color="#FBFCFA" />
+            <SolidColorBrush x:Key="GridHeaderBrush" Color="#ECF4F0" />
+            <SolidColorBrush x:Key="RowNumberBrush" Color="#E7EEEA" />
+            <SolidColorBrush x:Key="GridLineBrush" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="PrimaryBrush" Color="#047857" />
+            <SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="AccentTextBrush" Color="#065F46" />
-            <SolidColorBrush x:Key="HighlightBrush" Color="#DCF3E7" />
-
-            <SolidColorBrush x:Key="HoverBrush" Color="#E9F5EE" />
-            <SolidColorBrush x:Key="SelectedBrush" Color="#DCF3E7" />
-
+            <SolidColorBrush x:Key="HighlightBrush" Color="#ECF4F0" />
+            <SolidColorBrush x:Key="SelectedBrush" Color="#BFE6D4" />
             <SolidColorBrush x:Key="ErrorBrush" Color="#B3261E" />
             <SolidColorBrush x:Key="DestructiveBrush" Color="#B3261E" />
-            <SolidColorBrush x:Key="SuccessBrush" Color="#0F7A4F" />
-            <SolidColorBrush x:Key="WarningBrush" Color="#9A6A00" />
-            <SolidColorBrush x:Key="ScrimBrush" Color="#B31F2422" />
-            <SolidColorBrush x:Key="ScrimForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="WarningBrush" Color="#9A5B00" />
+
+            <SolidColorBrush x:Key="DatePickerButtonBackground" Color="#ECF4F0" />
+            <SolidColorBrush x:Key="DatePickerButtonBackgroundPointerOver" Color="#E0EFE9" />
+            <SolidColorBrush x:Key="DatePickerButtonBackgroundPressed" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="DatePickerButtonBackgroundDisabled" Color="#F7F8F6" />
+            <SolidColorBrush x:Key="DatePickerButtonBorderBrush" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="DatePickerButtonBorderBrushPointerOver" Color="#7D8D86" />
+            <SolidColorBrush x:Key="DatePickerButtonBorderBrushPressed" Color="#7D8D86" />
+            <SolidColorBrush x:Key="DatePickerButtonBorderBrushDisabled" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="DatePickerButtonForeground" Color="#14201C" />
+            <SolidColorBrush x:Key="DatePickerButtonForegroundPointerOver" Color="#14201C" />
+            <SolidColorBrush x:Key="DatePickerButtonForegroundPressed" Color="#14201C" />
+            <SolidColorBrush x:Key="DatePickerButtonForegroundDisabled" Color="#4A5A54" />
+            <SolidColorBrush x:Key="DatePickerSpacerFill" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="DatePickerSpacerFillDisabled" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="DatePickerFlyoutPresenterBackground" Color="#FBFCFA" />
+            <SolidColorBrush x:Key="DatePickerFlyoutPresenterBorderBrush" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="DatePickerFlyoutPresenterHighlightFill" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="TimePickerButtonBackground" Color="#ECF4F0" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver" Color="#E0EFE9" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundDisabled" Color="#F7F8F6" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrush" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver" Color="#7D8D86" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPressed" Color="#7D8D86" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushDisabled" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="TimePickerButtonForeground" Color="#14201C" />
+            <SolidColorBrush x:Key="TimePickerButtonForegroundPointerOver" Color="#14201C" />
+            <SolidColorBrush x:Key="TimePickerButtonForegroundPressed" Color="#14201C" />
+            <SolidColorBrush x:Key="TimePickerButtonForegroundDisabled" Color="#4A5A54" />
+            <SolidColorBrush x:Key="TimePickerSpacerFill" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="TimePickerFlyoutPresenterBackground" Color="#FBFCFA" />
+            <SolidColorBrush x:Key="TimePickerFlyoutPresenterBorderBrush" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="TimePickerFlyoutPresenterHighlightFill" Color="#BFE6D4" />
+            <Color x:Key="ScrollBarThumbBackgroundColor">#7D8D86</Color>
+            <Color x:Key="ScrollBarPanningThumbBackgroundColor">#7D8D86</Color>
+            <SolidColorBrush x:Key="ScrollBarBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#4A5A54" />
+            <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#14201C" />
+            <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="#D5DDD9" />
+            <SolidColorBrush x:Key="ScrollBarTrackFill" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#ECF4F0" />
+            <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarForeground" Color="#7D8D86" />
+            <SolidColorBrush x:Key="ScrollBarBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackgroundPointerOver" Color="#ECF4F0" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackgroundPressed" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackgroundDisabled" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarButtonBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarButtonArrowForeground" Color="#4A5A54" />
+            <SolidColorBrush x:Key="ScrollBarButtonArrowForegroundPointerOver" Color="#14201C" />
+            <SolidColorBrush x:Key="ScrollBarButtonArrowForegroundPressed" Color="#14201C" />
+            <SolidColorBrush x:Key="ScrollBarButtonArrowForegroundDisabled" Color="#D5DDD9" />
         </ResourceDictionary>
+
         <ResourceDictionary x:Key="Dark">
-            <SolidColorBrush x:Key="BackgroundBrush" Color="#16191A" />
-            <SolidColorBrush x:Key="SurfaceBrush" Color="#1E2223" />
-            <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#262B2B" />
-            <SolidColorBrush x:Key="ForegroundBrush" Color="#E6E9E7" />
-            <SolidColorBrush x:Key="MutedForegroundBrush" Color="#A6ADAA" />
-            <SolidColorBrush x:Key="BorderBrush" Color="#343B39" />
+            <SolidColorBrush x:Key="PageBrush" Color="#1A2622" />
+            <SolidColorBrush x:Key="CardBrush" Color="#22302B" />
+            <SolidColorBrush x:Key="RaisedBrush" Color="#2A3B34" />
+            <SolidColorBrush x:Key="OverlayBrush" Color="#2E4039" />
+            <SolidColorBrush x:Key="InkBrush" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="InkMutedBrush" Color="#A6BAB2" />
+            <SolidColorBrush x:Key="InkDisabledBrush" Color="#7A8F87" />
+            <SolidColorBrush x:Key="RuleBrush" Color="#3A4F47" />
+            <SolidColorBrush x:Key="RuleStrongBrush" Color="#708A80" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#6FC7A6" />
+            <SolidColorBrush x:Key="AccentStrongBrush" Color="#8BD6BA" />
+            <SolidColorBrush x:Key="AccentWashBrush" Color="#1F3A32" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#06130F" />
+            <SolidColorBrush x:Key="FocusBrush" Color="#6FC7A6" />
+            <SolidColorBrush x:Key="HoverBrush" Color="#2F433B" />
+            <SolidColorBrush x:Key="SelectionBrush" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="WarnBrush" Color="#D8A85E" />
+            <SolidColorBrush x:Key="WarnWashBrush" Color="#3B2C18" />
+            <SolidColorBrush x:Key="DangerBrush" Color="#F2A29B" />
+            <SolidColorBrush x:Key="DangerWashBrush" Color="#572A25" />
+            <SolidColorBrush x:Key="OnDangerBrush" Color="#020D09" />
+            <SolidColorBrush x:Key="SuccessBrush" Color="#6FC7A6" />
+            <SolidColorBrush x:Key="SuccessWashBrush" Color="#1F3F36" />
+            <SolidColorBrush x:Key="CodeBgBrush" Color="#121F1B" />
+            <SolidColorBrush x:Key="CodeInkBrush" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="CodeAccentBrush" Color="#7ECCAE" />
+            <SolidColorBrush x:Key="InlineBgBrush" Color="#2A3B34" />
+            <SolidColorBrush x:Key="ScrimBrush" Color="#B308120F" />
+            <SolidColorBrush x:Key="ScrimForegroundBrush" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="ShadowBrush" Color="#66020D09" />
 
-            <SolidColorBrush x:Key="ViewBrush" Color="#131616" />
-            <SolidColorBrush x:Key="GridHeaderBrush" Color="#212526" />
-            <SolidColorBrush x:Key="RowNumberBrush" Color="#191D1D" />
-            <SolidColorBrush x:Key="GridLineBrush" Color="#343B39" />
-
-            <SolidColorBrush x:Key="PrimaryBrush" Color="#10B981" />
-            <SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#052E16" />
-            <SolidColorBrush x:Key="AccentTextBrush" Color="#34D399" />
-            <SolidColorBrush x:Key="HighlightBrush" Color="#1E3B31" />
-
-            <SolidColorBrush x:Key="HoverBrush" Color="#1B2621" />
-            <SolidColorBrush x:Key="SelectedBrush" Color="#1E3B31" />
-
+            <SolidColorBrush x:Key="BackgroundBrush" Color="#1A2622" />
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#22302B" />
+            <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#2A3B34" />
+            <SolidColorBrush x:Key="ForegroundBrush" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="MutedForegroundBrush" Color="#A6BAB2" />
+            <SolidColorBrush x:Key="BorderBrush" Color="#3A4F47" />
+            <SolidColorBrush x:Key="ViewBrush" Color="#121F1B" />
+            <SolidColorBrush x:Key="GridHeaderBrush" Color="#22302B" />
+            <SolidColorBrush x:Key="RowNumberBrush" Color="#121F1B" />
+            <SolidColorBrush x:Key="GridLineBrush" Color="#3A4F47" />
+            <SolidColorBrush x:Key="PrimaryBrush" Color="#6FC7A6" />
+            <SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#06130F" />
+            <SolidColorBrush x:Key="AccentTextBrush" Color="#6FC7A6" />
+            <SolidColorBrush x:Key="HighlightBrush" Color="#1F3A32" />
+            <SolidColorBrush x:Key="SelectedBrush" Color="#2A5A4B" />
             <SolidColorBrush x:Key="ErrorBrush" Color="#F2A29B" />
             <SolidColorBrush x:Key="DestructiveBrush" Color="#F2A29B" />
-            <SolidColorBrush x:Key="SuccessBrush" Color="#34D399" />
-            <SolidColorBrush x:Key="WarningBrush" Color="#F5C211" />
-            <SolidColorBrush x:Key="ScrimBrush" Color="#B3131616" />
-            <SolidColorBrush x:Key="ScrimForegroundBrush" Color="#E6E9E7" />
+            <SolidColorBrush x:Key="WarningBrush" Color="#D8A85E" />
+
+            <SolidColorBrush x:Key="DatePickerButtonBackground" Color="#2A3B34" />
+            <SolidColorBrush x:Key="DatePickerButtonBackgroundPointerOver" Color="#2F433B" />
+            <SolidColorBrush x:Key="DatePickerButtonBackgroundPressed" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="DatePickerButtonBackgroundDisabled" Color="#22302B" />
+            <SolidColorBrush x:Key="DatePickerButtonBorderBrush" Color="#3A4F47" />
+            <SolidColorBrush x:Key="DatePickerButtonBorderBrushPointerOver" Color="#708A80" />
+            <SolidColorBrush x:Key="DatePickerButtonBorderBrushPressed" Color="#708A80" />
+            <SolidColorBrush x:Key="DatePickerButtonBorderBrushDisabled" Color="#3A4F47" />
+            <SolidColorBrush x:Key="DatePickerButtonForeground" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="DatePickerButtonForegroundPointerOver" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="DatePickerButtonForegroundPressed" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="DatePickerButtonForegroundDisabled" Color="#A6BAB2" />
+            <SolidColorBrush x:Key="DatePickerSpacerFill" Color="#3A4F47" />
+            <SolidColorBrush x:Key="DatePickerSpacerFillDisabled" Color="#3A4F47" />
+            <SolidColorBrush x:Key="DatePickerFlyoutPresenterBackground" Color="#2E4039" />
+            <SolidColorBrush x:Key="DatePickerFlyoutPresenterBorderBrush" Color="#3A4F47" />
+            <SolidColorBrush x:Key="DatePickerFlyoutPresenterHighlightFill" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="TimePickerButtonBackground" Color="#2A3B34" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver" Color="#2F433B" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundDisabled" Color="#22302B" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrush" Color="#3A4F47" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver" Color="#708A80" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPressed" Color="#708A80" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushDisabled" Color="#3A4F47" />
+            <SolidColorBrush x:Key="TimePickerButtonForeground" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="TimePickerButtonForegroundPointerOver" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="TimePickerButtonForegroundPressed" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="TimePickerButtonForegroundDisabled" Color="#A6BAB2" />
+            <SolidColorBrush x:Key="TimePickerSpacerFill" Color="#3A4F47" />
+            <SolidColorBrush x:Key="TimePickerFlyoutPresenterBackground" Color="#2E4039" />
+            <SolidColorBrush x:Key="TimePickerFlyoutPresenterBorderBrush" Color="#3A4F47" />
+            <SolidColorBrush x:Key="TimePickerFlyoutPresenterHighlightFill" Color="#2A5A4B" />
+            <Color x:Key="ScrollBarThumbBackgroundColor">#708A80</Color>
+            <Color x:Key="ScrollBarPanningThumbBackgroundColor">#708A80</Color>
+            <SolidColorBrush x:Key="ScrollBarBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#A6BAB2" />
+            <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="#3A4F47" />
+            <SolidColorBrush x:Key="ScrollBarTrackFill" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#2A3B34" />
+            <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarForeground" Color="#708A80" />
+            <SolidColorBrush x:Key="ScrollBarBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackgroundPointerOver" Color="#2A3B34" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackgroundPressed" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackgroundDisabled" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarButtonBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ScrollBarButtonArrowForeground" Color="#A6BAB2" />
+            <SolidColorBrush x:Key="ScrollBarButtonArrowForegroundPointerOver" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="ScrollBarButtonArrowForegroundPressed" Color="#DCE8E2" />
+            <SolidColorBrush x:Key="ScrollBarButtonArrowForegroundDisabled" Color="#3A4F47" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
-    <FontFamily x:Key="FontFamily">Cantarell,Adwaita Sans,Noto Sans,DejaVu Sans,sans-serif</FontFamily>
-    <FontFamily x:Key="MonospaceFont">Fira Code,DejaVu Sans Mono,monospace</FontFamily>
+    <FontFamily x:Key="FontFamily">Inter, Inter Display, Cantarell, Noto Sans, DejaVu Sans, sans-serif</FontFamily>
+    <FontFamily x:Key="MonospaceFont">Cascadia Code, Fira Code, DejaVu Sans Mono, Noto Sans Mono, monospace</FontFamily>
 
-    <x:Double x:Key="FontSize">13</x:Double>
+    <x:Double x:Key="FontSizeCaption">12</x:Double>
+    <x:Double x:Key="FontSizeSmall">13</x:Double>
+    <x:Double x:Key="FontSize">14</x:Double>
+    <x:Double x:Key="FontSizeSection">16</x:Double>
+    <x:Double x:Key="FontSizeTitle">20</x:Double>
+    <x:Double x:Key="FontSizeDisplay">28</x:Double>
 
     <x:Double x:Key="IconSize">16</x:Double>
+    <x:Double x:Key="IconSizeLarge">20</x:Double>
 
+    <x:Double x:Key="Spacing1">4</x:Double>
+    <x:Double x:Key="Spacing2">8</x:Double>
+    <x:Double x:Key="Spacing3">12</x:Double>
+    <x:Double x:Key="Spacing4">16</x:Double>
+    <x:Double x:Key="Spacing5">24</x:Double>
+    <x:Double x:Key="Spacing6">32</x:Double>
+    <x:Double x:Key="Spacing7">48</x:Double>
     <x:Double x:Key="SpacingSmall">8</x:Double>
     <x:Double x:Key="SpacingMedium">12</x:Double>
     <x:Double x:Key="SpacingLarge">16</x:Double>
 
     <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
-    <CornerRadius x:Key="SurfaceCornerRadius">10</CornerRadius>
+    <CornerRadius x:Key="SurfaceCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="DialogCornerRadius">12</CornerRadius>
+    <CornerRadius x:Key="PillCornerRadius">9999</CornerRadius>
+
+    <x:Double x:Key="ControlHeight">32</x:Double>
+    <x:Double x:Key="HeaderBarHeight">48</x:Double>
+    <x:Double x:Key="ToolButtonSize">34</x:Double>
+    <x:Double x:Key="FieldHeight">34</x:Double>
+    <Thickness x:Key="ControlPadding">12,6</Thickness>
+    <Thickness x:Key="ControlPaddingSmall">8,4</Thickness>
+    <Thickness x:Key="FieldPadding">10,6</Thickness>
+    <Thickness x:Key="FlatButtonPadding">10,5</Thickness>
+    <Thickness x:Key="ListItemPadding">10,8</Thickness>
+    <Thickness x:Key="ListItemMargin">2,1</Thickness>
+    <Thickness x:Key="MenuItemPadding">12,7</Thickness>
+    <Thickness x:Key="TabItemPadding">14,9</Thickness>
+    <Thickness x:Key="CardPadding">16</Thickness>
+    <Thickness x:Key="DialogPadding">20</Thickness>
+    <Thickness x:Key="ChipPadding">8,3</Thickness>
+    <Thickness x:Key="ToolTipPadding">8,5</Thickness>
+    <Thickness x:Key="ComboBoxPadding">10,6</Thickness>
+    <Thickness x:Key="ExpanderHeaderPadding">12,8</Thickness>
+    <x:Double x:Key="CalendarFontSize">14</x:Double>
+    <x:Double x:Key="CalendarDayButtonFontSize">13</x:Double>
+    <x:Double x:Key="CalendarWeekNumberFontSize">12</x:Double>
+    <x:Double x:Key="CalendarButtonMinHeight">28</x:Double>
+    <x:Double x:Key="CalendarButtonMinWidth">28</x:Double>
+    <x:Double x:Key="CalendarDatePickerMinHeight">34</x:Double>
+    <x:Double x:Key="CalendarDatePickerCurrentDayFontSize">13</x:Double>
+    <x:Double x:Key="ScrollBarSize">10</x:Double>
+    <Thickness x:Key="DatePickerHostPadding">0</Thickness>
+    <Thickness x:Key="DatePickerHostMonthPadding">0</Thickness>
+    <Thickness x:Key="TimePickerHostPadding">0</Thickness>
+    <CornerRadius x:Key="WindowCornerRadius">12</CornerRadius>
 </ResourceDictionary>
