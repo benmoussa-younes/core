@@ -49,223 +49,264 @@
     <Style Selector="TextBlock.sampleSmall">
       <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
     </Style>
-    <Style Selector="TextBlock.section">
-      <Setter Property="FontSize" Value="{DynamicResource FontSizeSection}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
     <Style Selector="TextBlock.sampleCaption">
       <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
       <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
     </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeSection}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.demoBox">
+      <Setter Property="Background" Value="{DynamicResource RaisedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="Padding" Value="10,8" />
+    </Style>
   </UserControl.Styles>
 
-  <DockPanel>
-    <Border DockPanel.Dock="Top"
-            Background="{DynamicResource SurfaceBrush}"
-            BorderBrush="{DynamicResource BorderBrush}"
-            BorderThickness="0,0,0,1"
-            Padding="16,10">
-      <DockPanel>
-        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <Path Classes="icon" Data="{StaticResource IconPalette}" />
-          <TextBlock Text="Core.UI Showcase" Classes="title" VerticalAlignment="Center" />
-          <TextBlock Text="Verdant Signal" Classes="muted" VerticalAlignment="Center" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Center">
-          <TextBlock x:Name="ThemeStateText" Classes="muted" VerticalAlignment="Center" />
-          <RadioButton x:Name="SystemRadio" Content="System" GroupName="ShowcaseTheme" />
-          <RadioButton x:Name="LightRadio" Content="Light" GroupName="ShowcaseTheme" />
-          <RadioButton x:Name="DarkRadio" Content="Dark" GroupName="ShowcaseTheme" />
-        </StackPanel>
-      </DockPanel>
-    </Border>
-
-    <TabControl Margin="16,8,16,16">
-      <TabItem Header="Theme">
-        <Grid ColumnDefinitions="*,*" Margin="0,12,0,0">
-          <ThemeVariantScope Grid.Column="0" RequestedThemeVariant="Light" Margin="0,0,8,0">
-            <Border Background="{DynamicResource PageBrush}"
-                    BorderBrush="{DynamicResource RuleBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource SurfaceCornerRadius}"
-                    Padding="14">
-              <StackPanel Spacing="8">
+  <TabControl Margin="16,8,16,16">
+    <TabItem Header="Theme">
+      <Grid ColumnDefinitions="*,*" Margin="0,12,0,0">
+        <ThemeVariantScope Grid.Column="0" RequestedThemeVariant="Light" Margin="0,0,8,0">
+          <Border Background="{DynamicResource PageBrush}"
+                  BorderBrush="{DynamicResource RuleBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource SurfaceCornerRadius}"
+                  Padding="14">
+            <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="10">
                 <TextBlock Text="Light" Classes="title" Foreground="{DynamicResource InkBrush}" />
-                <ScrollViewer MaxHeight="420">
-                  <WrapPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource PageBrush}" /><TextBlock Classes="swatchKey" Text="Page" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CardBrush}" /><TextBlock Classes="swatchKey" Text="Card" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RaisedBrush}" /><TextBlock Classes="swatchKey" Text="Raised" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InkBrush}" /><TextBlock Classes="swatchKey" Text="Ink" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InkMutedBrush}" /><TextBlock Classes="swatchKey" Text="InkMuted" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RuleBrush}" /><TextBlock Classes="swatchKey" Text="Rule" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RuleStrongBrush}" /><TextBlock Classes="swatchKey" Text="RuleStrong" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentBrush}" /><TextBlock Classes="swatchKey" Text="Accent" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentStrongBrush}" /><TextBlock Classes="swatchKey" Text="AccentStrong" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentWashBrush}" /><TextBlock Classes="swatchKey" Text="AccentWash" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource OnAccentBrush}" /><TextBlock Classes="swatchKey" Text="OnAccent" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource FocusBrush}" /><TextBlock Classes="swatchKey" Text="Focus" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource HoverBrush}" /><TextBlock Classes="swatchKey" Text="Hover" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SelectionBrush}" /><TextBlock Classes="swatchKey" Text="Selection" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource WarnBrush}" /><TextBlock Classes="swatchKey" Text="Warn" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource WarnWashBrush}" /><TextBlock Classes="swatchKey" Text="WarnWash" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource DangerBrush}" /><TextBlock Classes="swatchKey" Text="Danger" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource DangerWashBrush}" /><TextBlock Classes="swatchKey" Text="DangerWash" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SuccessBrush}" /><TextBlock Classes="swatchKey" Text="Success" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SuccessWashBrush}" /><TextBlock Classes="swatchKey" Text="SuccessWash" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CodeBgBrush}" /><TextBlock Classes="swatchKey" Text="CodeBg" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CodeInkBrush}" /><TextBlock Classes="swatchKey" Text="CodeInk" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InlineBgBrush}" /><TextBlock Classes="swatchKey" Text="InlineBg" /></StackPanel>
-                  </WrapPanel>
-                </ScrollViewer>
+                <TextBlock x:Name="LightStateText" Classes="muted" VerticalAlignment="Center" Text="active" />
               </StackPanel>
-            </Border>
-          </ThemeVariantScope>
+              <ScrollViewer MaxHeight="440">
+                <WrapPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource PageBrush}" /><TextBlock Classes="swatchKey" Text="Page" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CardBrush}" /><TextBlock Classes="swatchKey" Text="Card" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RaisedBrush}" /><TextBlock Classes="swatchKey" Text="Raised" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource OverlayBrush}" /><TextBlock Classes="swatchKey" Text="Overlay" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InkBrush}" /><TextBlock Classes="swatchKey" Text="Ink" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InkMutedBrush}" /><TextBlock Classes="swatchKey" Text="InkMuted" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RuleBrush}" /><TextBlock Classes="swatchKey" Text="Rule" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RuleStrongBrush}" /><TextBlock Classes="swatchKey" Text="RuleStrong" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentBrush}" /><TextBlock Classes="swatchKey" Text="Accent" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentStrongBrush}" /><TextBlock Classes="swatchKey" Text="AccentStrong" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentWashBrush}" /><TextBlock Classes="swatchKey" Text="AccentWash" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource OnAccentBrush}" /><TextBlock Classes="swatchKey" Text="OnAccent" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource FocusBrush}" /><TextBlock Classes="swatchKey" Text="Focus" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource HoverBrush}" /><TextBlock Classes="swatchKey" Text="Hover" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SelectionBrush}" /><TextBlock Classes="swatchKey" Text="Selection" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource WarnBrush}" /><TextBlock Classes="swatchKey" Text="Warn" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource WarnWashBrush}" /><TextBlock Classes="swatchKey" Text="WarnWash" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource DangerBrush}" /><TextBlock Classes="swatchKey" Text="Danger" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource DangerWashBrush}" /><TextBlock Classes="swatchKey" Text="DangerWash" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SuccessBrush}" /><TextBlock Classes="swatchKey" Text="Success" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SuccessWashBrush}" /><TextBlock Classes="swatchKey" Text="SuccessWash" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CodeBgBrush}" /><TextBlock Classes="swatchKey" Text="CodeBg" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CodeInkBrush}" /><TextBlock Classes="swatchKey" Text="CodeInk" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InlineBgBrush}" /><TextBlock Classes="swatchKey" Text="InlineBg" /></StackPanel>
+                </WrapPanel>
+              </ScrollViewer>
+            </StackPanel>
+          </Border>
+        </ThemeVariantScope>
 
-          <ThemeVariantScope Grid.Column="1" RequestedThemeVariant="Dark" Margin="8,0,0,0">
-            <Border Background="{DynamicResource PageBrush}"
-                    BorderBrush="{DynamicResource RuleBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource SurfaceCornerRadius}"
-                    Padding="14">
-              <StackPanel Spacing="8">
+        <ThemeVariantScope Grid.Column="1" RequestedThemeVariant="Dark" Margin="8,0,0,0">
+          <Border Background="{DynamicResource PageBrush}"
+                  BorderBrush="{DynamicResource RuleBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource SurfaceCornerRadius}"
+                  Padding="14">
+            <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="10">
                 <TextBlock Text="Dark" Classes="title" Foreground="{DynamicResource InkBrush}" />
-                <ScrollViewer MaxHeight="420">
-                  <WrapPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource PageBrush}" /><TextBlock Classes="swatchKey" Text="Page" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CardBrush}" /><TextBlock Classes="swatchKey" Text="Card" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RaisedBrush}" /><TextBlock Classes="swatchKey" Text="Raised" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InkBrush}" /><TextBlock Classes="swatchKey" Text="Ink" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InkMutedBrush}" /><TextBlock Classes="swatchKey" Text="InkMuted" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RuleBrush}" /><TextBlock Classes="swatchKey" Text="Rule" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RuleStrongBrush}" /><TextBlock Classes="swatchKey" Text="RuleStrong" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentBrush}" /><TextBlock Classes="swatchKey" Text="Accent" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentStrongBrush}" /><TextBlock Classes="swatchKey" Text="AccentStrong" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentWashBrush}" /><TextBlock Classes="swatchKey" Text="AccentWash" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource OnAccentBrush}" /><TextBlock Classes="swatchKey" Text="OnAccent" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource FocusBrush}" /><TextBlock Classes="swatchKey" Text="Focus" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource HoverBrush}" /><TextBlock Classes="swatchKey" Text="Hover" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SelectionBrush}" /><TextBlock Classes="swatchKey" Text="Selection" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource WarnBrush}" /><TextBlock Classes="swatchKey" Text="Warn" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource WarnWashBrush}" /><TextBlock Classes="swatchKey" Text="WarnWash" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource DangerBrush}" /><TextBlock Classes="swatchKey" Text="Danger" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource DangerWashBrush}" /><TextBlock Classes="swatchKey" Text="DangerWash" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SuccessBrush}" /><TextBlock Classes="swatchKey" Text="Success" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SuccessWashBrush}" /><TextBlock Classes="swatchKey" Text="SuccessWash" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CodeBgBrush}" /><TextBlock Classes="swatchKey" Text="CodeBg" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CodeInkBrush}" /><TextBlock Classes="swatchKey" Text="CodeInk" /></StackPanel>
-                    <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InlineBgBrush}" /><TextBlock Classes="swatchKey" Text="InlineBg" /></StackPanel>
-                  </WrapPanel>
-                </ScrollViewer>
+                <TextBlock x:Name="DarkStateText" Classes="muted" VerticalAlignment="Center" Text="active" />
               </StackPanel>
-            </Border>
-          </ThemeVariantScope>
-        </Grid>
-      </TabItem>
+              <ScrollViewer MaxHeight="440">
+                <WrapPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource PageBrush}" /><TextBlock Classes="swatchKey" Text="Page" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CardBrush}" /><TextBlock Classes="swatchKey" Text="Card" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RaisedBrush}" /><TextBlock Classes="swatchKey" Text="Raised" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource OverlayBrush}" /><TextBlock Classes="swatchKey" Text="Overlay" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InkBrush}" /><TextBlock Classes="swatchKey" Text="Ink" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InkMutedBrush}" /><TextBlock Classes="swatchKey" Text="InkMuted" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RuleBrush}" /><TextBlock Classes="swatchKey" Text="Rule" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource RuleStrongBrush}" /><TextBlock Classes="swatchKey" Text="RuleStrong" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentBrush}" /><TextBlock Classes="swatchKey" Text="Accent" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentStrongBrush}" /><TextBlock Classes="swatchKey" Text="AccentStrong" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource AccentWashBrush}" /><TextBlock Classes="swatchKey" Text="AccentWash" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource OnAccentBrush}" /><TextBlock Classes="swatchKey" Text="OnAccent" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource FocusBrush}" /><TextBlock Classes="swatchKey" Text="Focus" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource HoverBrush}" /><TextBlock Classes="swatchKey" Text="Hover" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SelectionBrush}" /><TextBlock Classes="swatchKey" Text="Selection" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource WarnBrush}" /><TextBlock Classes="swatchKey" Text="Warn" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource WarnWashBrush}" /><TextBlock Classes="swatchKey" Text="WarnWash" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource DangerBrush}" /><TextBlock Classes="swatchKey" Text="Danger" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource DangerWashBrush}" /><TextBlock Classes="swatchKey" Text="DangerWash" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SuccessBrush}" /><TextBlock Classes="swatchKey" Text="Success" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource SuccessWashBrush}" /><TextBlock Classes="swatchKey" Text="SuccessWash" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CodeBgBrush}" /><TextBlock Classes="swatchKey" Text="CodeBg" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource CodeInkBrush}" /><TextBlock Classes="swatchKey" Text="CodeInk" /></StackPanel>
+                  <StackPanel Classes="swatchItem"><Border Classes="swatch" Background="{DynamicResource InlineBgBrush}" /><TextBlock Classes="swatchKey" Text="InlineBg" /></StackPanel>
+                </WrapPanel>
+              </ScrollViewer>
+            </StackPanel>
+          </Border>
+        </ThemeVariantScope>
+      </Grid>
+    </TabItem>
 
-      <TabItem Header="Buttons">
-        <ScrollViewer>
-          <StackPanel Spacing="18" Margin="0,14,0,0">
-            <TextBlock Text="Button roles and states" Classes="title" />
-            <WrapPanel>
-              <Button Content="Save" Classes="primary" Margin="0,0,8,8" />
-              <Button Content="Cancel" Margin="0,0,8,8" />
-              <Button Content="Flat" Classes="flat" Margin="0,0,8,8" />
-              <Button Content="Delete" Classes="destructive" Margin="0,0,8,8" />
-              <Button Content="Disabled" IsEnabled="False" Margin="0,0,8,8" />
-              <ToggleButton Content="Toggle" Margin="0,0,8,8" />
-              <ToggleButton Content="Checked toggle" IsChecked="True" Margin="0,0,8,8" />
-            </WrapPanel>
-            <TextBlock Text="Toolbar glyphs" Classes="section" />
-            <Border Background="{DynamicResource SurfaceBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource SurfaceCornerRadius}"
-                    Padding="6"
-                    HorizontalAlignment="Left">
-              <StackPanel Orientation="Horizontal" Spacing="2">
-                <Button Classes="tool" ToolTip.Tip="New"><Path Classes="icon" Data="{StaticResource IconNew}" /></Button>
-                <Button Classes="tool" ToolTip.Tip="Open"><Path Classes="icon" Data="{StaticResource IconOpen}" /></Button>
-                <Button Classes="tool" ToolTip.Tip="Save"><Path Classes="icon" Data="{StaticResource IconSave}" /></Button>
-                <Border Classes="toolSeparator" />
-                <Button Classes="tool" ToolTip.Tip="Find"><Path Classes="icon" Data="{StaticResource IconFind}" /></Button>
-                <ToggleButton Classes="tool" IsChecked="True" ToolTip.Tip="Macro"><Path Classes="icon" Data="{StaticResource IconMacro}" /></ToggleButton>
-                <Border Classes="toolSeparator" />
-                <Button Classes="tool" ToolTip.Tip="Settings"><Path Classes="icon" Data="{StaticResource IconSettings}" /></Button>
-              </StackPanel>
-            </Border>
-            <TextBlock Text="Text links" Classes="section" />
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <HyperlinkButton Content="Documentation" />
-              <HyperlinkButton Content="Source" />
-            </StackPanel>
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+    <TabItem Header="Buttons">
+      <ScrollViewer>
+        <StackPanel Spacing="16" Margin="0,14,0,0">
+          <TextBlock Text="Button roles and states" Classes="title" />
+          <WrapPanel>
+            <Button Content="Save" Classes="primary" Margin="0,0,8,8" />
+            <Button Content="Cancel" Margin="0,0,8,8" />
+            <Button Content="Flat" Classes="flat" Margin="0,0,8,8" />
+            <Button Content="Delete" Classes="destructive" Margin="0,0,8,8" />
+            <Button Content="Disabled" IsEnabled="False" Margin="0,0,8,8" />
+            <RepeatButton Content="Repeat" Margin="0,0,8,8" />
+            <ToggleButton Content="Toggle" Margin="0,0,8,8" />
+            <ToggleButton Content="Checked toggle" IsChecked="True" Margin="0,0,8,8" />
+            <DropDownButton Content="Drop-down" Margin="0,0,8,8">
+              <DropDownButton.Flyout>
+                <MenuFlyout>
+                  <MenuItem Header="First option" />
+                  <MenuItem Header="Second option" />
+                  <Separator />
+                  <MenuItem Header="Disabled option" IsEnabled="False" />
+                </MenuFlyout>
+              </DropDownButton.Flyout>
+            </DropDownButton>
+            <SplitButton Content="Split action" Margin="0,0,8,8">
+              <SplitButton.Flyout>
+                <MenuFlyout>
+                  <MenuItem Header="Split option A" />
+                  <MenuItem Header="Split option B" />
+                </MenuFlyout>
+              </SplitButton.Flyout>
+            </SplitButton>
+          </WrapPanel>
 
-      <TabItem Header="Inputs">
-        <ScrollViewer>
-          <StackPanel Spacing="4" Margin="0,14,0,0" MaxWidth="560" HorizontalAlignment="Left">
-            <TextBlock Text="Text fields" Classes="title" Margin="0,0,0,10" />
-            <StackPanel Classes="labeled">
-              <TextBlock Text="Default" Classes="label" />
-              <TextBox Text="Typed value" />
-            </StackPanel>
-            <StackPanel Classes="labeled">
-              <TextBlock Text="Watermark" Classes="label" />
-              <TextBox PlaceholderText="Search the workspace" />
-            </StackPanel>
-            <StackPanel Classes="labeled">
-              <TextBlock Text="Invalid" Classes="label" />
-              <TextBox Text="bad value" Classes="invalid" />
-              <TextBlock Text="This value is not valid." Classes="error" FontSize="{DynamicResource FontSizeCaption}" />
-            </StackPanel>
-            <StackPanel Classes="labeled">
-              <TextBlock Text="Password" Classes="label" />
-              <TextBox PasswordChar="•" Text="secret" />
-            </StackPanel>
-            <StackPanel Classes="labeled">
-              <TextBlock Text="Multiline" Classes="label" />
-              <TextBox AcceptsReturn="True" Height="84" Text="One line&#10;Two lines" />
-            </StackPanel>
-            <TextBlock Text="Choices" Classes="title" Margin="0,12,0,10" />
-            <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,10">
-              <CheckBox Content="Checked" IsChecked="True" />
-              <CheckBox Content="Unchecked" />
-              <CheckBox Content="Disabled" IsEnabled="False" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,10">
-              <RadioButton Content="First" GroupName="Sample" IsChecked="True" />
-              <RadioButton Content="Second" GroupName="Sample" />
-            </StackPanel>
-            <StackPanel Classes="labeled">
-              <TextBlock Text="Combo box" Classes="label" />
-              <ComboBox SelectedIndex="0" Width="260" HorizontalAlignment="Left">
-                <ComboBoxItem Content="Automatic" />
-                <ComboBoxItem Content="Light" />
-                <ComboBoxItem Content="Dark" />
-              </ComboBox>
-            </StackPanel>
-            <StackPanel Classes="labeled">
-              <TextBlock Text="Slider and progress" Classes="label" />
-              <Slider Value="40" Minimum="0" Maximum="100" Width="260" HorizontalAlignment="Left" Margin="0,6,0,8" />
-              <ProgressBar Value="60" Maximum="100" Width="260" HorizontalAlignment="Left" />
-              <ProgressBar IsIndeterminate="True" Width="260" HorizontalAlignment="Left" Margin="0,8,0,0" />
-            </StackPanel>
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-
-      <TabItem Header="Lists">
-        <Grid ColumnDefinitions="280,*" Margin="0,14,0,0">
-          <Border Grid.Column="0"
-                  Background="{DynamicResource SurfaceBrush}"
+          <TextBlock Text="Toolbar glyphs" Classes="section" />
+          <Border Background="{DynamicResource SurfaceBrush}"
                   BorderBrush="{DynamicResource BorderBrush}"
                   BorderThickness="1"
                   CornerRadius="{DynamicResource SurfaceCornerRadius}"
-                  Height="260"
-                  VerticalAlignment="Top"
-                  Margin="0,0,16,0">
+                  Padding="6"
+                  HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes="tool" ToolTip.Tip="New"><Path Classes="icon" Data="{StaticResource IconNew}" /></Button>
+              <Button Classes="tool" ToolTip.Tip="Open"><Path Classes="icon" Data="{StaticResource IconOpen}" /></Button>
+              <Button Classes="tool" ToolTip.Tip="Save"><Path Classes="icon" Data="{StaticResource IconSave}" /></Button>
+              <Border Classes="toolSeparator" />
+              <Button Classes="tool" ToolTip.Tip="Find"><Path Classes="icon" Data="{StaticResource IconFind}" /></Button>
+              <ToggleButton Classes="tool" IsChecked="True" ToolTip.Tip="Macro"><Path Classes="icon" Data="{StaticResource IconMacro}" /></ToggleButton>
+              <Border Classes="toolSeparator" />
+              <Button Classes="tool" ToolTip.Tip="Settings"><Path Classes="icon" Data="{StaticResource IconSettings}" /></Button>
+            </StackPanel>
+          </Border>
+
+          <TextBlock Text="Text links" Classes="section" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <HyperlinkButton Content="Documentation" />
+            <HyperlinkButton Content="Source" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="Inputs">
+      <ScrollViewer>
+        <StackPanel Spacing="4" Margin="0,14,0,0" MaxWidth="620" HorizontalAlignment="Left">
+          <TextBlock Text="Text fields" Classes="title" Margin="0,0,0,10" />
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Default" Classes="label" />
+            <TextBox Text="Typed value" />
+          </StackPanel>
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Placeholder" Classes="label" />
+            <TextBox PlaceholderText="Search the workspace" />
+          </StackPanel>
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Invalid" Classes="label" />
+            <TextBox Text="bad value" Classes="invalid" />
+            <TextBlock Text="This value is not valid." Classes="error" FontSize="{DynamicResource FontSizeCaption}" />
+          </StackPanel>
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Password" Classes="label" />
+            <TextBox PasswordChar="•" Text="secret" />
+          </StackPanel>
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Multiline" Classes="label" />
+            <TextBox AcceptsReturn="True" Height="76" Text="One line&#10;Two lines" />
+          </StackPanel>
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Auto-complete" Classes="label" />
+            <AutoCompleteBox x:Name="AutoCompleteSample" PlaceholderText="Pick a value" Width="260" HorizontalAlignment="Left" />
+          </StackPanel>
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Numeric" Classes="label" />
+            <NumericUpDown Value="2" Minimum="0" Maximum="10" Increment="1" Width="160" HorizontalAlignment="Left" />
+          </StackPanel>
+
+          <TextBlock Text="Choices" Classes="title" Margin="0,12,0,10" />
+          <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,10">
+            <CheckBox Content="Checked" IsChecked="True" />
+            <CheckBox Content="Unchecked" />
+            <CheckBox Content="Disabled" IsEnabled="False" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,10">
+            <RadioButton Content="First" GroupName="Sample" IsChecked="True" />
+            <RadioButton Content="Second" GroupName="Sample" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,10">
+            <ToggleSwitch IsChecked="True" OnContent="On" OffContent="Off" />
+            <ToggleSwitch IsChecked="False" OnContent="On" OffContent="Off" />
+          </StackPanel>
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Combo box" Classes="label" />
+            <ComboBox SelectedIndex="0" Width="260" HorizontalAlignment="Left">
+              <ComboBoxItem Content="Automatic" />
+              <ComboBoxItem Content="Light" />
+              <ComboBoxItem Content="Dark" />
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Slider" Classes="label" />
+            <Slider Value="40" Minimum="0" Maximum="100" Width="260" HorizontalAlignment="Left" Margin="0,6,0,4" />
+          </StackPanel>
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Progress" Classes="label" />
+            <ProgressBar Value="60" Maximum="100" Width="260" HorizontalAlignment="Left" />
+            <ProgressBar IsIndeterminate="True" Width="260" HorizontalAlignment="Left" Margin="0,8,0,0" />
+          </StackPanel>
+          <StackPanel Classes="labeled">
+            <TextBlock Text="Calendar and pickers" Classes="label" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Calendar />
+              <StackPanel Spacing="10" Width="220">
+                <DatePicker />
+                <TimePicker />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="Collections">
+      <Grid ColumnDefinitions="280,*" Margin="0,14,0,0">
+        <StackPanel Grid.Column="0" Spacing="14" Margin="0,0,16,0">
+          <TextBlock Text="List box" Classes="title" />
+          <Border Background="{DynamicResource SurfaceBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource SurfaceCornerRadius}"
+                  Height="180"
+                  VerticalAlignment="Top">
             <ListBox>
               <ListBoxItem Content="Watch list" IsSelected="True" />
               <ListBoxItem Content="Duplicates" />
@@ -274,8 +315,322 @@
               <ListBoxItem Content="Preferences" />
             </ListBox>
           </Border>
-          <StackPanel Grid.Column="1" Spacing="12" VerticalAlignment="Top">
-            <TextBlock Text="Expander" Classes="title" />
+          <TextBlock Text="Tree view" Classes="title" />
+          <Border Background="{DynamicResource SurfaceBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource SurfaceCornerRadius}"
+                  Height="170"
+                  VerticalAlignment="Top">
+            <TreeView>
+              <TreeViewItem Header="Workspace" IsExpanded="True">
+                <TreeViewItem Header="Documents" />
+                <TreeViewItem Header="Records" />
+                <TreeViewItem Header="Attachments">
+                  <TreeViewItem Header="Logo.png" />
+                  <TreeViewItem Header="Notes.md" />
+                </TreeViewItem>
+              </TreeViewItem>
+            </TreeView>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Spacing="14">
+          <TextBlock Text="Items control" Classes="title" />
+          <Border Background="{DynamicResource SurfaceBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource SurfaceCornerRadius}"
+                  Padding="12">
+            <ItemsControl>
+              <TextBlock Text="First repeated row" Margin="0,2" />
+              <TextBlock Text="Second repeated row" Margin="0,2" />
+              <TextBlock Text="Third repeated row" Margin="0,2" />
+            </ItemsControl>
+          </Border>
+
+          <TextBlock Text="Scroll viewer with visible scroll bars" Classes="title" />
+          <Border Background="{DynamicResource SurfaceBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource SurfaceCornerRadius}"
+                  Padding="6">
+            <ScrollViewer Height="200"
+                          HorizontalScrollBarVisibility="Visible"
+                          VerticalScrollBarVisibility="Visible">
+              <StackPanel Width="1200" Spacing="6">
+                <TextBlock Text="Wide content scrolls horizontally and vertically." Margin="8,8,0,0" />
+                <TextBlock Text="Row 02 — the scroll bars use the shared thumb, track and hover tokens." Margin="8,0,0,0" />
+                <TextBlock Text="Row 03 — the thumb is RuleStrong at rest, InkMuted on hover, Ink when pressed." Margin="8,0,0,0" />
+                <TextBlock Text="Row 04" Margin="8,0,0,0" />
+                <TextBlock Text="Row 05" Margin="8,0,0,0" />
+                <TextBlock Text="Row 06" Margin="8,0,0,0" />
+                <TextBlock Text="Row 07" Margin="8,0,0,0" />
+                <TextBlock Text="Row 08" Margin="8,0,0,0" />
+                <TextBlock Text="Row 09" Margin="8,0,0,0" />
+                <TextBlock Text="Row 10 — end of the wide, tall sample." Margin="8,0,8,8" />
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </TabItem>
+
+    <TabItem Header="Containers">
+      <ScrollViewer>
+        <WrapPanel Margin="0,14,0,0">
+          <StackPanel Width="320" Spacing="10" Margin="0,0,18,18">
+            <TextBlock Text="Border and StackPanel" Classes="section" />
+            <Border Classes="demoBox">
+              <StackPanel Orientation="Vertical" Spacing="4">
+                <TextBlock Text="Border → StackPanel column" />
+                <TextBlock Text="Second row" Classes="muted" />
+              </StackPanel>
+            </Border>
+            <Border Classes="demoBox">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Border Classes="demoBox"><TextBlock Text="A" /></Border>
+                <Border Classes="demoBox"><TextBlock Text="B" /></Border>
+                <Border Classes="demoBox"><TextBlock Text="C" /></Border>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="DockPanel" Classes="section" />
+            <Border Classes="demoBox" Height="96">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" Background="{DynamicResource AccentWashBrush}" Padding="6"><TextBlock Text="Top" /></Border>
+                <Border DockPanel.Dock="Left" Background="{DynamicResource InlineBgBrush}" Padding="6"><TextBlock Text="Left" /></Border>
+                <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentWashBrush}" Padding="6"><TextBlock Text="Bottom" /></Border>
+                <Border Background="{DynamicResource SelectionBrush}" Padding="6"><TextBlock Text="Fill" /></Border>
+              </DockPanel>
+            </Border>
+            <TextBlock Text="Grid and GridSplitter" Classes="section" />
+            <Grid ColumnDefinitions="*,4,*" Height="90">
+              <Border Grid.Column="0" Classes="demoBox"><TextBlock Text="Column 1" /></Border>
+              <GridSplitter Grid.Column="1" Background="{DynamicResource RuleBrush}" />
+              <Border Grid.Column="2" Classes="demoBox"><TextBlock Text="Column 2" /></Border>
+            </Grid>
+            <TextBlock Text="SplitView" Classes="section" />
+            <SplitView IsPaneOpen="True" OpenPaneLength="110" DisplayMode="Inline" Height="110">
+              <SplitView.Pane>
+                <Border Background="{DynamicResource CardBrush}" Padding="10">
+                  <TextBlock Text="Pane" />
+                </Border>
+              </SplitView.Pane>
+              <Border Background="{DynamicResource RaisedBrush}" Padding="10">
+                <TextBlock Text="SplitView content" />
+              </Border>
+            </SplitView>
+          </StackPanel>
+
+          <StackPanel Width="320" Spacing="10" Margin="0,0,18,18">
+            <TextBlock Text="WrapPanel" Classes="section" />
+            <Border Classes="demoBox">
+              <WrapPanel>
+                <Border Classes="demoBox" Margin="2"><TextBlock Text="One" /></Border>
+                <Border Classes="demoBox" Margin="2"><TextBlock Text="Two" /></Border>
+                <Border Classes="demoBox" Margin="2"><TextBlock Text="Three" /></Border>
+                <Border Classes="demoBox" Margin="2"><TextBlock Text="Four" /></Border>
+                <Border Classes="demoBox" Margin="2"><TextBlock Text="Five" /></Border>
+              </WrapPanel>
+            </Border>
+            <TextBlock Text="UniformGrid" Classes="section" />
+            <Border Classes="demoBox" Padding="4">
+              <UniformGrid Rows="2" Columns="3">
+                <Border Classes="demoBox" Margin="3"><TextBlock Text="1" /></Border>
+                <Border Classes="demoBox" Margin="3"><TextBlock Text="2" /></Border>
+                <Border Classes="demoBox" Margin="3"><TextBlock Text="3" /></Border>
+                <Border Classes="demoBox" Margin="3"><TextBlock Text="4" /></Border>
+                <Border Classes="demoBox" Margin="3"><TextBlock Text="5" /></Border>
+                <Border Classes="demoBox" Margin="3"><TextBlock Text="6" /></Border>
+              </UniformGrid>
+            </Border>
+            <TextBlock Text="Canvas" Classes="section" />
+            <Border Classes="demoBox" Padding="0" Height="96">
+              <Canvas>
+                <Border Canvas.Left="14" Canvas.Top="12" Classes="demoBox"><TextBlock Text="Canvas 14,12" /></Border>
+                <Border Canvas.Left="170" Canvas.Top="46" Background="{DynamicResource AccentWashBrush}" BorderBrush="{DynamicResource RuleBrush}" BorderThickness="1" CornerRadius="6" Padding="8"><TextBlock Text="Canvas 170,46" /></Border>
+              </Canvas>
+            </Border>
+            <TextBlock Text="RelativePanel" Classes="section" />
+            <Border Classes="demoBox" Height="92">
+              <RelativePanel>
+                <Border x:Name="RelativeAnchor" Classes="demoBox"><TextBlock Text="Anchor" /></Border>
+                <Border RelativePanel.RightOf="RelativeAnchor" Classes="demoBox" Margin="6,0,0,0"><TextBlock Text="RightOf" /></Border>
+                <Border RelativePanel.Below="RelativeAnchor" Classes="demoBox" Margin="0,6,0,0"><TextBlock Text="Below" /></Border>
+              </RelativePanel>
+            </Border>
+            <TextBlock Text="Viewbox and Panel" Classes="section" />
+            <Border Classes="demoBox" Height="80">
+              <Viewbox Width="140" Height="50" Stretch="Uniform">
+                <TextBlock Text="Viewbox" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+              </Viewbox>
+            </Border>
+            <Border Classes="demoBox">
+              <Panel>
+                <Border Background="{DynamicResource AccentWashBrush}" Height="34" />
+                <TextBlock Text="Overlapping Panel layers" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Panel>
+            </Border>
+          </StackPanel>
+        </WrapPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="Navigation">
+      <ScrollViewer>
+        <StackPanel Spacing="14" Margin="0,14,0,0">
+          <TextBlock Text="TabControl and TabItem" Classes="title" />
+          <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SurfaceCornerRadius}" Padding="8">
+            <TabControl>
+              <TabItem Header="First"><TextBlock Text="TabContent one" Margin="8" /></TabItem>
+              <TabItem Header="Second"><TextBlock Text="TabContent two" Margin="8" /></TabItem>
+              <TabItem Header="Third"><TextBlock Text="TabContent three" Margin="8" /></TabItem>
+            </TabControl>
+          </Border>
+
+          <TextBlock Text="TabbedPage and ContentPage" Classes="title" />
+          <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SurfaceCornerRadius}" Padding="8" Height="170">
+            <TabbedPage>
+              <TabbedPage.Pages>
+                <ContentPage Header="Overview"><TextBlock Text="ContentPage in a TabbedPage" Margin="10" /></ContentPage>
+                <ContentPage Header="Details"><TextBlock Text="Second page" Margin="10" /></ContentPage>
+                <ContentPage Header="History"><TextBlock Text="Third page" Margin="10" /></ContentPage>
+              </TabbedPage.Pages>
+            </TabbedPage>
+          </Border>
+
+          <TextBlock Text="CarouselPage" Classes="title" />
+          <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SurfaceCornerRadius}" Padding="8" Height="140">
+            <CarouselPage>
+              <CarouselPage.Pages>
+                <ContentPage><TextBlock Text="Carousel page 1" Margin="10" /></ContentPage>
+                <ContentPage><TextBlock Text="Carousel page 2" Margin="10" /></ContentPage>
+                <ContentPage><TextBlock Text="Carousel page 3" Margin="10" /></ContentPage>
+              </CarouselPage.Pages>
+            </CarouselPage>
+          </Border>
+
+          <TextBlock Text="DrawerPage" Classes="title" />
+          <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SurfaceCornerRadius}" Padding="8" Height="190">
+            <DrawerPage IsOpen="True" DrawerBehavior="Locked" DrawerLayoutBehavior="Split" DrawerLength="170">
+              <DrawerPage.Drawer>
+                <Border Background="{DynamicResource CardBrush}" Padding="12">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="Drawer" Classes="heading" />
+                    <TextBlock Text="Navigation links" Classes="muted" />
+                  </StackPanel>
+                </Border>
+              </DrawerPage.Drawer>
+              <Border Background="{DynamicResource RaisedBrush}" Padding="12">
+                <TextBlock Text="DrawerPage content" />
+              </Border>
+            </DrawerPage>
+          </Border>
+
+          <TextBlock Text="PipsPager" Classes="title" />
+          <StackPanel Orientation="Horizontal" Spacing="16">
+            <PipsPager NumberOfPages="5" SelectedPageIndex="2" />
+            <PipsPager NumberOfPages="3" SelectedPageIndex="0" Orientation="Vertical" />
+          </StackPanel>
+
+          <TextBlock Text="Shell navigation" Classes="section" />
+          <TextBlock Text="This window itself uses CoreWindow: HeaderBar title and subtitle, the application menu, the action bar with the theme commands, the notification host and the dialogs." Classes="muted" TextWrapping="Wrap" />
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="Text &amp; Media">
+      <ScrollViewer>
+        <WrapPanel Margin="0,14,0,0">
+          <StackPanel Width="440" Spacing="8" Margin="0,0,24,0">
+            <TextBlock Text="Typography" Classes="title" Margin="0,0,0,6" />
+            <TextBlock Text="Display 28" Classes="sampleDisplay" />
+            <TextBlock Text="Title 20" Classes="sampleTitle" />
+            <TextBlock Text="Section 16" Classes="sampleSection" />
+            <TextBlock Text="Heading 14 semibold" Classes="sampleHeading" />
+            <TextBlock Text="Body 14 — Inter is the single interface family of the BitCrafts products." TextWrapping="Wrap" />
+            <TextBlock Text="Small 13 — captions, chips and metadata." Classes="sampleSmall" Foreground="{DynamicResource MutedForegroundBrush}" />
+            <TextBlock Text="CAPTION 12 — LABELS AND FOOTERS" Classes="sampleCaption" />
+            <TextBlock Text="Label and selectable text" Classes="section" Margin="0,10,0,0" />
+            <Label Content="Label control" Target="SelectableSample" />
+            <SelectableTextBlock x:Name="SelectableSample" Text="SelectableTextBlock: this text can be selected and copied." TextWrapping="Wrap" />
+            <Border Background="{DynamicResource CodeBgBrush}" CornerRadius="8" Padding="12,10" Margin="0,8,0,0">
+              <TextBlock Text="files digest --algorithm sha256 --output manifest M ROOT"
+                         FontFamily="{DynamicResource MonospaceFont}"
+                         FontSize="{DynamicResource FontSizeSmall}"
+                         Foreground="{DynamicResource CodeInkBrush}" />
+            </Border>
+            <Border Background="{DynamicResource InlineBgBrush}" CornerRadius="6" Padding="8,6">
+              <TextBlock Text="Inline code or metadata" FontFamily="{DynamicResource MonospaceFont}" FontSize="{DynamicResource FontSizeSmall}" />
+            </Border>
+            <Border Background="{DynamicResource WarnWashBrush}" CornerRadius="8" Padding="12,10">
+              <TextBlock Text="Warning surface" Foreground="{DynamicResource WarnBrush}" />
+            </Border>
+            <Border Background="{DynamicResource DangerWashBrush}" CornerRadius="8" Padding="12,10">
+              <TextBlock Text="Danger surface" Foreground="{DynamicResource DangerBrush}" />
+            </Border>
+            <Border Background="{DynamicResource SuccessWashBrush}" CornerRadius="8" Padding="12,10">
+              <TextBlock Text="Success surface" Foreground="{DynamicResource SuccessBrush}" />
+            </Border>
+          </StackPanel>
+
+          <StackPanel Width="440" Spacing="10">
+            <TextBlock Text="Shapes, icons and images" Classes="title" />
+            <WrapPanel>
+              <Border Classes="demoBox" Margin="0,0,8,8"><Path Classes="icon" Data="{StaticResource IconNew}" /></Border>
+              <Border Classes="demoBox" Margin="0,0,8,8"><Path Classes="icon" Data="{StaticResource IconSave}" /></Border>
+              <Border Classes="demoBox" Margin="0,0,8,8"><Path Classes="icon" Data="{StaticResource IconFind}" /></Border>
+              <Border Classes="demoBox" Margin="0,0,8,8"><Path Classes="icon" Data="{StaticResource IconPalette}" /></Border>
+              <Border Classes="demoBox" Margin="0,0,8,8"><Path Classes="icon" Data="{StaticResource IconSun}" /></Border>
+              <Border Classes="demoBox" Margin="0,0,8,8"><Path Classes="icon" Data="{StaticResource IconMoon}" /></Border>
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Ellipse Width="44" Height="44" Fill="{DynamicResource AccentWashBrush}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" />
+              <Rectangle Width="64" Height="44" RadiusX="8" RadiusY="8" Fill="{DynamicResource SelectionBrush}" Stroke="{DynamicResource RuleStrongBrush}" StrokeThickness="1" />
+              <Border Width="64" Height="44" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource RuleBrush}" BorderThickness="1" CornerRadius="8" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Image x:Name="BrandImage" Width="44" Height="44" />
+              <TextBlock Text="Image from a DrawingImage resource" VerticalAlignment="Center" Classes="muted" />
+            </StackPanel>
+            <TextBlock Text="Shared controls" Classes="title" Margin="0,10,0,0" />
+            <StackPanel x:Name="SurfaceExamples" Spacing="12" />
+          </StackPanel>
+        </WrapPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="Overlays &amp; Shell">
+      <ScrollViewer>
+        <WrapPanel Margin="0,14,0,0">
+          <StackPanel Width="440" Spacing="12" Margin="0,0,24,0">
+            <TextBlock Text="Overlays" Classes="title" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Content="Tooltip" ToolTip.Tip="A shared ToolTip follows the theme tokens." />
+              <Button Content="Open flyout">
+                <Button.Flyout>
+                  <Flyout>
+                    <StackPanel Spacing="6" Width="220">
+                      <TextBlock Text="Flyout" Classes="heading" />
+                      <TextBlock Text="A flyout anchored to the button." TextWrapping="Wrap" Classes="muted" />
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+            </StackPanel>
+            <Border Classes="demoBox" Padding="12">
+              <TextBlock Text="Right-click opens a context menu" />
+              <Border.ContextFlyout>
+                <MenuFlyout>
+                  <MenuItem Header="Copy" />
+                  <MenuItem Header="Paste" />
+                  <Separator />
+                  <MenuItem Header="Select all" />
+                </MenuFlyout>
+              </Border.ContextFlyout>
+            </Border>
+
+            <TextBlock Text="Expander" Classes="section" />
             <Expander Header="Acceptance" IsExpanded="True" HorizontalAlignment="Stretch">
               <StackPanel Spacing="8" Margin="0,8,0,4">
                 <TextBlock Text="The expander uses the shared surface and rule tokens." TextWrapping="Wrap" />
@@ -288,45 +643,24 @@
               <TextBlock Text="Collapsed by default." Margin="0,8,0,4" Foreground="{DynamicResource MutedForegroundBrush}" />
             </Expander>
           </StackPanel>
-        </Grid>
-      </TabItem>
 
-      <TabItem Header="Surfaces">
-        <ScrollViewer>
-          <WrapPanel Margin="0,14,0,0" Orientation="Horizontal">
-            <StackPanel Width="460" Spacing="12" Margin="0,0,24,0">
-              <TextBlock Text="Shared controls" Classes="title" />
-              <StackPanel x:Name="SurfaceExamples" Spacing="12" />
-            </StackPanel>
-            <StackPanel Width="460" Spacing="8">
-              <TextBlock Text="Typography" Classes="title" Margin="0,0,0,6" />
-              <TextBlock Text="Display 28" Classes="sampleDisplay" />
-              <TextBlock Text="Title 20" Classes="sampleTitle" />
-              <TextBlock Text="Section 16" Classes="sampleSection" />
-              <TextBlock Text="Heading 14 semibold" Classes="sampleHeading" />
-              <TextBlock Text="Body 14 — Inter is the single interface family of the BitCrafts products." TextWrapping="Wrap" />
-              <TextBlock Text="Small 13 — captions, chips and metadata." Classes="sampleSmall" Foreground="{DynamicResource MutedForegroundBrush}" />
-              <TextBlock Text="CAPTION 12 — LABELS AND FOOTERS" Classes="sampleCaption" />
-              <TextBlock Text="Secret 01" Classes="title" Margin="0,10,0,0" />
-              <Border Background="{DynamicResource CodeBgBrush}" CornerRadius="8" Padding="12,10">
-                <TextBlock Text="files digest --algorithm sha256 --output manifest M ROOT"
-                           FontFamily="{DynamicResource MonospaceFont}"
-                           FontSize="{DynamicResource FontSizeSmall}"
-                           Foreground="{DynamicResource CodeInkBrush}" />
-              </Border>
-              <Border Background="{DynamicResource WarnWashBrush}" CornerRadius="8" Padding="12,10">
-                <TextBlock Text="Warning surface" Foreground="{DynamicResource WarnBrush}" />
-              </Border>
-              <Border Background="{DynamicResource DangerWashBrush}" CornerRadius="8" Padding="12,10">
-                <TextBlock Text="Danger surface" Foreground="{DynamicResource DangerBrush}" />
-              </Border>
-              <Border Background="{DynamicResource SuccessWashBrush}" CornerRadius="8" Padding="12,10">
-                <TextBlock Text="Success surface" Foreground="{DynamicResource SuccessBrush}" />
-              </Border>
-            </StackPanel>
-          </WrapPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+          <StackPanel Width="440" Spacing="12">
+            <TextBlock Text="Shell notifications and dialogs" Classes="title" />
+            <TextBlock Text="These use the CoreWindow services: NotificationService, DialogService and PromptService, with the shared scrim, surface and button tokens." Classes="muted" TextWrapping="Wrap" />
+            <WrapPanel>
+              <Button Content="Info toast" Click="OnInfoToast" Margin="0,0,8,8" />
+              <Button Content="Success toast" Click="OnSuccessToast" Margin="0,0,8,8" />
+              <Button Content="Warning toast" Click="OnWarningToast" Margin="0,0,8,8" />
+              <Button Content="Error toast" Click="OnErrorToast" Margin="0,0,8,8" />
+              <Button Content="Danger banner" Click="OnBanner" Margin="0,0,8,8" />
+              <Button Content="Confirm" Classes="primary" Click="OnConfirm" Margin="0,0,8,8" />
+              <Button Content="Destructive confirm" Classes="destructive" Click="OnDestructiveConfirm" Margin="0,0,8,8" />
+              <Button Content="Prompt" Click="OnPrompt" Margin="0,0,8,8" />
+            </WrapPanel>
+            <TextBlock x:Name="DialogResultText" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </WrapPanel>
+      </ScrollViewer>
+    </TabItem>
+  </TabControl>
 </UserControl>

@@ -73,14 +73,14 @@ public sealed class VerdantThemeTests
         });
 
         Assert.Equal(Color.Parse("#F7F8F6"), colours.LightPage);
-        Assert.Equal(Color.Parse("#FFFFFF"), colours.LightCard);
+        Assert.Equal(Color.Parse("#FBFCFA"), colours.LightCard);
         Assert.Equal(Color.Parse("#14201C"), colours.LightInk);
         Assert.Equal(Color.Parse("#047857"), colours.LightAccent);
         Assert.Equal(Color.Parse("#BFE6D4"), colours.LightSelection);
         Assert.Equal(Color.Parse("#0E1815"), colours.DarkPage);
         Assert.Equal(Color.Parse("#14231F"), colours.DarkCard);
-        Assert.Equal(Color.Parse("#E6F1EC"), colours.DarkInk);
-        Assert.Equal(Color.Parse("#6EE7B7"), colours.DarkAccent);
+        Assert.Equal(Color.Parse("#D9E6E0"), colours.DarkInk);
+        Assert.Equal(Color.Parse("#6FC7A6"), colours.DarkAccent);
         Assert.Equal(Color.Parse("#1F4D40"), colours.DarkSelection);
     }
 
@@ -123,6 +123,61 @@ public sealed class VerdantThemeTests
     }
 
     [Fact]
+    public async Task The_scroll_bar_tokens_are_present_in_both_variants()
+    {
+        var missing = await Headless.Dispatch(() =>
+        {
+            string[] keys =
+            [
+                "ScrollBarBackground", "ScrollBarThumbFillPointerOver", "ScrollBarThumbFillPressed",
+                "ScrollBarThumbFillDisabled", "ScrollBarTrackFill", "ScrollBarTrackStroke",
+                "ScrollBarForeground", "ScrollBarButtonArrowForeground",
+            ];
+            var failures = new List<string>();
+            var application = Application.Current!;
+
+            foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+            {
+                foreach (var key in keys)
+                {
+                    if (!application.TryFindResource(key, variant, out var value) || value is not ISolidColorBrush)
+                    {
+                        failures.Add($"{variant}:{key}");
+                    }
+                }
+
+                if (!application.TryFindResource("ScrollBarThumbBackgroundColor", variant, out var colour) || colour is not Color)
+                {
+                    failures.Add($"{variant}:ScrollBarThumbBackgroundColor");
+                }
+            }
+
+            return failures;
+        });
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
+    public async Task An_application_without_theme_includes_gets_the_shared_theme_by_default()
+    {
+        var (page, icon, hasStyles) = await Headless.Dispatch(() =>
+        {
+            var application = new BareApplication();
+            application.Initialize();
+            application.OnFrameworkInitializationCompleted();
+            var found = application.TryFindResource("PageBrush", ThemeVariant.Dark, out var value) && value is ISolidColorBrush;
+            var iconFound = application.TryFindResource("IconSave", ThemeVariant.Dark, out _);
+            var styled = application.Styles.OfType<Core.UI.Themes.VerdantStyles>().Any();
+            return (found ? ((ISolidColorBrush)value!).Color : default, iconFound, styled);
+        });
+
+        Assert.Equal(Color.Parse("#0E1815"), page);
+        Assert.True(icon);
+        Assert.True(hasStyles);
+    }
+
+    [Fact]
     public async Task The_typography_tokens_use_inter_and_the_desktop_scale()
     {
         var values = await Headless.Dispatch(() => new
@@ -157,6 +212,11 @@ public sealed class VerdantThemeTests
         }
 
         throw new KeyNotFoundException(key);
+    }
+
+    private sealed class BareApplication : Core.UI.Hosting.CoreApplication
+    {
+        protected override string ApplicationId => "core-bare";
     }
 
     private static double Contrast(Color first, Color second)

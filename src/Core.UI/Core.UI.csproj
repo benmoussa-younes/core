@@ -23,9 +23,6 @@
     <ProjectReference Include="../Core.Mvp/Core.Mvp.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <AvaloniaResource Include="Themes/*.axaml" />
-  </ItemGroup>
-  <ItemGroup>
     <InternalsVisibleTo Include="Core.UI.Tests" />
   </ItemGroup>
 </Project>

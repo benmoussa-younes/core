@@ -11,9 +11,18 @@ and this project adheres to
 ### Added
 
 - `Core.UI.Showcase`: a tabbed showcase application (Theme, Buttons, Inputs,
-  Lists, Surfaces) that demonstrates the shared theme in Light and Dark and
-  every shared control and token; `--light` and `--dark` select the startup
-  variant for screenshots.
+  Collections, Containers, Navigation, Text & Media, Overlays & Shell) that
+  demonstrates the shared theme in Light and Dark, every shared control and
+  token, the Avalonia containers, navigation pages (TabbedPage, ContentPage,
+  CarouselPage, DrawerPage, PipsPager), the scroll bars and the CoreWindow
+  header chrome, toolbar commands, notifications and dialogs. `--light` and
+  `--dark` select the startup variant for screenshots.
+- `CoreApplication` merges the shared theme by default: a consumer whose
+  `App.axaml` declares no resources or styles gets the tokens, icons, accents,
+  controls and the Verdant Signal Fluent palette in both variants. Existing
+  explicit includes keep working.
+- Scroll bar resources (thumb, track, hover, pressed, disabled, arrow and
+  button colours) are defined in the shared tokens for Light and Dark.
 - `CoreApplication` loads the Verdant Signal palette into `FluentTheme` for both
   variants (accent, surfaces, text, error, lists) so the controls the shared
   styles do not own (check boxes, radio buttons, combo boxes, sliders, progress
@@ -21,15 +30,26 @@ and this project adheres to
 
 ### Changed
 
-- `Core.UI` tokens adopt the Verdant Signal light and dark palette: page, card,
-  raised, ink, muted ink, rule, accent, accent-strong, accent-wash, on-accent,
-  focus, hover, selection, warn, danger, success, code and inline surfaces. The
-  former token names remain as aliases so products keep building.
+- `Core.UI` tokens adopt the softened Verdant Signal light and dark palette:
+  the dark text is `#D9E6E0` and the muted ink `#9BB0A8`, the dark accent is
+  `#6FC7A6` with `#8BD6BA` strong and the dark warning `#D8A85E`; the light
+  surface is `#FBFCFA`; the dark hover `#243D35` stays distinct from the raised
+  surface. The Branding source tokens (`brand-tokens.json`, `palette.json`,
+  `brand.css`, `gtk-brand.css`, `avalonia-brand.axaml`, `README.md`) carry the
+  same values.
+- `Core.UI` tokens cover page, card, raised, overlay, ink, muted ink, rule,
+  accent, accent-strong, accent-wash, on-accent, focus, hover, selection, warn,
+  danger, success, code and inline surfaces. The former token names remain as
+  aliases so products keep building.
 - The interface family is Inter and the type scale is the desktop scale
   (caption 12, small 13, body 14, section 16, title 20, display 28); radii are
   6 for controls, 8 for surfaces and 12 for dialogs.
-- Shared control styles cover the default Button, TextBox, ListBox row, focus
-  rings and TabControl/TabItem, so products no longer restate them.
+- Shared control styles cover Button, ToggleButton, TextBox, ListBox row, focus
+  rings, TabControl/TabItem and the Expander header, so products no longer
+  restate them.
+- The checked ToggleButton uses the primary accent with the on-accent
+  foreground in both variants; the dark danger surface is `#4A221E` so it reads
+  apart from the `#0E1815` page.
 
 ## [0.4.2] - 2026-12-09
 
