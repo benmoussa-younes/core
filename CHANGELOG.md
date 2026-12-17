@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `Core.UI.Showcase`: a tabbed showcase application (Theme, Buttons, Inputs,
+  Lists, Surfaces) that demonstrates the shared theme in Light and Dark and
+  every shared control and token; `--light` and `--dark` select the startup
+  variant for screenshots.
+- `CoreApplication` loads the Verdant Signal palette into `FluentTheme` for both
+  variants (accent, surfaces, text, error, lists) so the controls the shared
+  styles do not own (check boxes, radio buttons, combo boxes, sliders, progress
+  bars, expanders) follow the theme in Light and Dark.
+
+### Changed
+
+- `Core.UI` tokens adopt the Verdant Signal light and dark palette: page, card,
+  raised, ink, muted ink, rule, accent, accent-strong, accent-wash, on-accent,
+  focus, hover, selection, warn, danger, success, code and inline surfaces. The
+  former token names remain as aliases so products keep building.
+- The interface family is Inter and the type scale is the desktop scale
+  (caption 12, small 13, body 14, section 16, title 20, display 28); radii are
+  6 for controls, 8 for surfaces and 12 for dialogs.
+- Shared control styles cover the default Button, TextBox, ListBox row, focus
+  rings and TabControl/TabItem, so products no longer restate them.
+
 ## [0.4.2] - 2026-12-09
 
 ### Added

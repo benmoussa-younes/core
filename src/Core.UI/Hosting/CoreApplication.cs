@@ -35,7 +35,7 @@ public abstract class CoreApplication : Application
     public override void Initialize()
     {
         RequestedThemeVariant = ThemeVariant.Default;
-        Styles.Add(new FluentTheme());
+        Styles.Add(VerdantFluentTheme.Create());
     }
 
     public override void OnFrameworkInitializationCompleted()
