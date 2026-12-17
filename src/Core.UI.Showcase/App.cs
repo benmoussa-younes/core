@@ -72,8 +72,8 @@ public partial class App : CoreApplication
             window.Title = "Core.UI Showcase";
             window.Width = 1120;
             window.Height = 820;
-            window.MinWidth = 720;
-            window.MinHeight = 520;
+            window.MinWidth = 860;
+            window.MinHeight = 560;
             window.CloseBehavior = CloseBehavior.Quit;
 
             _view = new ShowcaseView();

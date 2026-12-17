@@ -358,7 +358,7 @@
             <ScrollViewer Height="210"
                           HorizontalScrollBarVisibility="Visible"
                           VerticalScrollBarVisibility="Visible">
-              <StackPanel Width="1200" Spacing="6">
+              <StackPanel MinWidth="1200" HorizontalAlignment="Left" Spacing="6">
                 <TextBlock Text="Wide content scrolls horizontally and vertically." Margin="14,14,0,4" />
                 <TextBlock Text="Row 02 — the scroll bars use the shared thumb, track and hover tokens." Margin="14,0,0,0" />
                 <TextBlock Text="Row 03 — the thumb is RuleStrong at rest, InkMuted on hover, Ink when pressed." Margin="14,0,0,0" />

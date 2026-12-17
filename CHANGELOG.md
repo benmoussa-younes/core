@@ -56,6 +56,11 @@ and this project adheres to
   (information, check, warning, cross); the `StatusChip` is a wash pill with
   tone text and dot. The warning, danger and success surfaces use the wash,
   tone border and a glyph.
+- The showcase layouts adapt to window resizing: the scroll sample keeps its
+  content left-aligned with a minimum scroll width (no centred gap on a wide
+  window, horizontal scroll on a narrow one), the container and overlay pages
+  wrap their columns, and the window minimum size is 860x560 so the tab strip
+  stays visible.
 - Default spacing tokens and control metrics are defined in the shared tokens:
   control, field, list item, menu item, card, tab item, chip, tooltip,
   expander header padding and the control/field min-heights; the shared
