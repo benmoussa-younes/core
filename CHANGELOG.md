@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-17
 
 ### Added
 
@@ -431,6 +431,8 @@ First public source release.
   headers; non-commentable `.txt` files use `.license` sidecars.
 - The texts in `LICENSES/` are the official Apache, GNU, Creative Commons and
   SPDX License List texts; the project `LICENSE` embeds the official LGPL text.
+
+[0.5.0]: https://github.com/benmoussa-younes/core/releases/tag/v0.5.0
 
 [0.4.2]: https://github.com/benmoussa-younes/core/releases/tag/v0.4.2
 
