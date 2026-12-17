@@ -60,10 +60,12 @@ Scripts interpreter on `PATH` (`scripts run`).
 2. Implement the smallest change; add or update the test that proves it.
 3. Run `gate.scs`; fix every failure before proceeding.
 4. Get a fresh review bound to the head sha; a later push voids it.
-5. Open one pull request; the owner validates the review and the green gate and
-   then merges. Never force push, never tag or release.
+5. Open one pull request. Delegated under the skill gates: auto-merge after a
+   fresh review bound to the head sha with all checks green, signed-tag release
+   and pending-deployment approval per `OWNER.md`; any missing precondition
+   stops for the owner. Never force push.
 6. A release is a signed `v<version>` tag on `main` after `VersionPrefix` and
-   `CHANGELOG.md` are bumped; the owner signs the tag.
+   `CHANGELOG.md` are bumped.
 
 ## Where the rules live
 
