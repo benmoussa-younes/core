@@ -134,6 +134,31 @@ public sealed class CoreApplicationTests
     }
 
     [Fact]
+    public async Task The_accent_updates_the_shared_tokens_and_the_fluent_palette()
+    {
+        var (accent, focus, onAccent, lightPalette, darkPalette) = await Headless.Dispatch(() =>
+        {
+            var application = new TestApplication();
+            application.Initialize();
+            application.SetAccent(Color.Parse("#3B82F6"));
+
+            var theme = Assert.IsType<FluentTheme>(application.Styles.OfType<FluentTheme>().First());
+            return (
+                Assert.IsType<SolidColorBrush>(application.Resources["AccentBrush"]).Color,
+                Assert.IsType<SolidColorBrush>(application.Resources["FocusBrush"]).Color,
+                Assert.IsType<SolidColorBrush>(application.Resources["OnAccentBrush"]).Color,
+                theme.Palettes[ThemeVariant.Light].Accent,
+                theme.Palettes[ThemeVariant.Dark].Accent);
+        });
+
+        Assert.Equal(Color.Parse("#3B82F6"), accent);
+        Assert.Equal(Color.Parse("#3B82F6"), focus);
+        Assert.Equal(Colors.Black, onAccent);
+        Assert.Equal(Color.Parse("#3B82F6"), lightPalette);
+        Assert.Equal(Color.Parse("#3B82F6"), darkPalette);
+    }
+
+    [Fact]
     public void System_resolves_to_dark_when_the_platform_cannot_report_a_variant()
     {
         Assert.Equal(ThemeVariant.Dark, CoreApplication.ResolveVariant(ThemePreference.System, null));

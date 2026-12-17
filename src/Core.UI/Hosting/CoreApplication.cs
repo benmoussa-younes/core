@@ -22,6 +22,8 @@ public abstract class CoreApplication : Application
 {
     private static int _unhandledWired;
 
+    private FluentTheme? _fluentTheme;
+
     protected CoreApplication()
     {
         Name = ApplicationId;
@@ -38,7 +40,8 @@ public abstract class CoreApplication : Application
     public override void Initialize()
     {
         RequestedThemeVariant = ThemeVariant.Default;
-        Styles.Add(VerdantFluentTheme.Create());
+        _fluentTheme = VerdantFluentTheme.Create();
+        Styles.Add(_fluentTheme);
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -165,8 +168,19 @@ public abstract class CoreApplication : Application
 
         Resources["PrimaryBrush"] = new SolidColorBrush(accent);
         Resources["PrimaryForegroundBrush"] = new SolidColorBrush(onAccent);
+        Resources["AccentBrush"] = new SolidColorBrush(accent);
+        Resources["OnAccentBrush"] = new SolidColorBrush(onAccent);
+        Resources["FocusBrush"] = new SolidColorBrush(accent);
         Resources["HoverBrush"] = new SolidColorBrush(Color.FromArgb(0x1A, accent.R, accent.G, accent.B));
         Resources["SelectedBrush"] = new SolidColorBrush(Color.FromArgb(0x40, accent.R, accent.G, accent.B));
+
+        if (_fluentTheme is not null)
+        {
+            foreach (var palette in _fluentTheme.Palettes.Values)
+            {
+                palette.Accent = accent;
+            }
+        }
     }
 
     private static void WireUnhandledExceptions()

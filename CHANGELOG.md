@@ -77,8 +77,8 @@ and this project adheres to
   rings, TabControl/TabItem and the Expander header, so products no longer
   restate them.
 - The checked ToggleButton uses the primary accent with the on-accent
-  foreground in both variants; the dark danger surface is `#4A221E` so it reads
-  apart from the `#0E1815` page.
+  foreground in both variants; the dark danger surface is `#572A25` so it reads
+  apart from the `#1A2622` page.
 
 ## [0.4.2] - 2026-12-09
 

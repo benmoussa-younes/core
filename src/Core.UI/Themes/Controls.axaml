@@ -65,9 +65,10 @@
         <Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundBrush}" />
     </Style>
     <Style Selector="ToggleButton:checked:pointerover">
-        <Setter Property="Background" Value="{DynamicResource AccentStrongBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentStrongBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundBrush}" />
+        <Setter Property="Opacity" Value="0.9" />
     </Style>
     <Style Selector="ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
@@ -183,12 +184,14 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="Button.primary:pointerover">
-        <Setter Property="Background" Value="{DynamicResource AccentStrongBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentStrongBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Opacity" Value="0.9" />
     </Style>
     <Style Selector="Button.primary:pressed">
-        <Setter Property="Background" Value="{DynamicResource AccentStrongBrush}" />
-        <Setter Property="Opacity" Value="0.9" />
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Opacity" Value="0.85" />
     </Style>
 
     <Style Selector="Button.destructive">
@@ -399,9 +402,6 @@
         <Setter Property="MinHeight" Value="8" />
         <Setter Property="Margin" Value="0,4,0,4" />
     </Style>
-    <Style Selector="Calendar">
-        <Setter Property="Padding" Value="8" />
-    </Style>
     <Style Selector="ScrollViewer">
         <Setter Property="Padding" Value="0" />
     </Style>
@@ -442,6 +442,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource RuleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource SurfaceCornerRadius}" />
+        <Setter Property="Padding" Value="8" />
     </Style>
     <Style Selector="CalendarDatePicker">
         <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />

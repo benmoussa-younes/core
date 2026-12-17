@@ -79,7 +79,6 @@ public partial class App : CoreApplication
             _view = new ShowcaseView();
             window.Navigation.Push("Core.UI Showcase", "Verdant Signal", _view);
             window.CommandInvoked += (_, id) => OnCommand(id);
-            window.SetApplicationMenu(ThemeCommands(_theme));
 
             ApplyTheme(_theme);
 
@@ -119,6 +118,7 @@ public partial class App : CoreApplication
         _theme = variant;
         RequestedThemeVariant = variant;
         _view?.SetTheme(variant);
+        _window?.SetApplicationMenu(ThemeCommands(variant));
         _window?.SetSnapshot(new ShellSnapshot("Core.UI Showcase", "Verdant Signal", ThemeCommands(variant)));
     }
 
