@@ -59,8 +59,8 @@ public sealed class NotificationExpiryTests
             }
 
             Assert.Equal(10, host.ToastCount);
-            Assert.Equal("toast 2", Assert.IsType<TextBlock>(host.ToastViews[0].Child).Text);
-            Assert.Equal("toast 11", Assert.IsType<TextBlock>(host.ToastViews[^1].Child).Text);
+            Assert.Equal("toast 2", host.ToastTextViews[0].Text);
+            Assert.Equal("toast 11", host.ToastTextViews[^1].Text);
         });
     }
 

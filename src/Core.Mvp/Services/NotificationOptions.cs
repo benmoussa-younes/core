@@ -23,5 +23,7 @@ public sealed record NotificationOptions
 
     public bool IsToastStretched { get; init; }
 
-    public bool IsBannerDismissible { get; init; }
+    public bool IsToastDismissible { get; init; } = true;
+
+    public bool IsBannerDismissible { get; init; } = true;
 }

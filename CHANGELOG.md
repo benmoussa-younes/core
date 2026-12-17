@@ -23,6 +23,11 @@ and this project adheres to
   explicit includes keep working.
 - Scroll bar resources (thumb, track, hover, pressed, disabled, arrow and
   button colours) are defined in the shared tokens for Light and Dark.
+- Notifications are dismissible by default: every banner carries the close
+  glyph and every toast carries its dismiss glyph, both controlled by
+  `NotificationOptions.IsBannerDismissible` and `IsToastDismissible` (default
+  true). The toast timeout stays the configured `ToastDuration` (4 s default),
+  and a toast closes individually from its glyph.
 - `CoreApplication` loads the Verdant Signal palette into `FluentTheme` for both
   variants (accent, surfaces, text, error, lists) so the controls the shared
   styles do not own (check boxes, radio buttons, combo boxes, sliders, progress

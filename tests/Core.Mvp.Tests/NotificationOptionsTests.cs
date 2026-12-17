@@ -15,7 +15,8 @@ public sealed class NotificationOptionsTests
         Assert.Equal(TimeSpan.FromSeconds(4), options.ToastDuration);
         Assert.Equal(NotificationPlacement.BottomRight, options.ToastPlacement);
         Assert.False(options.IsToastStretched);
-        Assert.False(options.IsBannerDismissible);
+        Assert.True(options.IsToastDismissible);
+        Assert.True(options.IsBannerDismissible);
         Assert.Equal(options, new NotificationOptions());
     }
 
