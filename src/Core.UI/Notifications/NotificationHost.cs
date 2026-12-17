@@ -21,6 +21,7 @@ internal class NotificationHost : Grid
     private static readonly TimeSpan MinimumTick = TimeSpan.FromMilliseconds(10);
 
     private readonly Border _banner;
+    private readonly TextBlock _bannerGlyph;
     private readonly TextBlock _bannerText;
     private readonly Button _bannerClose;
     private readonly StackPanel _toasts;
@@ -42,29 +43,32 @@ internal class NotificationHost : Grid
         _timeProvider = timeProvider;
         RowDefinitions = new RowDefinitions("Auto,*");
 
-        _bannerText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center, Foreground = ThemeBrushes.Resolve("ForegroundBrush") };
-        _bannerClose = new Button
+        _bannerGlyph = new TextBlock
         {
-            Content = "\u2715",
-            IsVisible = false,
-            Margin = new Thickness(8, 0, 0, 0),
-            VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center,
+            Width = 18,
+            FontWeight = FontWeight.Bold,
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = ThemeBrushes.Resolve("ForegroundBrush"),
         };
-        _bannerClose.Classes.Add("flat");
-        AutomationProperties.SetName(_bannerClose, "Dismiss the message");
-        _bannerClose.Foreground = ThemeBrushes.Resolve("ForegroundBrush");
+        _bannerText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Foreground = ThemeBrushes.Resolve("ForegroundBrush") };
+        _bannerClose = CreateDismissButton("Dismiss the message");
+        _bannerClose.Margin = new Thickness(8, 0, 0, 0);
+        _bannerClose.VerticalAlignment = VerticalAlignment.Center;
         _bannerClose.Click += (_, _) => DismissBanner();
 
-        var bannerContent = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var bannerContent = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        bannerContent.Children.Add(_bannerGlyph);
+        SetColumn(_bannerText, 1);
         bannerContent.Children.Add(_bannerText);
-        SetColumn(_bannerClose, 1);
+        SetColumn(_bannerClose, 2);
         bannerContent.Children.Add(_bannerClose);
 
         _banner = new Border
         {
             IsVisible = false,
             Padding = new Thickness(12, 6),
-            BorderThickness = new Thickness(3, 0, 0, 1),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(6),
             Background = ThemeBrushes.Resolve("SurfaceRaisedBrush"),
             BorderBrush = ThemeBrushes.Resolve("BorderBrush"),
             Child = bannerContent,
@@ -74,8 +78,8 @@ internal class NotificationHost : Grid
         {
             Spacing = 6,
             Margin = new Thickness(12),
-            HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Right,
-            VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Bottom,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
         };
 
         SetRow(_banner, 0);
@@ -117,14 +121,20 @@ internal class NotificationHost : Grid
 
     internal IReadOnlyList<Border> ToastViews => [.. _pending.Select(toast => toast.Control)];
 
+    internal IReadOnlyList<Button> ToastDismissButtons => [.. _pending.Select(toast => toast.Dismiss)];
+
+    internal IReadOnlyList<TextBlock> ToastTextViews => [.. _pending.Select(toast => toast.Text)];
+
     public void Show(string message, MessageSeverity severity)
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        var control = CreateToast(message, severity);
-        _toasts.Children.Add(control);
+        var toast = CreateToast(message, severity, _timeProvider.GetUtcNow() + _options.ToastDuration);
+        toast.Dismiss.IsVisible = _options.IsToastDismissible;
+        toast.Dismiss.Click += (_, _) => DismissToast(toast);
 
-        _pending.Add(new Toast(control, severity, _timeProvider.GetUtcNow() + _options.ToastDuration));
+        _toasts.Children.Add(toast.Control);
+        _pending.Add(toast);
 
         while (_pending.Count > MaxToasts)
         {
@@ -140,8 +150,12 @@ internal class NotificationHost : Grid
 
         _bannerSeverity = severity;
         _bannerText.Text = message;
-        _banner.Background = ThemeBrushes.Resolve("SurfaceRaisedBrush");
+        _bannerGlyph.Text = Glyph(severity);
+        _bannerGlyph.Foreground = Tone(severity);
+        _bannerText.Foreground = Tone(severity);
+        _banner.Background = Wash(severity);
         _banner.BorderBrush = Tone(severity);
+        _bannerClose.IsVisible = _options.IsBannerDismissible;
         _banner.IsVisible = true;
     }
 
@@ -176,22 +190,40 @@ internal class NotificationHost : Grid
         });
     }
 
+    internal static IBrush Wash(MessageSeverity severity)
+    {
+        return ThemeBrushes.Resolve(severity switch
+        {
+            MessageSeverity.Success => "SuccessWashBrush",
+            MessageSeverity.Warning => "WarnWashBrush",
+            MessageSeverity.Error => "DangerWashBrush",
+            _ => "AccentWashBrush",
+        });
+    }
+
+    internal static string Glyph(MessageSeverity severity) => severity switch
+    {
+        MessageSeverity.Success => "\u2713",
+        MessageSeverity.Warning => "!",
+        MessageSeverity.Error => "\u2715",
+        _ => "i",
+    };
+
     internal void ApplyTheme()
     {
-        _bannerText.Foreground = ThemeBrushes.Resolve("ForegroundBrush");
+        _bannerGlyph.Foreground = Tone(_bannerSeverity);
+        _bannerText.Foreground = Tone(_bannerSeverity);
         _bannerClose.Foreground = ThemeBrushes.Resolve("ForegroundBrush");
-        _banner.Background = ThemeBrushes.Resolve("SurfaceRaisedBrush");
+        _banner.Background = Wash(_bannerSeverity);
         _banner.BorderBrush = Tone(_bannerSeverity);
 
         foreach (var toast in _pending)
         {
-            toast.Control.Background = ThemeBrushes.Resolve("SurfaceRaisedBrush");
+            toast.Control.Background = Wash(toast.Severity);
             toast.Control.BorderBrush = Tone(toast.Severity);
-
-            if (toast.Control.Child is TextBlock text)
-            {
-                text.Foreground = ThemeBrushes.Resolve("ForegroundBrush");
-            }
+            toast.Glyph.Foreground = Tone(toast.Severity);
+            toast.Text.Foreground = Tone(toast.Severity);
+            toast.Dismiss.Foreground = ThemeBrushes.Resolve("ForegroundBrush");
         }
     }
 
@@ -212,6 +244,11 @@ internal class NotificationHost : Grid
             : VerticalAlignment.Bottom;
 
         _bannerClose.IsVisible = _options.IsBannerDismissible;
+
+        foreach (var toast in _pending)
+        {
+            toast.Dismiss.IsVisible = _options.IsToastDismissible;
+        }
     }
 
     internal void Expire()
@@ -257,6 +294,17 @@ internal class NotificationHost : Grid
         _timer.Start();
     }
 
+    private void DismissToast(Toast toast)
+    {
+        var index = _pending.IndexOf(toast);
+        if (index >= 0)
+        {
+            RemoveAt(index);
+        }
+
+        ArmTimer();
+    }
+
     private void RemoveAt(int index)
     {
         var toast = _pending[index];
@@ -271,19 +319,66 @@ internal class NotificationHost : Grid
         return timer;
     }
 
-    private static Border CreateToast(string message, MessageSeverity severity)
+    private static Button CreateDismissButton(string accessibleName)
     {
-        return new Border
+        var button = new Button
         {
-            Padding = new Thickness(12, 8),
-            CornerRadius = new CornerRadius(6),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Background = ThemeBrushes.Resolve("SurfaceRaisedBrush"),
-            BorderThickness = new Thickness(1),
-            BorderBrush = Tone(severity),
-            Child = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Foreground = ThemeBrushes.Resolve("ForegroundBrush") },
+            Content = new Avalonia.Controls.Shapes.Path { Data = ThemeIcons.Resolve("IconClose"), Classes = { "icon" } },
+            Width = 24,
+            Height = 24,
+            MinWidth = 24,
+            MinHeight = 24,
+            Padding = new Thickness(0),
+            CornerRadius = new CornerRadius(4),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
         };
+        button.Classes.Add("flat");
+        AutomationProperties.SetName(button, accessibleName);
+        return button;
     }
 
-    private sealed record Toast(Border Control, MessageSeverity Severity, DateTimeOffset ExpiresAt);
+    private static Toast CreateToast(string message, MessageSeverity severity, DateTimeOffset expiresAt)
+    {
+        var glyph = new TextBlock
+        {
+            Text = Glyph(severity),
+            Width = 18,
+            FontWeight = FontWeight.Bold,
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = Tone(severity),
+        };
+        var text = new TextBlock
+        {
+            Text = message,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = Tone(severity),
+        };
+        var dismiss = CreateDismissButton("Dismiss the notification");
+        dismiss.Margin = new Thickness(8, 0, 0, 0);
+        dismiss.VerticalAlignment = VerticalAlignment.Center;
+
+        var content = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        content.Children.Add(glyph);
+        SetColumn(text, 1);
+        content.Children.Add(text);
+        SetColumn(dismiss, 2);
+        content.Children.Add(dismiss);
+
+        var control = new Border
+        {
+            Padding = new Thickness(12, 8),
+            CornerRadius = new CornerRadius(8),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Background = Wash(severity),
+            BorderThickness = new Thickness(1),
+            BorderBrush = Tone(severity),
+            Child = content,
+        };
+
+        return new Toast(control, glyph, text, dismiss, severity, expiresAt);
+    }
+
+    private sealed record Toast(Border Control, TextBlock Glyph, TextBlock Text, Button Dismiss, MessageSeverity Severity, DateTimeOffset ExpiresAt);
 }

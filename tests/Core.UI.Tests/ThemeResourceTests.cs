@@ -23,8 +23,8 @@ public sealed class ThemeResourceTests
 
         Assert.IsAssignableFrom<ISolidColorBrush>(brush);
         Assert.Equal(Color.Parse("#10B981"), colour);
-        Assert.Equal(13, size);
-        Assert.Equal(new CornerRadius(10), corner);
+        Assert.Equal(14, size);
+        Assert.Equal(new CornerRadius(8), corner);
         Assert.NotNull(font);
     }
 
