@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
 ### Added
 
 - `Core.UI.Showcase`: a tabbed showcase application (Theme, Buttons, Inputs,
@@ -431,6 +433,8 @@ First public source release.
   headers; non-commentable `.txt` files use `.license` sidecars.
 - The texts in `LICENSES/` are the official Apache, GNU, Creative Commons and
   SPDX License List texts; the project `LICENSE` embeds the official LGPL text.
+
+[0.5.0]: https://github.com/benmoussa-younes/core/releases/tag/v0.5.0
 
 [0.4.2]: https://github.com/benmoussa-younes/core/releases/tag/v0.4.2
 
