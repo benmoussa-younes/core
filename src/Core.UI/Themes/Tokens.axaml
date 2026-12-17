@@ -76,7 +76,7 @@
             <SolidColorBrush x:Key="WarnBrush" Color="#F0B45A" />
             <SolidColorBrush x:Key="WarnWashBrush" Color="#2A2113" />
             <SolidColorBrush x:Key="DangerBrush" Color="#F2A29B" />
-            <SolidColorBrush x:Key="DangerWashBrush" Color="#2B1614" />
+            <SolidColorBrush x:Key="DangerWashBrush" Color="#4A221E" />
             <SolidColorBrush x:Key="OnDangerBrush" Color="#020D09" />
             <SolidColorBrush x:Key="SuccessBrush" Color="#34D399" />
             <SolidColorBrush x:Key="SuccessWashBrush" Color="#16302A" />
