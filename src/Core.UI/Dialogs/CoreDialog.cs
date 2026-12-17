@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Media;
 using Core.UI.Adwaita;
 using Core.UI.Chrome;
 
@@ -19,6 +20,8 @@ public class CoreDialog : AdwaitaWindow
         WindowDecorations = global::Avalonia.Controls.WindowDecorations.None;
         ExtendClientAreaToDecorationsHint = true;
         ExtendClientAreaTitleBarHeightHint = GnomeMetrics.HeaderBarHeight;
+        TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
+        Background = Brushes.Transparent;
         CanResize = false;
         CanMinimize = false;
         CanMaximize = false;
@@ -39,13 +42,15 @@ public class CoreDialog : AdwaitaWindow
         grid.Children.Add(Header);
         grid.Children.Add(_body);
 
-        var frame = new Border { BorderThickness = new Thickness(1), Child = grid };
+        var frame = new Border { BorderThickness = new Thickness(1), ClipToBounds = true, Child = grid };
         ThemeResources.Bind(frame, Border.BorderBrushProperty, "BorderBrush");
         ThemeResources.Bind(frame, Border.BackgroundProperty, "BackgroundBrush");
+        ThemeResources.Bind(frame, Border.CornerRadiusProperty, "WindowCornerRadius");
         Content = frame;
 
         ActualThemeVariantChanged += (_, _) =>
         {
+            Background = Brushes.Transparent;
             Header.ApplyTheme();
             _controls.ApplyTheme();
         };

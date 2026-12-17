@@ -24,8 +24,8 @@
       <Setter Property="Margin" Value="0,0,8,6" />
     </Style>
     <Style Selector="StackPanel.labeled">
-      <Setter Property="Spacing" Value="4" />
-      <Setter Property="Margin" Value="0,0,16,12" />
+      <Setter Property="Spacing" Value="8" />
+      <Setter Property="Margin" Value="0,0,16,16" />
     </Style>
     <Style Selector="TextBlock.label">
       <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
@@ -62,11 +62,11 @@
       <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="Padding" Value="12,10" />
     </Style>
   </UserControl.Styles>
 
-  <TabControl Margin="16,8,16,16">
+  <TabControl Margin="20,12,20,20">
     <TabItem Header="Theme">
       <Grid ColumnDefinitions="*,*" Margin="0,12,0,0">
         <ThemeVariantScope Grid.Column="0" RequestedThemeVariant="Light" Margin="0,0,8,0">
@@ -76,7 +76,7 @@
                   CornerRadius="{DynamicResource SurfaceCornerRadius}"
                   Padding="14">
             <StackPanel Spacing="8">
-              <StackPanel Orientation="Horizontal" Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="Light" Classes="title" Foreground="{DynamicResource InkBrush}" />
                 <TextBlock x:Name="LightStateText" Classes="muted" VerticalAlignment="Center" Text="active" />
               </StackPanel>
@@ -119,7 +119,7 @@
                   CornerRadius="{DynamicResource SurfaceCornerRadius}"
                   Padding="14">
             <StackPanel Spacing="8">
-              <StackPanel Orientation="Horizontal" Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="Dark" Classes="title" Foreground="{DynamicResource InkBrush}" />
                 <TextBlock x:Name="DarkStateText" Classes="muted" VerticalAlignment="Center" Text="active" />
               </StackPanel>
@@ -220,7 +220,7 @@
 
     <TabItem Header="Inputs">
       <ScrollViewer>
-        <StackPanel Spacing="4" Margin="0,14,0,0" MaxWidth="620" HorizontalAlignment="Left">
+        <StackPanel Spacing="6" Margin="0,16,0,0" MaxWidth="620" HorizontalAlignment="Left">
           <TextBlock Text="Text fields" Classes="title" Margin="0,0,0,10" />
           <StackPanel Classes="labeled">
             <TextBlock Text="Default" Classes="label" />
@@ -253,16 +253,16 @@
           </StackPanel>
 
           <TextBlock Text="Choices" Classes="title" Margin="0,12,0,10" />
-          <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,10">
+          <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,0,0,10">
             <CheckBox Content="Checked" IsChecked="True" />
             <CheckBox Content="Unchecked" />
             <CheckBox Content="Disabled" IsEnabled="False" />
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,10">
+          <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,0,0,10">
             <RadioButton Content="First" GroupName="Sample" IsChecked="True" />
             <RadioButton Content="Second" GroupName="Sample" />
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,10">
+          <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,0,0,10">
             <ToggleSwitch IsChecked="True" OnContent="On" OffContent="Off" />
             <ToggleSwitch IsChecked="False" OnContent="On" OffContent="Off" />
           </StackPanel>
@@ -287,7 +287,7 @@
             <TextBlock Text="Calendar and pickers" Classes="label" />
             <StackPanel Orientation="Horizontal" Spacing="12">
               <Calendar />
-              <StackPanel Spacing="10" Width="220">
+              <StackPanel Spacing="8" Width="220">
                 <DatePicker />
                 <TimePicker />
               </StackPanel>
@@ -298,8 +298,8 @@
     </TabItem>
 
     <TabItem Header="Collections">
-      <Grid ColumnDefinitions="280,*" Margin="0,14,0,0">
-        <StackPanel Grid.Column="0" Spacing="14" Margin="0,0,16,0">
+      <Grid ColumnDefinitions="300,*" Margin="0,16,0,0">
+        <StackPanel Grid.Column="0" Spacing="12" Margin="0,0,16,0">
           <TextBlock Text="List box" Classes="title" />
           <Border Background="{DynamicResource SurfaceBrush}"
                   BorderBrush="{DynamicResource BorderBrush}"
@@ -335,7 +335,7 @@
           </Border>
         </StackPanel>
 
-        <StackPanel Grid.Column="1" Spacing="14">
+        <StackPanel Grid.Column="1" Spacing="12">
           <TextBlock Text="Items control" Classes="title" />
           <Border Background="{DynamicResource SurfaceBrush}"
                   BorderBrush="{DynamicResource BorderBrush}"
@@ -355,20 +355,20 @@
                   BorderThickness="1"
                   CornerRadius="{DynamicResource SurfaceCornerRadius}"
                   Padding="6">
-            <ScrollViewer Height="200"
+            <ScrollViewer Height="210"
                           HorizontalScrollBarVisibility="Visible"
                           VerticalScrollBarVisibility="Visible">
               <StackPanel Width="1200" Spacing="6">
-                <TextBlock Text="Wide content scrolls horizontally and vertically." Margin="8,8,0,0" />
-                <TextBlock Text="Row 02 — the scroll bars use the shared thumb, track and hover tokens." Margin="8,0,0,0" />
-                <TextBlock Text="Row 03 — the thumb is RuleStrong at rest, InkMuted on hover, Ink when pressed." Margin="8,0,0,0" />
-                <TextBlock Text="Row 04" Margin="8,0,0,0" />
-                <TextBlock Text="Row 05" Margin="8,0,0,0" />
-                <TextBlock Text="Row 06" Margin="8,0,0,0" />
-                <TextBlock Text="Row 07" Margin="8,0,0,0" />
-                <TextBlock Text="Row 08" Margin="8,0,0,0" />
-                <TextBlock Text="Row 09" Margin="8,0,0,0" />
-                <TextBlock Text="Row 10 — end of the wide, tall sample." Margin="8,0,8,8" />
+                <TextBlock Text="Wide content scrolls horizontally and vertically." Margin="14,14,0,4" />
+                <TextBlock Text="Row 02 — the scroll bars use the shared thumb, track and hover tokens." Margin="14,0,0,0" />
+                <TextBlock Text="Row 03 — the thumb is RuleStrong at rest, InkMuted on hover, Ink when pressed." Margin="14,0,0,0" />
+                <TextBlock Text="Row 04" Margin="14,0,0,0" />
+                <TextBlock Text="Row 05" Margin="14,0,0,0" />
+                <TextBlock Text="Row 06" Margin="14,0,0,0" />
+                <TextBlock Text="Row 07" Margin="14,0,0,0" />
+                <TextBlock Text="Row 08" Margin="14,0,0,0" />
+                <TextBlock Text="Row 09" Margin="14,0,0,0" />
+                <TextBlock Text="Row 10 — end of the wide, tall sample." Margin="14,0,14,10" />
               </StackPanel>
             </ScrollViewer>
           </Border>
@@ -379,7 +379,7 @@
     <TabItem Header="Containers">
       <ScrollViewer>
         <WrapPanel Margin="0,14,0,0">
-          <StackPanel Width="320" Spacing="10" Margin="0,0,18,18">
+          <StackPanel Width="390" Spacing="12" Margin="0,0,24,24">
             <TextBlock Text="Border and StackPanel" Classes="section" />
             <Border Classes="demoBox">
               <StackPanel Orientation="Vertical" Spacing="4">
@@ -395,22 +395,22 @@
               </StackPanel>
             </Border>
             <TextBlock Text="DockPanel" Classes="section" />
-            <Border Classes="demoBox" Height="96">
+            <Border Classes="demoBox" Padding="0" Height="150">
               <DockPanel>
-                <Border DockPanel.Dock="Top" Background="{DynamicResource AccentWashBrush}" Padding="6"><TextBlock Text="Top" /></Border>
-                <Border DockPanel.Dock="Left" Background="{DynamicResource InlineBgBrush}" Padding="6"><TextBlock Text="Left" /></Border>
-                <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentWashBrush}" Padding="6"><TextBlock Text="Bottom" /></Border>
-                <Border Background="{DynamicResource SelectionBrush}" Padding="6"><TextBlock Text="Fill" /></Border>
+                <Border DockPanel.Dock="Top" Background="{DynamicResource AccentWashBrush}" Padding="10,8"><TextBlock Text="Top" /></Border>
+                <Border DockPanel.Dock="Left" Background="{DynamicResource InlineBgBrush}" Padding="10,8"><TextBlock Text="Left" /></Border>
+                <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentWashBrush}" Padding="10,8"><TextBlock Text="Bottom" /></Border>
+                <Border Background="{DynamicResource SelectionBrush}" Padding="10,8"><TextBlock Text="Fill" TextWrapping="Wrap" VerticalAlignment="Center" /></Border>
               </DockPanel>
             </Border>
             <TextBlock Text="Grid and GridSplitter" Classes="section" />
-            <Grid ColumnDefinitions="*,4,*" Height="90">
+            <Grid ColumnDefinitions="*,4,*" Height="110">
               <Border Grid.Column="0" Classes="demoBox"><TextBlock Text="Column 1" /></Border>
               <GridSplitter Grid.Column="1" Background="{DynamicResource RuleBrush}" />
               <Border Grid.Column="2" Classes="demoBox"><TextBlock Text="Column 2" /></Border>
             </Grid>
             <TextBlock Text="SplitView" Classes="section" />
-            <SplitView IsPaneOpen="True" OpenPaneLength="110" DisplayMode="Inline" Height="110">
+            <SplitView IsPaneOpen="True" OpenPaneLength="120" DisplayMode="Inline" Height="140">
               <SplitView.Pane>
                 <Border Background="{DynamicResource CardBrush}" Padding="10">
                   <TextBlock Text="Pane" />
@@ -422,7 +422,7 @@
             </SplitView>
           </StackPanel>
 
-          <StackPanel Width="320" Spacing="10" Margin="0,0,18,18">
+          <StackPanel Width="390" Spacing="12" Margin="0,0,24,24">
             <TextBlock Text="WrapPanel" Classes="section" />
             <Border Classes="demoBox">
               <WrapPanel>
@@ -445,14 +445,14 @@
               </UniformGrid>
             </Border>
             <TextBlock Text="Canvas" Classes="section" />
-            <Border Classes="demoBox" Padding="0" Height="96">
+            <Border Classes="demoBox" Padding="0" Height="120">
               <Canvas>
                 <Border Canvas.Left="14" Canvas.Top="12" Classes="demoBox"><TextBlock Text="Canvas 14,12" /></Border>
                 <Border Canvas.Left="170" Canvas.Top="46" Background="{DynamicResource AccentWashBrush}" BorderBrush="{DynamicResource RuleBrush}" BorderThickness="1" CornerRadius="6" Padding="8"><TextBlock Text="Canvas 170,46" /></Border>
               </Canvas>
             </Border>
             <TextBlock Text="RelativePanel" Classes="section" />
-            <Border Classes="demoBox" Height="92">
+            <Border Classes="demoBox" Height="120">
               <RelativePanel>
                 <Border x:Name="RelativeAnchor" Classes="demoBox"><TextBlock Text="Anchor" /></Border>
                 <Border RelativePanel.RightOf="RelativeAnchor" Classes="demoBox" Margin="6,0,0,0"><TextBlock Text="RightOf" /></Border>
@@ -460,7 +460,7 @@
               </RelativePanel>
             </Border>
             <TextBlock Text="Viewbox and Panel" Classes="section" />
-            <Border Classes="demoBox" Height="80">
+            <Border Classes="demoBox" Height="96">
               <Viewbox Width="140" Height="50" Stretch="Uniform">
                 <TextBlock Text="Viewbox" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
               </Viewbox>
@@ -478,7 +478,7 @@
 
     <TabItem Header="Navigation">
       <ScrollViewer>
-        <StackPanel Spacing="14" Margin="0,14,0,0">
+        <StackPanel Spacing="16" Margin="0,16,0,0">
           <TextBlock Text="TabControl and TabItem" Classes="title" />
           <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SurfaceCornerRadius}" Padding="8">
             <TabControl>
@@ -542,7 +542,7 @@
     <TabItem Header="Text &amp; Media">
       <ScrollViewer>
         <WrapPanel Margin="0,14,0,0">
-          <StackPanel Width="440" Spacing="8" Margin="0,0,24,0">
+          <StackPanel Width="460" Spacing="12" Margin="0,0,24,0">
             <TextBlock Text="Typography" Classes="title" Margin="0,0,0,6" />
             <TextBlock Text="Display 28" Classes="sampleDisplay" />
             <TextBlock Text="Title 20" Classes="sampleTitle" />
@@ -563,18 +563,27 @@
             <Border Background="{DynamicResource InlineBgBrush}" CornerRadius="6" Padding="8,6">
               <TextBlock Text="Inline code or metadata" FontFamily="{DynamicResource MonospaceFont}" FontSize="{DynamicResource FontSizeSmall}" />
             </Border>
-            <Border Background="{DynamicResource WarnWashBrush}" CornerRadius="8" Padding="12,10">
-              <TextBlock Text="Warning surface" Foreground="{DynamicResource WarnBrush}" />
+            <Border Background="{DynamicResource WarnWashBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="!" FontWeight="Bold" Foreground="{DynamicResource WarnBrush}" />
+                <TextBlock Text="Warning surface" Foreground="{DynamicResource WarnBrush}" FontWeight="SemiBold" />
+              </StackPanel>
             </Border>
-            <Border Background="{DynamicResource DangerWashBrush}" CornerRadius="8" Padding="12,10">
-              <TextBlock Text="Danger surface" Foreground="{DynamicResource DangerBrush}" />
+            <Border Background="{DynamicResource DangerWashBrush}" BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="✕" FontWeight="Bold" Foreground="{DynamicResource DangerBrush}" />
+                <TextBlock Text="Danger surface" Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold" />
+              </StackPanel>
             </Border>
-            <Border Background="{DynamicResource SuccessWashBrush}" CornerRadius="8" Padding="12,10">
-              <TextBlock Text="Success surface" Foreground="{DynamicResource SuccessBrush}" />
+            <Border Background="{DynamicResource SuccessWashBrush}" BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="✓" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}" />
+                <TextBlock Text="Success surface" Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold" />
+              </StackPanel>
             </Border>
           </StackPanel>
 
-          <StackPanel Width="440" Spacing="10">
+          <StackPanel Width="460" Spacing="12">
             <TextBlock Text="Shapes, icons and images" Classes="title" />
             <WrapPanel>
               <Border Classes="demoBox" Margin="0,0,8,8"><Path Classes="icon" Data="{StaticResource IconNew}" /></Border>
@@ -602,10 +611,10 @@
 
     <TabItem Header="Overlays &amp; Shell">
       <ScrollViewer>
-        <WrapPanel Margin="0,14,0,0">
-          <StackPanel Width="440" Spacing="12" Margin="0,0,24,0">
+        <WrapPanel Margin="0,16,0,0">
+          <StackPanel Width="460" Spacing="16" Margin="0,0,24,0">
             <TextBlock Text="Overlays" Classes="title" />
-            <StackPanel Orientation="Horizontal" Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="8">
               <Button Content="Tooltip" ToolTip.Tip="A shared ToolTip follows the theme tokens." />
               <Button Content="Open flyout">
                 <Button.Flyout>
@@ -644,7 +653,7 @@
             </Expander>
           </StackPanel>
 
-          <StackPanel Width="440" Spacing="12">
+          <StackPanel Width="460" Spacing="16">
             <TextBlock Text="Shell notifications and dialogs" Classes="title" />
             <TextBlock Text="These use the CoreWindow services: NotificationService, DialogService and PromptService, with the shared scrim, surface and button tokens." Classes="muted" TextWrapping="Wrap" />
             <WrapPanel>

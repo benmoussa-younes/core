@@ -77,11 +77,11 @@ public sealed class VerdantThemeTests
         Assert.Equal(Color.Parse("#14201C"), colours.LightInk);
         Assert.Equal(Color.Parse("#047857"), colours.LightAccent);
         Assert.Equal(Color.Parse("#BFE6D4"), colours.LightSelection);
-        Assert.Equal(Color.Parse("#0E1815"), colours.DarkPage);
-        Assert.Equal(Color.Parse("#14231F"), colours.DarkCard);
-        Assert.Equal(Color.Parse("#D9E6E0"), colours.DarkInk);
+        Assert.Equal(Color.Parse("#1A2622"), colours.DarkPage);
+        Assert.Equal(Color.Parse("#22302B"), colours.DarkCard);
+        Assert.Equal(Color.Parse("#DCE8E2"), colours.DarkInk);
         Assert.Equal(Color.Parse("#6FC7A6"), colours.DarkAccent);
-        Assert.Equal(Color.Parse("#1F4D40"), colours.DarkSelection);
+        Assert.Equal(Color.Parse("#2A5A4B"), colours.DarkSelection);
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class VerdantThemeTests
             return (found ? ((ISolidColorBrush)value!).Color : default, iconFound, styled);
         });
 
-        Assert.Equal(Color.Parse("#0E1815"), page);
+        Assert.Equal(Color.Parse("#1A2622"), page);
         Assert.True(icon);
         Assert.True(hasStyles);
     }

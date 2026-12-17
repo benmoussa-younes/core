@@ -36,12 +36,31 @@ and this project adheres to
 ### Changed
 
 - `Core.UI` tokens adopt the softened Verdant Signal light and dark palette:
-  the dark text is `#D9E6E0` and the muted ink `#9BB0A8`, the dark accent is
-  `#6FC7A6` with `#8BD6BA` strong and the dark warning `#D8A85E`; the light
-  surface is `#FBFCFA`; the dark hover `#243D35` stays distinct from the raised
-  surface. The Branding source tokens (`brand-tokens.json`, `palette.json`,
-  `brand.css`, `gtk-brand.css`, `avalonia-brand.axaml`, `README.md`) carry the
-  same values.
+  the dark page is `#1A2622`, the card `#22302B` and the raised surface
+  `#2A3B34` instead of near-black, the dark text is `#DCE8E2` and the muted ink
+  `#A6BAB2`, the dark accent is `#6FC7A6` with `#8BD6BA` strong, the dark
+  warning `#D8A85E` with `#3B2C18` wash, the selection `#2A5A4B` and the
+  danger wash `#572A25`; the light surface is `#FBFCFA`. The Branding source
+  tokens (`brand-tokens.json`, `palette.json`, `brand.css`, `gtk-brand.css`,
+  `avalonia-brand.axaml`, `README.md`) carry the same values.
+- The `CoreWindow` frame and `CoreDialog` frame use the shared
+  `WindowCornerRadius` (12) with a transparent window background and a one
+  pixel rule border; a maximized or full-screen window drops the radius. The
+  Fluent palette carries the lifted dark surfaces so expanders, calendars and
+  tab items are no longer black.
+- Date and time pickers use the shared type size and vertically centred host
+  text; the date picker and time picker button colours follow the shared
+  tokens in Light and Dark.
+- Status tones are carried by background and glyph as well as the border: the
+  banner and each toast use the severity wash, tone text and a severity glyph
+  (information, check, warning, cross); the `StatusChip` is a wash pill with
+  tone text and dot. The warning, danger and success surfaces use the wash,
+  tone border and a glyph.
+- Default spacing tokens and control metrics are defined in the shared tokens:
+  control, field, list item, menu item, card, tab item, chip, tooltip,
+  expander header padding and the control/field min-heights; the shared
+  styles apply them to buttons, fields, lists, tabs, combo boxes, menu items,
+  tree items, sliders, progress bars, check boxes and radio buttons.
 - `Core.UI` tokens cover page, card, raised, overlay, ink, muted ink, rule,
   accent, accent-strong, accent-wash, on-accent, focus, hover, selection, warn,
   danger, success, code and inline surfaces. The former token names remain as

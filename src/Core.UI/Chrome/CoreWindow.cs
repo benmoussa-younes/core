@@ -63,6 +63,7 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
     private int _modalDepth;
     private Task? _shutdownTask;
     private readonly object _shutdownGate = new();
+    private readonly Border _frame;
 
     public CoreWindow(ITrayService tray)
     {
@@ -86,7 +87,8 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
         WindowDecorations = global::Avalonia.Controls.WindowDecorations.None;
         ExtendClientAreaToDecorationsHint = true;
         ExtendClientAreaTitleBarHeightHint = GnomeMetrics.HeaderBarHeight;
-        Background = ThemeBrushes.Resolve("BackgroundBrush");
+        TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
+        Background = Brushes.Transparent;
 
         _back.Classes.Add("tool");
         ToolTip.SetTip(_back, "Back");
@@ -157,8 +159,24 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
         root.Children.Add(_dialog);
         root.Children.Add(_prompt);
 
-        Content = root;
+        _frame = new Border
+        {
+            Background = ThemeBrushes.Resolve("BackgroundBrush"),
+            BorderBrush = ThemeBrushes.Resolve("BorderBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = ResolveWindowCornerRadius(),
+            ClipToBounds = true,
+            Child = root,
+        };
+        Content = _frame;
 
+        PropertyChanged += (_, change) =>
+        {
+            if (change.Property == WindowStateProperty)
+            {
+                _frame.CornerRadius = ResolveWindowCornerRadius();
+            }
+        };
         _actions.CommandInvoked += OnCommandInvoked;
         _tabs.TabSelected += SelectTab;
         _tabs.TabCloseRequested += RequestTabClose;
@@ -228,6 +246,8 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
     internal TabStrip Tabs => _tabs;
 
     internal ContentPresenter ContentHost => _content;
+
+    internal Border FrameView => _frame;
 
     internal Panel ContentRegion => _contentRegion;
 
@@ -793,7 +813,10 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
 
     internal void ApplyTheme()
     {
-        Background = ThemeBrushes.Resolve("BackgroundBrush");
+        Background = Brushes.Transparent;
+        _frame.Background = ThemeBrushes.Resolve("BackgroundBrush");
+        _frame.BorderBrush = ThemeBrushes.Resolve("BorderBrush");
+        _frame.CornerRadius = ResolveWindowCornerRadius();
         _toolbar.BorderBrush = ThemeBrushes.Resolve("BorderBrush");
         _busy.Background = ThemeBrushes.Resolve("ScrimBrush");
         _header.ApplyTheme();
@@ -802,6 +825,16 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
         _dialog.ApplyTheme();
         _prompt.ApplyTheme();
         _actions.Rebuild(force: true);
+    }
+
+    private CornerRadius ResolveWindowCornerRadius()
+    {
+        if (WindowState is WindowState.Maximized or WindowState.FullScreen)
+        {
+            return new CornerRadius(0);
+        }
+
+        return ThemeResources.ResolveCornerRadius("WindowCornerRadius");
     }
 
     private void BeginModal(Control dialog)

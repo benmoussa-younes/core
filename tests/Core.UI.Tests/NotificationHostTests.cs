@@ -55,9 +55,9 @@ public sealed class NotificationHostTests
     }
 
     [Fact]
-    public async Task The_banner_sits_on_the_surface_with_a_severity_accent()
+    public async Task The_banner_sits_on_the_severity_wash_with_its_accent()
     {
-        var (background, border, surface, tone) = await Headless.Dispatch(() =>
+        var (background, border, wash, tone) = await Headless.Dispatch(() =>
         {
             var host = new NotificationHost();
             host.Banner("failed", MessageSeverity.Error);
@@ -65,11 +65,11 @@ public sealed class NotificationHostTests
             return (
                 host.BannerView.Background,
                 host.BannerView.BorderBrush,
-                ThemeBrushes.Resolve("SurfaceRaisedBrush"),
+                ThemeBrushes.Resolve("DangerWashBrush"),
                 NotificationHost.Tone(MessageSeverity.Error));
         });
 
-        Assert.Same(surface, background);
+        Assert.Same(wash, background);
         Assert.Same(tone, border);
     }
 
@@ -82,7 +82,7 @@ public sealed class NotificationHostTests
             host.Banner("warned", MessageSeverity.Warning);
             host.ApplyTheme();
 
-            Assert.Same(ThemeBrushes.Resolve("SurfaceRaisedBrush"), host.BannerView.Background);
+            Assert.Same(ThemeBrushes.Resolve("WarnWashBrush"), host.BannerView.Background);
             Assert.Same(NotificationHost.Tone(MessageSeverity.Warning), host.BannerView.BorderBrush);
         });
     }
