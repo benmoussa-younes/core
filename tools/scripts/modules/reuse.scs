@@ -4,11 +4,6 @@
 
 import "./report.scs" as support
 
-record licence_rule {
-    pattern: string,
-    licence: string,
-}
-
 function quoted_values(line: string) -> list<string> {
     let parts = line.split("\"")
     let mutable values: list<string> = []
@@ -20,16 +15,16 @@ function quoted_values(line: string) -> list<string> {
     return values
 }
 
-function rules(base: path) -> list<licence_rule> {
+function rules(base: path) -> list<list<string>> {
     let text = support.read_text(base, "REUSE.toml")
-    let mutable parsed: list<licence_rule> = []
+    let mutable parsed: list<list<string>> = []
     let mutable patterns: list<string> = []
     let mutable licence = ""
     for line in text.lines() {
         let trimmed = line.trim_whitespace()
         if trimmed == "[[annotations]]" {
             for pattern in patterns {
-                parsed.append(licence_rule(pattern, licence))
+                parsed.append([pattern, licence])
             }
             patterns = []
             licence = ""
@@ -46,7 +41,7 @@ function rules(base: path) -> list<licence_rule> {
         }
     }
     for pattern in patterns {
-        parsed.append(licence_rule(pattern, licence))
+        parsed.append([pattern, licence])
     }
     return parsed
 }
@@ -65,11 +60,11 @@ function covers(pattern: string, file: string) -> boolean {
     return file == pattern
 }
 
-function declared_licence(parsed: list<licence_rule>, file: string) -> string {
+function declared_licence(parsed: list<list<string>>, file: string) -> string {
     let mutable licence = ""
     for rule in parsed {
-        if covers(rule.pattern, file) {
-            licence = rule.licence
+        if covers(rule.get_at_index(0).value_or(""), file) {
+            licence = rule.get_at_index(1).value_or("")
         }
     }
     return licence
@@ -91,11 +86,11 @@ function header_licence(base: path, file: string) -> string {
     return ""
 }
 
-function licence_texts(base: path, parsed: list<licence_rule>) -> list<string> {
+function licence_texts(base: path, parsed: list<list<string>>) -> list<string> {
     let mutable problems: list<string> = []
     let mutable identifiers: list<string> = []
     for rule in parsed {
-        for identifier in rule.licence.split(" AND ") {
+        for identifier in rule.get_at_index(1).value_or("").split(" AND ") {
             let trimmed = identifier.trim_whitespace()
             if trimmed == "" or identifiers.contains(trimmed) {
                 continue
