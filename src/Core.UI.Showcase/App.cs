@@ -77,7 +77,7 @@ public partial class App : CoreApplication
             window.CloseBehavior = CloseBehavior.Quit;
 
             _view = new ShowcaseView();
-            window.Navigation.Push("Core.UI Showcase", "Verdant Signal", _view);
+            window.Navigation.Push("Core.UI Showcase", "Shared theme", _view);
             window.CommandInvoked += (_, id) => OnCommand(id);
 
             ApplyTheme(_theme);
@@ -119,7 +119,7 @@ public partial class App : CoreApplication
         RequestedThemeVariant = variant;
         _view?.SetTheme(variant);
         _window?.SetApplicationMenu(ThemeCommands(variant));
-        _window?.SetSnapshot(new ShellSnapshot("Core.UI Showcase", "Verdant Signal", ThemeCommands(variant)));
+        _window?.SetSnapshot(new ShellSnapshot("Core.UI Showcase", "Shared theme", ThemeCommands(variant)));
     }
 
     private static CommandSet ThemeCommands(ThemeVariant variant) => new(
