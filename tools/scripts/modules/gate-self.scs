@@ -5,7 +5,6 @@
 import "../modules/contract.scs" as contract
 import "../modules/report.scs" as support
 
-
 function unique_names(names: list<string>) -> list<string> {
     let mutable seen: list<string> = []
     for name in names {
