@@ -548,7 +548,7 @@
             <TextBlock Text="Title 20" Classes="sampleTitle" />
             <TextBlock Text="Section 16" Classes="sampleSection" />
             <TextBlock Text="Heading 14 semibold" Classes="sampleHeading" />
-            <TextBlock Text="Body 14 — Inter is the single interface family of the BitCrafts products." TextWrapping="Wrap" />
+            <TextBlock Text="Body 14 — Inter is the single interface family of the desktop products." TextWrapping="Wrap" />
             <TextBlock Text="Small 13 — captions, chips and metadata." Classes="sampleSmall" Foreground="{DynamicResource MutedForegroundBrush}" />
             <TextBlock Text="CAPTION 12 — LABELS AND FOOTERS" Classes="sampleCaption" />
             <TextBlock Text="Label and selectable text" Classes="section" Margin="0,10,0,0" />

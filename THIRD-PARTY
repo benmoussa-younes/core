@@ -44,7 +44,7 @@ upstream projects and ship in each package's `LICENSE`; the MIT text itself is
 
 | Component | Licence |
 |---|---|
-| `bcs` / bitcrafts-scripts | GPL-3.0-or-later |
+| `bcs` / scripts | GPL-3.0-or-later |
 
 The `bcs` project is vendored by source, not as a binary. Its complete source,
 GPL-3.0-or-later licence and notices ship inside the vendored tree.
