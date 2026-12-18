@@ -6,13 +6,6 @@ import "../modules/contract.scs" as contract
 import "../modules/report.scs" as support
 
 
-function profile_findings(root: path) -> list<string> {
-    let profile = contract.profile()
-    let agents = support.read_text(root, "AGENTS.md")
-    let detail = "AGENTS.md does not declare `Gate profile: {profile}`"
-    return support.note(agents.contains("Gate profile: " + profile), "gate profile", detail)
-}
-
 function unique_names(names: list<string>) -> list<string> {
     let mutable seen: list<string> = []
     for name in names {
@@ -84,7 +77,7 @@ function count_findings(mandatory: list<string>, executed: list<string>) -> list
 
 public function check(root: path, executed: list<string>) -> list<string> {
     let mandatory = contract.mandatory()
-    let mutable findings = profile_findings(root)
+    let mutable findings: list<string> = []
     for line in count_findings(mandatory, executed) {
         findings.append(line)
     }

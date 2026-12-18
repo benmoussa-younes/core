@@ -35,7 +35,7 @@ The gate runs the build, the tests, `reuse lint`, the comment rule and the
 SPDX header, the architecture checks and the portable-layer guard; `all` also
 publishes the Unix probe for linux-x64 (x86-64-v3) and runs its self-test.
 `gate.scs aot` runs only that probe check. The gate expects a
-Git checkout (it uses `git ls-files`) and the root `AGENTS.md`. It builds before
+Git checkout (it uses `git ls-files`). It builds before
 it tests, so a red build cannot pass the test step on the previous binaries. CI
 installs the interpreter and `reuse`, runs the same gate, which includes the
 probe publish and its self-test.

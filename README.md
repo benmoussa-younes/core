@@ -43,7 +43,6 @@ dotnet run --project src/Core.UI.Showcase -c Release
 - Changes: [`CHANGELOG.md`](CHANGELOG.md)
 - Licence: [`LICENSE`](LICENSE), [`LICENSES/`](LICENSES/) and
   [`THIRD-PARTY`](THIRD-PARTY)
-- Website: <https://bit-crafts.com>
 
 ## Contributing
 
