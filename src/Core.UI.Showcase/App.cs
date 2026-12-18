@@ -48,7 +48,7 @@ public partial class App : CoreApplication
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && OperatingSystem.IsLinux())
         {
             var created = CoreHost.Create(new CoreHostOptions(
-                "bitcrafts",
+                "benmoussa",
                 "core-ui-showcase",
                 SingleInstance: false,
                 Platform: LinuxPlatform.Create(new XdgPathResolver())));

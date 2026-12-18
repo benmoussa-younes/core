@@ -9,7 +9,7 @@ shared Avalonia shell with the Verdant Signal theme.
 
 ## Why
 
-It gives the BitCrafts desktop products one source for typed failure, portable
+It gives the desktop products one source for typed failure, portable
 IO, document data and a single themable Avalonia shell (`Core.UI`), so each
 product owns its domain instead of its own tokens, fonts and control styles,
 and every consumer gets the Verdant Signal Light/Dark theme by default. It is
