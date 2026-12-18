@@ -21,8 +21,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
-          dotnet-version: 10.0.x
-          dotnet-quality: ga
+          global-json-file: global.json
 
       - name: X11 libraries
         run: >

@@ -22,13 +22,12 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
-          dotnet-version: 10.0.x
-          dotnet-quality: ga
+          global-json-file: global.json
 
       - name: Install the toolchain
         env:
-          SCRIPTS_VERSION: 0.3.0
-          SCRIPTS_SHA256: ceb83ff59e226644d0b12dbebbfe751145e36118175e055c5e1eead9adb0c7a8
+          SCRIPTS_VERSION: 0.7.1
+          SCRIPTS_SHA256: 399c98121ddfb27e61e4886ced0f41a6a3f91ead71b2ee13d6ccecc1e88eb325
         run: |
           pipx install --force reuse==5.0.2
           curl -fsSL -o "$RUNNER_TEMP/scripts.tar.gz" \
