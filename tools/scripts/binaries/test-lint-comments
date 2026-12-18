@@ -13,7 +13,12 @@ function repo_root() -> string {
 }
 
 function fixture_base() -> string {
-    return "/tmp/opencode/lint-comments-test-{process.identifier()}"
+    let requested = environment.get_variable("TMPDIR").value_or("")
+    let mutable base = requested
+    if base.trim_whitespace() == "" {
+        base = "/tmp"
+    }
+    return "{base}/opencode/lint-comments-test-{process.identifier()}"
 }
 
 function fixture() -> string {
