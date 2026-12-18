@@ -3,14 +3,15 @@
 Foundation libraries for Linux desktop tools on .NET 10 (Native AOT and
 trim-safe): expected-failure results, platform adapters, IO and concurrency,
 data-document serialization, passive-view MVP contracts, and the shared
-Avalonia shell with the Verdant Signal theme.
+Avalonia shell.
 
 ## Why
 
 - Gives desktop products one source for typed failure, portable IO, document
   data and a single themable Avalonia shell (`Core.UI`), so each product owns
   its domain instead of its own tokens, fonts and control styles.
-- Every consumer gets the Verdant Signal Light/Dark theme by default.
+- Every consumer gets the shared Light/Dark theme by default, including the
+  Verdant Signal palette.
 - Source-only: a product references the projects it needs from a sibling
   checkout or a pinned submodule; no NuGet package is published.
 - The projects are `Core`, `Core.Platform`, `Core.Platform.Linux`, `Core.IO`,
