@@ -90,7 +90,7 @@ function git_in(directory: string, arguments: list<string>) -> boolean {
 }
 
 function reset_fixture() -> boolean {
-    match process.run(process.request("rm", ["-rf", fixture_base()])) {
+    match filesystem.remove_directory_tree(fixture_base().to_path()) {
         ok(_) => {}
         error(_) => {}
     }
@@ -120,9 +120,9 @@ function reset_fixture() -> boolean {
 }
 
 function make_directory(directory: string) -> boolean {
-    match process.run(process.request("mkdir", ["-p", directory])) {
-        ok(completed) => {
-            return completed.exit_code == 0
+    match filesystem.make_directory_tree(directory.to_path()) {
+        ok(_) => {
+            return true
         }
         error(_) => {
             return false
@@ -131,9 +131,16 @@ function make_directory(directory: string) -> boolean {
 }
 
 function copy_file(rel: string, destination: string) -> boolean {
-    match process.run(process.request("cp", ["{repo_root()}/{rel}", "{fixture()}/{destination}"])) {
-        ok(completed) => {
-            return completed.exit_code == 0
+    match filesystem.copy_file(source_path = "{repo_root()}/{rel}".to_path(), destination_path = "{fixture()}/{destination}".to_path()) {
+        ok(_) => {
+            match filesystem.set_permissions("{fixture()}/{destination}".to_path(), 0o755) {
+                ok(_) => {
+                    return true
+                }
+                error(_) => {
+                    return false
+                }
+            }
         }
         error(_) => {
             return false
