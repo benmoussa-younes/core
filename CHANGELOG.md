@@ -23,10 +23,13 @@ and this project adheres to
   default and product actions (`IActionableNotifier`, `NotificationAction`,
   `NotificationActionEvent`), with `Tmds.DBus.Protocol` `0.95.2` referenced
   only by `Core.Platform.Linux`.
-- `CloseBehavior.Background`, `CoreWindow.BackgroundRequested`,
-  `CoreHost.Background`, `CoreHost.NotificationActionInvoked` and
-  `ITrayService.IsAvailable`; a headless test project proves the background
-  contracts compose without `Core.UI` or Avalonia.
+- One consumer background API, `CoreHost.Background` (`IBackgroundController`),
+  covering the close policy (`CloseBehavior.Background`, `Quit` default),
+  `IsTrayAvailable`/`ShowTray`/`HideTray`, `ShowWindow`,
+  `RequestBackgroundAsync`, `SetStatusAsync`, `BackgroundRequested` and
+  `NotificationActionInvoked`; `ITrayService.IsAvailable` gates tray
+  operations. A headless test project proves the background contracts
+  compose without `Core.UI` or Avalonia.
 
 ### Changed
 
@@ -37,6 +40,10 @@ and this project adheres to
   when the watcher probe reports unavailable.
 - `LinuxCoreHostServices.CreateNotifier` returns the session-bus notifier;
   `NotifySendNotifier` remains available for source compatibility.
+- Missing, malformed or mismatched portal/DBus replies, version 1, unknown
+  methods, denied requests, timeouts, broken session factories and dropped
+  sessions degrade to `Result`/`CoreError`; unhealthy sessions are disposed
+  and replaced on retry rather than crashing the host.
 - The legacy mark document and brand wording are removed from the README,
   showcase and third-party notes; the showcase uses the owner namespace.
 - The release workflow's publishing job requires the protected `release`

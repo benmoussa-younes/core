@@ -141,17 +141,17 @@ public sealed class ConsumerRecipeTests
                     "core",
                     "background-recipe",
                     SingleInstance: false,
-                    Platform: platform,
-                    CloseBehavior: CloseBehavior.Background)).Value;
+                    Platform: platform)).Value;
+                host.Background.CloseBehavior = CloseBehavior.Background;
+                host.Background.ShowTray("Mail Bell", new CommandSet([new AppCommand("open", "Open")]));
                 var window = host.CreateWindow();
                 window.Show();
                 window.RequestClose();
 
                 Assert.Equal(CloseBehavior.Background, window.CloseBehavior);
-                Assert.False(window.Tray.IsAvailable);
+                Assert.False(host.Background.IsTrayAvailable);
                 Assert.False(window.IsVisible);
-                Assert.Same(background, host.Background);
-                Assert.True((await host.Background!.SetStatusAsync(
+                Assert.True((await host.Background.SetStatusAsync(
                     "Ready",
                     TestContext.Current.CancellationToken)).IsSuccess);
                 Assert.Equal(["Ready"], background.StatusMessages);

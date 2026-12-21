@@ -29,6 +29,8 @@ public static class CoreErrorCodes
 
     public const string BackgroundInvalidRequest = "background.invalid_request";
 
+    public const string BackgroundUnavailable = "background.unavailable";
+
     public const string ExecutionNotFound = "execution.not_found";
 
     public const string ExecutionStartFailed = "execution.start_failed";

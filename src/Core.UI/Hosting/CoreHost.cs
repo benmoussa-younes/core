@@ -24,9 +24,8 @@ public sealed class CoreHost : IAsyncDisposable
     private readonly IProcessRunner _processes;
     private readonly ISystemLinkLauncher _links;
     private readonly ISystemNotifier _notifier;
-    private readonly IBackgroundService? _background;
+    private readonly CoreHostBackground _background;
     private readonly IActionableNotifier? _actionableNotifier;
-    private readonly CloseBehavior _closeBehavior;
     private readonly CancellationTokenSource _stopping = new();
     private readonly object _shutdownGate = new();
     private TrayService? _tray;
@@ -35,8 +34,6 @@ public sealed class CoreHost : IAsyncDisposable
     private Action<Exception>? _applicationHandler;
     private Action<Exception>? _previousApplicationHandler;
     private bool _started;
-    private int _trayProbeStarted;
-    private int _trayAvailable;
     private int _disposed;
     private Task? _shutdownTask;
 
@@ -46,8 +43,7 @@ public sealed class CoreHost : IAsyncDisposable
         IProcessRunner processes,
         ISystemLinkLauncher links,
         ISystemNotifier notifier,
-        IBackgroundService? background,
-        CloseBehavior closeBehavior)
+        IBackgroundService? background)
     {
         Paths = diagnostics.Paths;
         _diagnostics = diagnostics;
@@ -55,8 +51,7 @@ public sealed class CoreHost : IAsyncDisposable
         _processes = processes;
         _links = links;
         _notifier = notifier;
-        _background = background;
-        _closeBehavior = closeBehavior;
+        _background = new CoreHostBackground(background);
         _actionableNotifier = notifier as IActionableNotifier;
 
         if (_actionableNotifier is not null)
@@ -84,7 +79,7 @@ public sealed class CoreHost : IAsyncDisposable
 
     public ISystemNotifier Notifier => _notifier;
 
-    public IBackgroundService? Background => _background;
+    public IBackgroundController Background => _background;
 
     public ISingleInstance? SingleInstance => _singleInstance;
 
@@ -98,8 +93,6 @@ public sealed class CoreHost : IAsyncDisposable
     public event Action<byte[]>? Activated;
 
     public event Action<string>? TrayCommandInvoked;
-
-    public event Action<NotificationActionEvent>? NotificationActionInvoked;
 
     public event Func<ValueTask>? QuitRequested;
 
@@ -170,8 +163,7 @@ public sealed class CoreHost : IAsyncDisposable
                 services.Processes,
                 services.Links,
                 services.CreateNotifier(options.Application),
-                options.Platform.Background,
-                options.CloseBehavior));
+                options.Platform.Background));
         }
         catch (ArgumentException exception)
         {
@@ -238,13 +230,11 @@ public sealed class CoreHost : IAsyncDisposable
         _tray = new TrayService(
             trayIcon,
             id => DispatchToUi(() => TrayCommandInvoked?.Invoke(id)),
-            () => Volatile.Read(ref _trayAvailable) == 1);
-        StartTrayProbe();
-        _window = new CoreWindow(_tray)
-        {
-            CloseBehavior = _closeBehavior,
-        };
+            () => _background.IsTrayAvailable);
+        _window = new CoreWindow(_tray);
+        _window.BackgroundRequested += OnWindowBackgroundRequested;
         _window.QuitRequested += ForwardQuitAsync;
+        _background.Attach(_window, _tray);
         return _window;
     }
 
@@ -345,7 +335,7 @@ public sealed class CoreHost : IAsyncDisposable
                 {
                     try
                     {
-                        _background?.Dispose();
+                        _background.Dispose();
                     }
                     finally
                     {
@@ -415,55 +405,7 @@ public sealed class CoreHost : IAsyncDisposable
         }
     }
 
-    private void StartTrayProbe()
-    {
-        if (Interlocked.Exchange(ref _trayProbeStarted, 1) == 1 || _background is null)
-        {
-            return;
-        }
-
-        ValueTask<Result<bool>> probe;
-        try
-        {
-            probe = _background.IsTrayAvailableAsync();
-        }
-        catch (Exception exception) when (
-            exception is InvalidOperationException or ObjectDisposedException or TimeoutException or OperationCanceledException)
-        {
-            return;
-        }
-
-        if (probe.IsCompletedSuccessfully)
-        {
-            ApplyTrayProbeResult(probe.Result);
-            return;
-        }
-
-        _ = CompleteTrayProbeAsync(probe);
-    }
-
-    private async Task CompleteTrayProbeAsync(ValueTask<Result<bool>> probe)
-    {
-        try
-        {
-            ApplyTrayProbeResult(await probe.ConfigureAwait(false));
-        }
-        catch (Exception exception) when (
-            exception is InvalidOperationException or ObjectDisposedException or TimeoutException or OperationCanceledException)
-        {
-        }
-    }
-
-    private void ApplyTrayProbeResult(Result<bool> result)
-    {
-        if (!result.IsSuccess || !result.Value)
-        {
-            return;
-        }
-
-        Volatile.Write(ref _trayAvailable, 1);
-        DispatchToUi(() => _tray?.Refresh());
-    }
+    private void OnWindowBackgroundRequested() => _background.RaiseBackgroundRequested();
 
     private void OnNotificationActionInvoked(NotificationActionEvent action)
     {
@@ -485,7 +427,7 @@ public sealed class CoreHost : IAsyncDisposable
                 return;
             }
 
-            NotificationActionInvoked?.Invoke(action);
+            _background.RaiseNotificationAction(action);
         });
     }
 

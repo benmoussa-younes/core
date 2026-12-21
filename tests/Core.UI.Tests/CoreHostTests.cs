@@ -471,12 +471,11 @@ public sealed class CoreHostTests : IDisposable
         await Headless.Dispatch(async () =>
         {
             var background = new FakeBackgroundService();
-            var host = CreateHost(
-                platform: FakePlatform(new FakeBackgroundHostServices(background)),
-                closeBehavior: CloseBehavior.Background).Value;
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
+            host.Background.CloseBehavior = CloseBehavior.Background;
             var window = host.CreateWindow();
             var requested = false;
-            window.BackgroundRequested += () => requested = true;
+            host.Background.BackgroundRequested += () => requested = true;
             window.Show();
 
             window.RequestClose();
@@ -528,21 +527,23 @@ public sealed class CoreHostTests : IDisposable
         {
             var unavailable = new FakeBackgroundService { TrayAvailable = false };
             var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(unavailable))).Value;
-            var window = host.CreateWindow();
+            host.CreateWindow();
 
-            Assert.False(window.Tray.IsAvailable);
-            window.Tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            Assert.False(host.Background.IsTrayAvailable);
+            host.Background.ShowTray("Core", new CommandSet([new AppCommand("quit", "Quit")]));
             var icons = TrayIcon.GetIcons(Application.Current!);
             Assert.True(icons is null || icons.Count == 0);
+            host.Background.HideTray();
             await host.ShutdownAsync();
 
             var available = new FakeBackgroundService { TrayAvailable = true };
             var second = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(available))).Value;
-            var visible = second.CreateWindow();
+            second.CreateWindow();
 
-            Assert.True(visible.Tray.IsAvailable);
-            visible.Tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            Assert.True(second.Background.IsTrayAvailable);
+            second.Background.ShowTray("Core", new CommandSet([new AppCommand("quit", "Quit")]));
             Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
+            second.Background.HideTray();
             await second.ShutdownAsync();
             Assert.Empty(TrayIcon.GetIcons(Application.Current!)!);
         });
@@ -559,15 +560,15 @@ public sealed class CoreHostTests : IDisposable
                 TrayProbe = _ => new ValueTask<Result<bool>>(probe.Task),
             };
             var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
-            var window = host.CreateWindow();
+            host.CreateWindow();
 
-            Assert.False(window.Tray.IsAvailable);
-            window.Tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            Assert.False(host.Background.IsTrayAvailable);
+            host.Background.ShowTray("Core", new CommandSet([new AppCommand("quit", "Quit")]));
             var before = TrayIcon.GetIcons(Application.Current!);
             Assert.True(before is null || before.Count == 0);
 
             probe.SetResult(Result<bool>.Success(true));
-            await WaitForAsync(() => window.Tray.IsAvailable);
+            await WaitForAsync(() => host.Background.IsTrayAvailable);
             for (var attempt = 0; attempt < 20; attempt++)
             {
                 Dispatcher.UIThread.RunJobs();
@@ -579,7 +580,7 @@ public sealed class CoreHostTests : IDisposable
                 await Task.Delay(10, TestContext.Current.CancellationToken);
             }
 
-            Assert.True(window.Tray.IsAvailable);
+            Assert.True(host.Background.IsTrayAvailable);
             Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
             await host.ShutdownAsync();
             Assert.Equal(1, background.DisposeCount);
@@ -600,17 +601,17 @@ public sealed class CoreHostTests : IDisposable
                 RequestError = new CoreError(CoreErrorCodes.BackgroundDenied, "denied"),
             };
             var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
-            var window = host.CreateWindow();
+            host.CreateWindow();
 
-            Assert.False(window.Tray.IsAvailable);
-            window.Tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            Assert.False(host.Background.IsTrayAvailable);
+            host.Background.ShowTray("Core", new CommandSet([new AppCommand("quit", "Quit")]));
             var icons = TrayIcon.GetIcons(Application.Current!);
             Assert.True(icons is null || icons.Count == 0);
 
-            var status = await host.Background!.SetStatusAsync("Ready", TestContext.Current.CancellationToken);
+            var status = await host.Background.SetStatusAsync("Ready", TestContext.Current.CancellationToken);
             Assert.True(status.IsFailure);
             Assert.Equal(CoreErrorCodes.DbusUnavailable, status.Error.Code);
-            var request = await host.Background!.RequestBackgroundAsync(
+            var request = await host.Background.RequestBackgroundAsync(
                 new BackgroundRequest("reason"),
                 TestContext.Current.CancellationToken);
             Assert.True(request.IsFailure);
@@ -627,16 +628,22 @@ public sealed class CoreHostTests : IDisposable
         {
             var background = new FakeBackgroundService();
             var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
-            Assert.Same(background, host.Background);
-            Assert.True((await host.Background!.SetStatusAsync("Ready", TestContext.Current.CancellationToken)).IsSuccess);
+            Assert.True((await host.Background.SetStatusAsync("Ready", TestContext.Current.CancellationToken)).IsSuccess);
             Assert.Equal(["Ready"], background.StatusMessages);
             await host.ShutdownAsync();
 
             var plain = CreateHost(platform: FakePlatform(new FakeHostServices(new FakeActionableNotifier()))).Value;
-            Assert.Null(plain.Background);
-            var window = plain.CreateWindow();
-            Assert.False(window.Tray.IsAvailable);
-            window.Tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            Assert.False(plain.Background.IsTrayAvailable);
+            var status = await plain.Background.SetStatusAsync("Ready", TestContext.Current.CancellationToken);
+            Assert.True(status.IsFailure);
+            Assert.Equal(CoreErrorCodes.BackgroundUnavailable, status.Error.Code);
+            var request = await plain.Background.RequestBackgroundAsync(
+                new BackgroundRequest("reason"),
+                TestContext.Current.CancellationToken);
+            Assert.True(request.IsFailure);
+            Assert.Equal(CoreErrorCodes.BackgroundUnavailable, request.Error.Code);
+            plain.CreateWindow();
+            plain.Background.ShowTray("Core", new CommandSet([new AppCommand("quit", "Quit")]));
             var icons = TrayIcon.GetIcons(Application.Current!);
             Assert.True(icons is null || icons.Count == 0);
             await plain.ShutdownAsync();
@@ -644,30 +651,30 @@ public sealed class CoreHostTests : IDisposable
     }
 
     [Fact]
-    public async Task Host_options_default_to_quit_and_accept_background_opt_in()
+    public async Task The_background_api_defaults_to_quit_and_accepts_background_opt_in()
     {
         await Headless.Dispatch(async () =>
         {
-            var services = new FakeBackgroundHostServices(new FakeBackgroundService());
             var platform = new XdgPathResolver(Environment());
-            var defaultHost = CoreHost.Create(new CoreHostOptions(
+            var host = CoreHost.Create(new CoreHostOptions(
                 "core",
                 "default-close",
                 SingleInstance: false,
-                Platform: new CorePlatform(platform, services))).Value;
-            var defaultWindow = defaultHost.CreateWindow();
-            Assert.Equal(CloseBehavior.Quit, defaultWindow.CloseBehavior);
-            await defaultHost.ShutdownAsync();
+                Platform: new CorePlatform(
+                    platform,
+                    new FakeBackgroundHostServices(new FakeBackgroundService())))).Value;
+            var window = host.CreateWindow();
 
-            var backgroundHost = CoreHost.Create(new CoreHostOptions(
-                "core",
-                "background-close",
-                SingleInstance: false,
-                Platform: new CorePlatform(platform, services),
-                CloseBehavior: CloseBehavior.Background)).Value;
-            var backgroundWindow = backgroundHost.CreateWindow();
-            Assert.Equal(CloseBehavior.Background, backgroundWindow.CloseBehavior);
-            await backgroundHost.ShutdownAsync();
+            Assert.Equal(CloseBehavior.Quit, host.Background.CloseBehavior);
+            Assert.Equal(CloseBehavior.Quit, window.CloseBehavior);
+
+            host.Background.CloseBehavior = CloseBehavior.Background;
+
+            Assert.Equal(CloseBehavior.Background, host.Background.CloseBehavior);
+            Assert.Equal(CloseBehavior.Background, window.CloseBehavior);
+            Assert.Throws<ArgumentOutOfRangeException>(() => host.Background.CloseBehavior = (CloseBehavior)99);
+
+            await host.ShutdownAsync();
         });
     }
 
@@ -683,7 +690,7 @@ public sealed class CoreHostTests : IDisposable
             window.Show();
             window.HideWindow();
             var events = new List<NotificationActionEvent>();
-            host.NotificationActionInvoked += events.Add;
+            host.Background.NotificationActionInvoked += events.Add;
 
             notifier.Raise(new NotificationActionEvent(5, NotificationAction.DefaultId));
 
@@ -696,6 +703,31 @@ public sealed class CoreHostTests : IDisposable
             await host.ShutdownAsync();
             Assert.True(notifier.Disposed);
             Assert.Equal(1, notifier.DisposeCount);
+        });
+    }
+
+    [Fact]
+    public async Task The_background_api_queues_tray_and_shows_the_window_directly()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var background = new FakeBackgroundService();
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
+            Assert.True(host.Background.IsTrayAvailable);
+            host.Background.CloseBehavior = CloseBehavior.Background;
+            host.Background.ShowTray("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+
+            var window = host.CreateWindow();
+            Assert.Equal(CloseBehavior.Background, window.CloseBehavior);
+            Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
+
+            window.Show();
+            window.HideWindow();
+            host.Background.ShowWindow();
+            Assert.True(window.IsVisible);
+
+            host.Background.HideTray();
+            await host.ShutdownAsync();
         });
     }
 
@@ -765,14 +797,12 @@ public sealed class CoreHostTests : IDisposable
     private Result<CoreHost> CreateHost(
         string application = "host-test",
         bool singleInstance = false,
-        CorePlatform? platform = null,
-        CloseBehavior closeBehavior = CloseBehavior.Quit) =>
+        CorePlatform? platform = null) =>
         CoreHost.Create(new CoreHostOptions(
             "core",
             application,
             SingleInstance: singleInstance,
-            Platform: platform ?? Platform(),
-            CloseBehavior: closeBehavior));
+            Platform: platform ?? Platform()));
 
     private CorePlatform Platform() => LinuxPlatform.Create(new XdgPathResolver(Environment()));
 

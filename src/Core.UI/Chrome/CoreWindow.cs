@@ -233,7 +233,7 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
 
     public event Func<ValueTask>? QuitRequested;
 
-    public event Action? BackgroundRequested;
+    internal event Action? BackgroundRequested;
 
     public Func<ValueTask<bool>>? ConfirmClose { get; set; }
 
