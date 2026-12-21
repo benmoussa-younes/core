@@ -8,13 +8,6 @@ and this project adheres to
 
 ## [Unreleased]
 
-### Changed
-
-- The legacy mark document and brand wording are removed from the README,
-  showcase and third-party notes; the showcase uses the owner namespace.
-- The release workflow's publishing job requires the protected `release`
-  environment.
-
 ### Added
 
 - Portable background ports in `Core.Platform`: `IBackgroundService`
@@ -44,6 +37,10 @@ and this project adheres to
   when the watcher probe reports unavailable.
 - `LinuxCoreHostServices.CreateNotifier` returns the session-bus notifier;
   `NotifySendNotifier` remains available for source compatibility.
+- The legacy mark document and brand wording are removed from the README,
+  showcase and third-party notes; the showcase uses the owner namespace.
+- The release workflow's publishing job requires the protected `release`
+  environment.
 
 ## [0.5.0] - 2026-12-17
 
