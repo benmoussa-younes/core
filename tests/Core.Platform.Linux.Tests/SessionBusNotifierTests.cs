@@ -101,6 +101,47 @@ public sealed class SessionBusNotifierTests
     }
 
     [Fact]
+    public async Task Disposing_the_notifier_disposes_the_session_and_subscriptions()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Success(new DBusValue.Unsigned(1)),
+        };
+        var notifier = new SessionBusNotifier("Core Test", () => session);
+
+        Assert.True((await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken)).IsSuccess);
+        notifier.Dispose();
+
+        Assert.True(session.Disposed);
+        Assert.Equal(2, session.DisposedSubscriptions);
+    }
+
+    [Fact]
+    public async Task A_failed_subscription_cleans_up_the_earlier_subscription()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Success(new DBusValue.Unsigned(1)),
+            SubscribeFailure = rule => rule.Member == "NotificationClosed"
+                ? new CoreError(CoreErrorCodes.DbusUnavailable, "no closed signal")
+                : null,
+        };
+        using var notifier = new SessionBusNotifier("Core Test", () => session);
+
+        var failed = await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
+
+        Assert.True(failed.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnavailable, failed.Error.Code);
+        Assert.Equal(1, session.DisposedSubscriptions);
+        Assert.Empty(session.Calls);
+
+        session.SubscribeFailure = null;
+        var retry = await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
+        Assert.True(retry.IsSuccess);
+        Assert.Single(session.Calls);
+    }
+
+    [Fact]
     public void Linux_host_services_expose_the_background_port_and_session_bus_notifier()
     {
         using var services = new LinuxCoreHostServices();

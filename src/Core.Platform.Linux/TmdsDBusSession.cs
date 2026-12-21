@@ -57,7 +57,7 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            return Result<string>.Failure(Map(exception));
+            return Result<string>.Failure(MapException(exception));
         }
     }
 
@@ -101,7 +101,7 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            return Result<DBusValue>.Failure(Map(exception));
+            return Result<DBusValue>.Failure(MapException(exception));
         }
     }
 
@@ -163,7 +163,7 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            return Result<IDisposable>.Failure(Map(exception));
+            return Result<IDisposable>.Failure(MapException(exception));
         }
     }
 
@@ -376,7 +376,7 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
             or InvalidOperationException
             or ObjectDisposedException;
 
-    private static CoreError Map(Exception exception) => exception switch
+    internal static CoreError MapException(Exception exception) => exception switch
     {
         DBusErrorReplyException reply when IsUnsupported(reply.ErrorName) =>
             new CoreError(CoreErrorCodes.DbusUnsupported, "The D-Bus service does not support the requested method."),

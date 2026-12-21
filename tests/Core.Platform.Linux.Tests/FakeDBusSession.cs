@@ -19,6 +19,8 @@ internal sealed class FakeDBusSession : ILinuxDBusSession
 
     public Func<DBusMatchRule, CoreError?>? SubscribeFailure { get; set; }
 
+    public int DisposedSubscriptions { get; private set; }
+
     public bool Disposed { get; private set; }
 
     public ValueTask<Result<string>> GetUniqueNameAsync(TimeSpan timeout, CancellationToken cancellationToken)
@@ -54,7 +56,7 @@ internal sealed class FakeDBusSession : ILinuxDBusSession
         }
 
         _subscriptions.Add((rule, handler));
-        return ValueTask.FromResult(Result<IDisposable>.Success(new Subscription()));
+        return ValueTask.FromResult(Result<IDisposable>.Success(new Subscription(this)));
     }
 
     public void Emit(string interfaceName, string member, DBusValue body)
@@ -89,8 +91,20 @@ internal sealed class FakeDBusSession : ILinuxDBusSession
 
     private sealed class Subscription : IDisposable
     {
+        private readonly FakeDBusSession _owner;
+        private int _disposed;
+
+        public Subscription(FakeDBusSession owner)
+        {
+            _owner = owner;
+        }
+
         public void Dispose()
         {
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                _owner.DisposedSubscriptions++;
+            }
         }
     }
 }

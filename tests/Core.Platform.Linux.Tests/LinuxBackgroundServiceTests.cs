@@ -93,6 +93,7 @@ public sealed class LinuxBackgroundServiceTests
         Assert.Equal("probe_1", Assert.IsType<DBusValue.Text>(options.Entries["handle_token"]).Value);
         Assert.Equal("Keep syncing mail in the background", Assert.IsType<DBusValue.Text>(options.Entries["reason"]).Value);
         Assert.True(Assert.IsType<DBusValue.Flag>(options.Entries["autostart"]).Value);
+        Assert.Equal(1, session.DisposedSubscriptions);
         var rule = Assert.Single(session.Rules);
         Assert.Equal("/org/freedesktop/portal/desktop/request/1_42/probe_1", rule.Path);
         Assert.Equal("org.freedesktop.portal.Request", rule.Interface);
@@ -170,6 +171,22 @@ public sealed class LinuxBackgroundServiceTests
 
         Assert.True(result.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusTimeout, result.Error.Code);
+        Assert.Equal(1, session.DisposedSubscriptions);
+    }
+
+    [Fact]
+    public async Task Disposing_the_service_disposes_the_session()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Success(new DBusValue.Flag(false)),
+        };
+        var service = new LinuxBackgroundService(() => session);
+
+        await service.IsTrayAvailableAsync(TestContext.Current.CancellationToken);
+        service.Dispose();
+
+        Assert.True(session.Disposed);
     }
 
     [Fact]
