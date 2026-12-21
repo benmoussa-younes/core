@@ -46,6 +46,7 @@ internal static class VerdantFluentTheme
     private static ColorPaletteResources Light() => new()
     {
         Accent = Color.Parse("#047857"),
+        AltHigh = Color.Parse("#FBFCFA"),
         AltLow = Color.Parse("#F7F8F6"),
         AltMedium = Color.Parse("#FBFCFA"),
         AltMediumHigh = Color.Parse("#FBFCFA"),
