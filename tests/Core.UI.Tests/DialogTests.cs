@@ -191,6 +191,38 @@ public sealed class DialogTests
     }
 
     [Fact]
+    public async Task The_preferences_dialog_swatches_follow_the_theme_variant()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var service = new FakeAppearanceService();
+            var dialog = new PreferencesDialog(service);
+            dialog.Show();
+            dialog.UpdateLayout();
+
+            try
+            {
+                Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
+                dialog.UpdateLayout();
+                Assert.Equal(
+                    ThemeResources.ResolveColor("AccentBlue", ThemeVariant.Light),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(Assert.IsType<Ellipse>(dialog.AccentButtons[1].Button.Content).Fill).Color);
+
+                Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
+                dialog.UpdateLayout();
+                Assert.Equal(
+                    ThemeResources.ResolveColor("AccentBlue", ThemeVariant.Dark),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(Assert.IsType<Ellipse>(dialog.AccentButtons[1].Button.Content).Fill).Color);
+            }
+            finally
+            {
+                dialog.Close();
+                Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+            }
+        });
+    }
+
+    [Fact]
     public async Task The_remember_checkbox_drives_the_service()
     {
         await Headless.Dispatch(() =>
