@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -65,97 +66,198 @@ public sealed class CoreApplicationTests
     [Fact]
     public async Task The_accent_can_be_overridden()
     {
-        var (primary, onPrimary, selected) = await Headless.Dispatch(() =>
+        var result = await Headless.Dispatch(() =>
         {
             var application = new TestApplication();
             application.Initialize();
             application.SetAccent(Color.Parse("#10B981"));
 
-            return (
-                application.Resources["PrimaryBrush"],
-                application.Resources["PrimaryForegroundBrush"],
-                application.Resources["SelectedBrush"]);
+            return new
+            {
+                LightPrimary = Resolve(application, "PrimaryBrush", ThemeVariant.Light),
+                DarkPrimary = Resolve(application, "PrimaryBrush", ThemeVariant.Dark),
+                LightOnPrimary = Resolve(application, "PrimaryForegroundBrush", ThemeVariant.Light),
+                DarkOnPrimary = Resolve(application, "PrimaryForegroundBrush", ThemeVariant.Dark),
+                LightSelected = Resolve(application, "SelectedBrush", ThemeVariant.Light),
+                DarkSelected = Resolve(application, "SelectedBrush", ThemeVariant.Dark),
+            };
         });
 
-        Assert.Equal(Color.Parse("#10B981"), Assert.IsType<SolidColorBrush>(primary).Color);
-        Assert.Equal(Colors.Black, Assert.IsType<SolidColorBrush>(onPrimary).Color);
-        Assert.Equal(0x40, Assert.IsType<SolidColorBrush>(selected).Color.A);
+        Assert.NotEqual(result.LightPrimary, result.DarkPrimary);
+        Assert.NotEqual(result.LightSelected, result.DarkSelected);
+        Assert.True(ContrastRatio(result.LightPrimary, result.LightOnPrimary) >= 4.5);
+        Assert.True(ContrastRatio(result.DarkPrimary, result.DarkOnPrimary) >= 4.5);
     }
 
     [Fact]
-    public async Task Every_palette_accent_has_an_accessible_foreground()
+    public async Task Every_palette_accent_has_an_accessible_foreground_and_distinct_variants()
     {
-        var pairs = await Headless.Dispatch(() =>
+        var rows = await Headless.Dispatch(() =>
         {
             var application = new TestApplication();
             application.Initialize();
-            var result = new List<(Color Accent, Color Foreground)>();
+            var result = new List<(string Key, ThemeVariant Variant, Color Accent, Color Strong, Color Text, Color Foreground, Color Wash, Color Hover, Color Selection)>();
 
             foreach (var entry in AccentPalette.Catalog)
             {
                 application.ApplyAccent(entry.Key);
-
-                result.Add((
-                    Assert.IsType<SolidColorBrush>(application.Resources["PrimaryBrush"]).Color,
-                    Assert.IsType<SolidColorBrush>(application.Resources["PrimaryForegroundBrush"]).Color));
+                foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+                {
+                    result.Add((
+                        entry.Key,
+                        variant,
+                        Resolve(application, "AccentBrush", variant),
+                        Resolve(application, "AccentStrongBrush", variant),
+                        Resolve(application, "AccentTextBrush", variant),
+                        Resolve(application, "OnAccentBrush", variant),
+                        Resolve(application, "AccentWashBrush", variant),
+                        Resolve(application, "HoverBrush", variant),
+                        Resolve(application, "SelectionBrush", variant)));
+                }
             }
 
             application.ApplyAccent("AccentEmerald");
             return result;
         });
 
-        Assert.All(pairs, pair =>
-            Assert.True(
-                ContrastRatio(pair.Accent, pair.Foreground) >= 4.5,
-                $"The accent {pair.Accent} and its foreground {pair.Foreground} are below 4.5:1."));
+        foreach (var row in rows)
+        {
+            var surface = row.Variant == ThemeVariant.Light
+                ? Color.Parse("#FBFCFA")
+                : Color.Parse("#22302B");
+            Assert.True(ContrastRatio(row.Accent, row.Foreground) >= 4.5, $"{row.Key} {row.Variant} on-accent");
+            Assert.True(ContrastRatio(row.Accent, surface) >= 4.5, $"{row.Key} {row.Variant} accent on surface");
+            Assert.True(ContrastRatio(row.Strong, surface) >= 4.5, $"{row.Key} {row.Variant} strong on surface");
+            Assert.True(ContrastRatio(row.Text, surface) >= 4.5, $"{row.Key} {row.Variant} text on surface");
+        }
+
+        foreach (var group in rows.GroupBy(row => row.Key))
+        {
+            var light = group.First(row => row.Variant == ThemeVariant.Light);
+            var dark = group.First(row => row.Variant == ThemeVariant.Dark);
+            Assert.NotEqual(light.Accent, dark.Accent);
+            Assert.NotEqual(light.Strong, dark.Strong);
+            Assert.NotEqual(light.Wash, dark.Wash);
+            Assert.NotEqual(light.Hover, dark.Hover);
+            Assert.NotEqual(light.Selection, dark.Selection);
+        }
     }
 
     [Fact]
-    public async Task The_accent_does_not_replace_the_theme_text_or_leave_the_hover_green()
+    public async Task Applying_a_palette_accent_updates_every_accent_token_in_both_variants()
     {
-        var (textBefore, textAfter, hoverBefore, hoverAfter) = await Headless.Dispatch(() =>
+        string[] keys =
+        [
+            "AccentBrush", "AccentStrongBrush", "AccentWashBrush", "AccentTextBrush",
+            "FocusBrush", "HoverBrush", "SelectionBrush", "PrimaryBrush", "HighlightBrush",
+            "SelectedBrush", "CodeAccentBrush", "DatePickerButtonBackground",
+            "DatePickerButtonBackgroundPointerOver", "DatePickerButtonBackgroundPressed",
+            "DatePickerFlyoutPresenterHighlightFill", "TimePickerButtonBackground",
+            "TimePickerButtonBackgroundPointerOver", "TimePickerButtonBackgroundPressed",
+            "TimePickerFlyoutPresenterHighlightFill", "ScrollBarTrackFillPointerOver",
+            "ScrollBarButtonBackgroundPointerOver", "ScrollBarButtonBackgroundPressed",
+        ];
+
+        var differences = await Headless.Dispatch(() =>
         {
-            var application = Assert.IsAssignableFrom<CoreApplication>(Application.Current);
+            var application = new TestApplication();
+            application.Initialize();
+            application.ApplyAccent("AccentEmerald");
+            var defaults = new Dictionary<(ThemeVariant Variant, string Key), Color>();
 
-            var textBefore = Assert.IsType<SolidColorBrush>(ThemeResources.ResolveBrush("AccentTextBrush")).Color;
-            var hoverBefore = Assert.IsType<SolidColorBrush>(ThemeResources.ResolveBrush("HoverBrush")).Color;
+            foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+            {
+                foreach (var key in keys)
+                {
+                    defaults[(variant, key)] = Resolve(application, key, variant);
+                }
+            }
 
-            application.SetAccent(ThemeResources.ResolveColor("AccentBlue"));
+            var failures = new List<string>();
+            foreach (var entry in AccentPalette.Catalog)
+            {
+                if (entry.Key == "AccentEmerald")
+                {
+                    continue;
+                }
 
-            var textAfter = Assert.IsType<SolidColorBrush>(ThemeResources.ResolveBrush("AccentTextBrush")).Color;
-            var hoverAfter = Assert.IsType<SolidColorBrush>(ThemeResources.ResolveBrush("HoverBrush")).Color;
+                application.ApplyAccent(entry.Key);
+                foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+                {
+                    foreach (var key in keys)
+                    {
+                        if (Resolve(application, key, variant) == defaults[(variant, key)])
+                        {
+                            failures.Add($"{entry.Key} {variant}:{key}");
+                        }
+                    }
+                }
+            }
 
-            application.SetAccent(ThemeResources.ResolveColor("AccentEmerald"));
-            return (textBefore, textAfter, hoverBefore, hoverAfter);
+            application.ApplyAccent("AccentEmerald");
+            return failures;
         });
 
-        Assert.Equal(textBefore, textAfter);
-        Assert.NotEqual(hoverBefore, hoverAfter);
+        Assert.Empty(differences);
     }
 
     [Fact]
     public async Task The_accent_updates_the_shared_tokens_and_the_fluent_palette()
     {
-        var (accent, focus, onAccent, lightPalette, darkPalette) = await Headless.Dispatch(() =>
+        var result = await Headless.Dispatch(() =>
         {
             var application = new TestApplication();
             application.Initialize();
             application.SetAccent(Color.Parse("#3B82F6"));
 
             var theme = Assert.IsType<FluentTheme>(application.Styles.OfType<FluentTheme>().First());
-            return (
-                Assert.IsType<SolidColorBrush>(application.Resources["AccentBrush"]).Color,
-                Assert.IsType<SolidColorBrush>(application.Resources["FocusBrush"]).Color,
-                Assert.IsType<SolidColorBrush>(application.Resources["OnAccentBrush"]).Color,
-                theme.Palettes[ThemeVariant.Light].Accent,
-                theme.Palettes[ThemeVariant.Dark].Accent);
+            return new
+            {
+                LightAccent = Resolve(application, "AccentBrush", ThemeVariant.Light),
+                LightFocus = Resolve(application, "FocusBrush", ThemeVariant.Light),
+                LightOnAccent = Resolve(application, "OnAccentBrush", ThemeVariant.Light),
+                LightWash = Resolve(application, "AccentWashBrush", ThemeVariant.Light),
+                LightSelection = Resolve(application, "SelectionBrush", ThemeVariant.Light),
+                DarkAccent = Resolve(application, "AccentBrush", ThemeVariant.Dark),
+                DarkFocus = Resolve(application, "FocusBrush", ThemeVariant.Dark),
+                DarkOnAccent = Resolve(application, "OnAccentBrush", ThemeVariant.Dark),
+                DarkWash = Resolve(application, "AccentWashBrush", ThemeVariant.Dark),
+                DarkSelection = Resolve(application, "SelectionBrush", ThemeVariant.Dark),
+                LightPalette = theme.Palettes[ThemeVariant.Light],
+                DarkPalette = theme.Palettes[ThemeVariant.Dark],
+            };
         });
 
-        Assert.Equal(Color.Parse("#3B82F6"), accent);
-        Assert.Equal(Color.Parse("#3B82F6"), focus);
-        Assert.Equal(Colors.Black, onAccent);
-        Assert.Equal(Color.Parse("#3B82F6"), lightPalette);
-        Assert.Equal(Color.Parse("#3B82F6"), darkPalette);
+        Assert.NotEqual(result.LightAccent, result.DarkAccent);
+        Assert.Equal(result.LightAccent, result.LightFocus);
+        Assert.Equal(result.DarkAccent, result.DarkFocus);
+        Assert.True(ContrastRatio(result.LightAccent, result.LightOnAccent) >= 4.5);
+        Assert.True(ContrastRatio(result.DarkAccent, result.DarkOnAccent) >= 4.5);
+        Assert.Equal(result.LightAccent, result.LightPalette.Accent);
+        Assert.Equal(result.DarkAccent, result.DarkPalette.Accent);
+        Assert.Equal(result.LightWash, result.LightPalette.ListLow);
+        Assert.Equal(result.LightSelection, result.LightPalette.ListMedium);
+        Assert.Equal(result.DarkWash, result.DarkPalette.ListLow);
+        Assert.Equal(result.DarkSelection, result.DarkPalette.ListMedium);
+    }
+
+    [Fact]
+    public async Task Applying_emerald_restores_the_default_verdant_pair()
+    {
+        var values = await Headless.Dispatch(() =>
+        {
+            var application = new TestApplication();
+            application.Initialize();
+            application.ApplyAccent("AccentBlue");
+            application.ApplyAccent("AccentEmerald");
+
+            return (
+                Resolve(application, "AccentBrush", ThemeVariant.Light),
+                Resolve(application, "AccentBrush", ThemeVariant.Dark));
+        });
+
+        Assert.Equal(Color.Parse("#047857"), values.Item1);
+        Assert.Equal(Color.Parse("#6FC7A6"), values.Item2);
     }
 
     [Fact]
@@ -170,16 +272,19 @@ public sealed class CoreApplicationTests
     [Fact]
     public async Task A_palette_accent_can_be_applied()
     {
-        var primary = await Headless.Dispatch(() =>
+        var values = await Headless.Dispatch(() =>
         {
             var application = new TestApplication();
             application.Initialize();
             application.ApplyAccent("AccentBlue");
 
-            return Assert.IsType<SolidColorBrush>(application.Resources["PrimaryBrush"]).Color;
+            return (
+                Resolve(application, "PrimaryBrush", ThemeVariant.Light),
+                Resolve(application, "PrimaryBrush", ThemeVariant.Dark));
         });
 
-        Assert.Equal(Color.Parse("#3B82F6"), primary);
+        Assert.Equal(Color.Parse("#1B5E9E"), values.Item1);
+        Assert.Equal(Color.Parse("#76B4EE"), values.Item2);
     }
 
     [Fact]
@@ -212,6 +317,16 @@ public sealed class CoreApplicationTests
         Assert.Equal("Overridden UI", Assert.IsType<FontFamily>(font).Name);
         Assert.Equal("Overridden Mono", Assert.IsType<FontFamily>(mono).Name);
         Assert.Equal(15.0, size);
+    }
+
+    private static Color Resolve(Application application, string key, ThemeVariant variant)
+    {
+        if (application.TryFindResource(key, variant, out var value) && value is ISolidColorBrush brush)
+        {
+            return brush.Color;
+        }
+
+        throw new KeyNotFoundException(key);
     }
 
     private static double ContrastRatio(Color first, Color second)

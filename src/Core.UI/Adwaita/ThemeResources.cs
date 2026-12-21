@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using Avalonia.Styling;
 
 namespace Core.UI.Adwaita;
 
@@ -13,6 +14,8 @@ public static class ThemeResources
     public static IBrush ResolveBrush(string key) => ThemeBrushes.Resolve(key);
 
     public static Color ResolveColor(string key) => Resolve<Color>(key);
+
+    internal static Color ResolveColor(string key, ThemeVariant variant) => Resolve<Color>(key, variant);
 
     public static double ResolveDouble(string key) => Resolve<double>(key);
 
@@ -29,12 +32,12 @@ public static class ThemeResources
         target.Bind(property, new DynamicResourceExtension(key));
     }
 
-    private static T Resolve<T>(string key)
+    private static T Resolve<T>(string key, ThemeVariant? variant = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
 
         if (Application.Current is { } application
-            && application.TryFindResource(key, application.ActualThemeVariant, out var value))
+            && application.TryFindResource(key, variant ?? application.ActualThemeVariant, out var value))
         {
             if (value is T typed)
             {

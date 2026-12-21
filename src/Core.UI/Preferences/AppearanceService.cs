@@ -75,11 +75,10 @@ public sealed class AppearanceService : IAppearanceService
         UiServices.Dispatcher.VerifyAccess();
 
         ApplyTheme();
-
-        if (_current.AccentKey is { Length: > 0 } key && AccentPalette.Find(key) is not null)
-        {
-            ApplyAccent(key);
-        }
+        ApplyAccent(
+            _current.AccentKey is { Length: > 0 } key && AccentPalette.Find(key) is not null
+                ? key
+                : "AccentEmerald");
     }
 
     private void Persist()

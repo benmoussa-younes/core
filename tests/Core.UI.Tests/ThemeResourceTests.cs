@@ -22,7 +22,7 @@ public sealed class ThemeResourceTests
             ThemeResources.ResolveFontFamily("MonospaceFont")));
 
         Assert.IsAssignableFrom<ISolidColorBrush>(brush);
-        Assert.Equal(Color.Parse("#10B981"), colour);
+        Assert.Contains(colour, new[] { Color.Parse("#047857"), Color.Parse("#6FC7A6") });
         Assert.Equal(14, size);
         Assert.Equal(new CornerRadius(8), corner);
         Assert.NotNull(font);
