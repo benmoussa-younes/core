@@ -18,9 +18,13 @@ Avalonia shell.
   advertises a StatusNotifierItem watcher, query capabilities, request the
   XDG Background portal (60 s response timeout by default), set or clear the
   background status, raise the window, send correlated notifications and
-  close them, and receive background, tray, notification-action and
-  notification-closed events; unavailable or broken portal/DBus peers
-  degrade to unavailable results or no-ops.
+  close them (a default `Open` action shows and raises the window; product
+  actions arrive as notification-action events) and receive background, tray,
+  notification-action and notification-closed events; unavailable or broken
+  portal/D-Bus peers degrade to unavailable results or no-ops.
+- Headless products without `Core.UI` consume the same port directly:
+  `CorePlatform.Background` returns the `IBackgroundService` from an
+  `IBackgroundHostServices` host service, or `null` when absent.
 - Source-only: a product references the projects it needs from a sibling
   checkout or a pinned submodule; no NuGet package is published.
 - The projects are `Core`, `Core.Platform`, `Core.Platform.Linux`, `Core.IO`,
