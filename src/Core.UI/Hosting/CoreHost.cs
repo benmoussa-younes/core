@@ -35,6 +35,8 @@ public sealed class CoreHost : IAsyncDisposable
     private Action<Exception>? _applicationHandler;
     private Action<Exception>? _previousApplicationHandler;
     private bool _started;
+    private int _trayProbeStarted;
+    private int _trayAvailable;
     private int _disposed;
     private Task? _shutdownTask;
 
@@ -233,7 +235,11 @@ public sealed class CoreHost : IAsyncDisposable
             throw new InvalidOperationException("The window has already been created.");
         }
 
-        _tray = new TrayService(trayIcon, id => DispatchToUi(() => TrayCommandInvoked?.Invoke(id)), TrayAvailable);
+        _tray = new TrayService(
+            trayIcon,
+            id => DispatchToUi(() => TrayCommandInvoked?.Invoke(id)),
+            () => Volatile.Read(ref _trayAvailable) == 1);
+        StartTrayProbe();
         _window = new CoreWindow(_tray)
         {
             CloseBehavior = _closeBehavior,
@@ -409,23 +415,54 @@ public sealed class CoreHost : IAsyncDisposable
         }
     }
 
-    private bool TrayAvailable()
+    private void StartTrayProbe()
     {
-        if (_background is null)
+        if (Interlocked.Exchange(ref _trayProbeStarted, 1) == 1 || _background is null)
         {
-            return false;
+            return;
         }
 
+        ValueTask<Result<bool>> probe;
         try
         {
-            var result = _background.IsTrayAvailableAsync().AsTask().GetAwaiter().GetResult();
-            return result.IsSuccess && result.Value;
+            probe = _background.IsTrayAvailableAsync();
         }
         catch (Exception exception) when (
             exception is InvalidOperationException or ObjectDisposedException or TimeoutException or OperationCanceledException)
         {
-            return false;
+            return;
         }
+
+        if (probe.IsCompletedSuccessfully)
+        {
+            ApplyTrayProbeResult(probe.Result);
+            return;
+        }
+
+        _ = CompleteTrayProbeAsync(probe);
+    }
+
+    private async Task CompleteTrayProbeAsync(ValueTask<Result<bool>> probe)
+    {
+        try
+        {
+            ApplyTrayProbeResult(await probe.ConfigureAwait(false));
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or ObjectDisposedException or TimeoutException or OperationCanceledException)
+        {
+        }
+    }
+
+    private void ApplyTrayProbeResult(Result<bool> result)
+    {
+        if (!result.IsSuccess || !result.Value)
+        {
+            return;
+        }
+
+        Volatile.Write(ref _trayAvailable, 1);
+        DispatchToUi(() => _tray?.Refresh());
     }
 
     private void OnNotificationActionInvoked(NotificationActionEvent action)

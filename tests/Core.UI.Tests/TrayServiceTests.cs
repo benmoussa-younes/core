@@ -201,6 +201,25 @@ public sealed class TrayServiceTests
     }
 
     [Fact]
+    public async Task A_pending_show_is_applied_when_the_probe_becomes_available()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var available = false;
+            using var tray = new TrayService(null, _ => { }, () => available);
+
+            tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            var icons = TrayIcon.GetIcons(Application.Current!);
+            Assert.True(icons is null || icons.Count == 0);
+
+            available = true;
+            tray.Refresh();
+
+            Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
+        });
+    }
+
+    [Fact]
     public async Task Show_reuses_the_menu_when_the_commands_are_unchanged()
     {
         await Headless.Dispatch(() =>

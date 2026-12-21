@@ -17,7 +17,8 @@ public sealed class TrayService : ITrayService, IDisposable
     private Action<string> _activated;
     private TrayIcon? _tray;
     private IReadOnlyList<AppCommand>? _rendered;
-    private bool? _available;
+    private string? _pendingToolTip;
+    private CommandSet? _pendingMenu;
     private int _disposed;
 
     public TrayService(WindowIcon? icon, Action<string> activated, Func<bool>? isAvailable = null)
@@ -29,19 +30,7 @@ public sealed class TrayService : ITrayService, IDisposable
         _availabilityProbe = isAvailable;
     }
 
-    public bool IsAvailable
-    {
-        get
-        {
-            if (_availabilityProbe is null)
-            {
-                return true;
-            }
-
-            _available ??= _availabilityProbe();
-            return _available.Value;
-        }
-    }
+    public bool IsAvailable => _availabilityProbe?.Invoke() ?? true;
 
     public Action<string> Activated
     {
@@ -62,9 +51,13 @@ public sealed class TrayService : ITrayService, IDisposable
 
         if (!IsAvailable)
         {
+            _pendingToolTip = toolTip;
+            _pendingMenu = menu;
             return;
         }
 
+        _pendingToolTip = null;
+        _pendingMenu = null;
         var tray = _tray ??= new TrayIcon();
 
         tray.Icon = _icon;
@@ -88,11 +81,28 @@ public sealed class TrayService : ITrayService, IDisposable
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         UiServices.Dispatcher.VerifyAccess();
+        _pendingToolTip = null;
+        _pendingMenu = null;
 
         if (_tray is not null)
         {
             _tray.IsVisible = false;
         }
+    }
+
+    internal void Refresh()
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        UiServices.Dispatcher.VerifyAccess();
+
+        if (_pendingToolTip is not { } toolTip || _pendingMenu is not { } menu || !IsAvailable)
+        {
+            return;
+        }
+
+        _pendingToolTip = null;
+        _pendingMenu = null;
+        Show(toolTip, menu);
     }
 
     public void Dispose()
