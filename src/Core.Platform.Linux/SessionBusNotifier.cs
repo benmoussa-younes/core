@@ -1,0 +1,270 @@
+// SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+using Core.Diagnostics;
+using Core.Notifications;
+using Core.Results;
+
+namespace Core.Platform.Linux;
+
+internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
+{
+    private const string Service = "org.freedesktop.Notifications";
+    private const string ObjectPath = "/org/freedesktop/Notifications";
+    private const string Interface = "org.freedesktop.Notifications";
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(2);
+
+    private readonly string _applicationName;
+    private readonly Func<ILinuxDBusSession?> _sessionFactory;
+    private readonly TimeSpan _timeout;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private ILinuxDBusSession? _session;
+    private IDisposable? _actionSubscription;
+    private IDisposable? _closedSubscription;
+    private int _disposed;
+
+    internal SessionBusNotifier(
+        string applicationName = "Core",
+        Func<ILinuxDBusSession?>? sessionFactory = null,
+        TimeSpan? timeout = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(applicationName);
+        _applicationName = applicationName;
+        _sessionFactory = sessionFactory ?? TmdsDBusSession.TryCreate;
+        _timeout = timeout ?? DefaultTimeout;
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(_timeout, TimeSpan.Zero);
+    }
+
+    public event Action<NotificationActionEvent>? ActionInvoked;
+
+    public async ValueTask NotifyAsync(
+        string title,
+        string body,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(body);
+
+        _ = await NotifyCoreAsync(title, body, [], cancellationToken).ConfigureAwait(false);
+    }
+
+    public async ValueTask<Result<bool>> NotifyAsync(
+        string title,
+        string body,
+        IReadOnlyList<NotificationAction> actions,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(body);
+        ArgumentNullException.ThrowIfNull(actions);
+
+        return await NotifyCoreAsync(title, body, actions, cancellationToken).ConfigureAwait(false);
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) == 1)
+        {
+            return;
+        }
+
+        _gate.Wait();
+        try
+        {
+            _actionSubscription?.Dispose();
+            _actionSubscription = null;
+            _closedSubscription?.Dispose();
+            _closedSubscription = null;
+            _session?.Dispose();
+            _session = null;
+        }
+        finally
+        {
+            _gate.Release();
+            _gate.Dispose();
+        }
+    }
+
+    private async ValueTask<Result<bool>> NotifyCoreAsync(
+        string title,
+        string body,
+        IReadOnlyList<NotificationAction> actions,
+        CancellationToken cancellationToken)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return Result<bool>.Failure(UnavailableError());
+        }
+
+        var notificationActions = BuildActions(actions);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return Result<bool>.Failure(UnavailableError());
+            }
+
+            var session = _session ??= CreateSession();
+            if (session is null)
+            {
+                return Result<bool>.Failure(UnavailableError());
+            }
+
+            var subscribed = await EnsureSubscriptionsAsync(session, cancellationToken).ConfigureAwait(false);
+            if (subscribed.IsFailure)
+            {
+                return Result<bool>.Failure(subscribed.Error);
+            }
+
+            var call = new DBusMethodCall(
+                Service,
+                ObjectPath,
+                Interface,
+                "Notify",
+                [
+                    new DBusValue.Text(LogRedaction.SingleLine(_applicationName, 128)),
+                    new DBusValue.Unsigned(0),
+                    new DBusValue.Text(string.Empty),
+                    new DBusValue.Text(LogRedaction.SingleLine(title, 256)),
+                    new DBusValue.Text(LogRedaction.SingleLine(body, 4_096)),
+                    new DBusValue.TextArray(notificationActions),
+                    new DBusValue.Dictionary(new Dictionary<string, DBusValue>(StringComparer.Ordinal)),
+                    new DBusValue.Signed(-1),
+                ],
+                DBusReplyKind.Unsigned);
+            var result = await session.CallAsync(call, _timeout, cancellationToken).ConfigureAwait(false);
+            return result.IsSuccess
+                ? Result<bool>.Success(true)
+                : Result<bool>.Failure(result.Error);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return Result<bool>.Failure(TimeoutError());
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or ObjectDisposedException)
+        {
+            return Result<bool>.Failure(UnavailableError());
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async ValueTask<Result<bool>> EnsureSubscriptionsAsync(
+        ILinuxDBusSession session,
+        CancellationToken cancellationToken)
+    {
+        if (_actionSubscription is not null && _closedSubscription is not null)
+        {
+            return Result<bool>.Success(true);
+        }
+
+        var actionRule = new DBusMatchRule(
+            Service,
+            ObjectPath,
+            Interface,
+            "ActionInvoked",
+            DBusReplyKind.ActionInvoked);
+        var action = await session
+            .SubscribeAsync(actionRule, OnActionInvoked, _timeout, cancellationToken)
+            .ConfigureAwait(false);
+        if (action.IsFailure)
+        {
+            return Result<bool>.Failure(action.Error);
+        }
+
+        var closedRule = new DBusMatchRule(
+            Service,
+            ObjectPath,
+            Interface,
+            "NotificationClosed",
+            DBusReplyKind.NotificationClosed);
+        var closed = await session
+            .SubscribeAsync(closedRule, static _ => { }, _timeout, cancellationToken)
+            .ConfigureAwait(false);
+        if (closed.IsFailure)
+        {
+            action.Value.Dispose();
+            return Result<bool>.Failure(closed.Error);
+        }
+
+        _actionSubscription = action.Value;
+        _closedSubscription = closed.Value;
+        return Result<bool>.Success(true);
+    }
+
+    private void OnActionInvoked(DBusValue body)
+    {
+        if (body is not DBusValue.Structure { Fields.Count: 2 } structure ||
+            structure.Fields[0] is not DBusValue.Unsigned { Value: var id } ||
+            structure.Fields[1] is not DBusValue.Text { Value: var action })
+        {
+            return;
+        }
+
+        try
+        {
+            ActionInvoked?.Invoke(new NotificationActionEvent(id, action));
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private ILinuxDBusSession? CreateSession()
+    {
+        try
+        {
+            return _sessionFactory();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or TypeInitializationException or DllNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    private static List<string> BuildActions(IReadOnlyList<NotificationAction> actions)
+    {
+        var flat = new List<string>((actions.Count * 2) + 2);
+        var hasDefault = false;
+        foreach (var action in actions)
+        {
+            if (action is null)
+            {
+                throw new ArgumentException("A notification action cannot be null.", nameof(actions));
+            }
+
+            if (string.IsNullOrWhiteSpace(action.Id))
+            {
+                throw new ArgumentException("A notification action id cannot be empty.", nameof(actions));
+            }
+
+            if (string.Equals(action.Id, NotificationAction.DefaultId, StringComparison.Ordinal))
+            {
+                hasDefault = true;
+            }
+        }
+
+        if (!hasDefault)
+        {
+            flat.Add(NotificationAction.DefaultId);
+            flat.Add("Open");
+        }
+
+        foreach (var action in actions)
+        {
+            flat.Add(LogRedaction.SingleLine(action.Id, 64));
+            flat.Add(LogRedaction.SingleLine(action.Label, 128));
+        }
+
+        return flat;
+    }
+
+    private static CoreError UnavailableError() =>
+        new(CoreErrorCodes.DbusUnavailable, "The session bus is not available.");
+
+    private static CoreError TimeoutError() =>
+        new(CoreErrorCodes.DbusTimeout, "The D-Bus request timed out.");
+}

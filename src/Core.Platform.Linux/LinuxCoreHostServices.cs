@@ -38,7 +38,7 @@ public sealed class LinuxCoreHostServices : ICoreHostServices, IBackgroundHostSe
 
     public ISingleInstance CreateSingleInstance(string socketPath) => new SingleInstanceLock(socketPath);
 
-    public ISystemNotifier CreateNotifier(string application) => new NotifySendNotifier(_processes, application);
+    public ISystemNotifier CreateNotifier(string application) => new SessionBusNotifier(application);
 
     public void Dispose() => _background.Dispose();
 
