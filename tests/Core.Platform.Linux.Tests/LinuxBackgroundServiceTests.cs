@@ -302,6 +302,46 @@ public sealed class LinuxBackgroundServiceTests
     }
 
     [Fact]
+    public void The_response_timeout_defaults_to_sixty_seconds()
+    {
+        using var service = new LinuxBackgroundService(() => null);
+
+        Assert.Equal(TimeSpan.FromSeconds(60), service.ResponseTimeout);
+    }
+
+    [Fact]
+    public async Task A_long_response_timeout_keeps_method_calls_on_the_short_operation_timeout()
+    {
+        var operationTimeout = TimeSpan.FromMilliseconds(40);
+        var session = new FakeDBusSession
+        {
+            AsyncCallHandler = async (_, cancellationToken) =>
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+                return Result<DBusValue>.Success(new DBusValue.Empty());
+            },
+        };
+        using var service = new LinuxBackgroundService(() => session, operationTimeout);
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        var result = await service.RequestBackgroundAsync(
+            new BackgroundRequest(
+                "reason",
+                HandleToken: "token",
+                ResponseTimeout: TimeSpan.FromSeconds(30)),
+            TestContext.Current.CancellationToken);
+
+        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started);
+        Assert.True(result.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusTimeout, result.Error.Code);
+        Assert.True(elapsed < TimeSpan.FromSeconds(2));
+        Assert.All(session.UniqueNameTimeouts, value => Assert.Equal(operationTimeout, value));
+        Assert.All(session.SubscribeTimeouts, value => Assert.Equal(operationTimeout, value));
+        Assert.All(session.CallTimeouts, value => Assert.Equal(operationTimeout, value));
+        Assert.Equal(1, session.DisposedSubscriptions);
+    }
+
+    [Fact]
     public async Task Request_background_rejects_a_non_positive_response_timeout()
     {
         var session = new FakeDBusSession();

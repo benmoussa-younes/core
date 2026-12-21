@@ -18,7 +18,7 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
     private readonly IBackgroundService? _service;
     private readonly ISystemNotifier? _notifier;
     private readonly IActionableNotifier? _actionableNotifier;
-    private readonly object _gate = new();
+    private readonly CancellationTokenSource _lifetime = new();
     private TrayService? _tray;
     private CoreWindow? _window;
     private CloseBehavior _closeBehavior = CloseBehavior.Quit;
@@ -56,6 +56,8 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
     public bool IsTrayAvailable => Volatile.Read(ref _trayAvailable) == 1;
 
     public Func<CancellationToken, ValueTask<bool>>? BackgroundCloseRequested { get; set; }
+
+    internal Func<CoreWindow, string> WindowIdentity { get; set; } = PortalWindowIdentity.FromWindow;
 
     public event Action? BackgroundRequested;
 
@@ -180,7 +182,7 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
         var effective = request;
         if (string.IsNullOrWhiteSpace(request.ParentWindow) && _window is { } window)
         {
-            var parent = PortalWindowIdentity.FromWindow(window);
+            var parent = WindowIdentity(window);
             if (parent.Length > 0)
             {
                 effective = request with { ParentWindow = parent };
@@ -251,7 +253,11 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
             return;
         }
 
+        _lifetime.Cancel();
+        _tray = null;
+        _window = null;
         _service?.Dispose();
+        _lifetime.Dispose();
     }
 
     internal void Attach(CoreWindow window, TrayService tray)
@@ -301,6 +307,11 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
 
     private Result<bool> ApplyTrayResult(Result<bool> result)
     {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return Result<bool>.Failure(UnavailableError());
+        }
+
         SetTrayAvailable(result.IsSuccess && result.Value);
         return result;
     }
@@ -337,11 +348,16 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
             return;
         }
 
-        _ = RefreshTrayAvailabilityAsync().AsTask();
+        _ = RefreshTrayAvailabilityAsync(_lifetime.Token).AsTask();
     }
 
     private void SetTrayAvailable(bool available)
     {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
         var previous = Volatile.Read(ref _trayAvailable) == 1;
         if (previous == available)
         {
@@ -361,6 +377,11 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
 
     private void ApplyTrayAvailability(bool available)
     {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
         _tray?.Refresh();
         TrayAvailabilityChanged?.Invoke(available);
     }

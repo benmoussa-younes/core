@@ -556,6 +556,42 @@ public sealed class CoreHostTests : IDisposable
     }
 
     [Fact]
+    public async Task A_late_tray_probe_after_shutdown_does_not_refresh_a_disposed_tray()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var probe = new TaskCompletionSource<Result<bool>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var probeToken = CancellationToken.None;
+            var background = new FakeBackgroundService
+            {
+                TrayProbe = token =>
+                {
+                    probeToken = token;
+                    return new ValueTask<Result<bool>>(probe.Task);
+                },
+            };
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
+            var availability = new List<bool>();
+            host.CreateWindow();
+            host.Background.TrayAvailabilityChanged += availability.Add;
+            host.Background.ShowTray("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+
+            await host.ShutdownAsync();
+
+            Assert.True(probeToken.IsCancellationRequested);
+            Assert.Equal(1, background.DisposeCount);
+            probe.SetResult(Result<bool>.Success(true));
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.False(host.Background.IsTrayAvailable);
+            Assert.Empty(availability);
+            var icons = TrayIcon.GetIcons(Application.Current!);
+            Assert.True(icons is null || icons.Count == 0);
+        });
+    }
+
+    [Fact]
     public async Task An_asynchronous_tray_probe_refreshes_a_pending_show()
     {
         await Headless.Dispatch(async () =>
@@ -796,15 +832,8 @@ public sealed class CoreHostTests : IDisposable
             host.Background.BackgroundCloseRequested = async cancellationToken =>
             {
                 started.TrySetResult(cancellationToken);
-                try
-                {
-                    await Task.Delay(Timeout.Infinite, cancellationToken);
-                }
-                catch (OperationCanceledException)
-                {
-                }
-
-                return false;
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+                return true;
             };
             window.Show();
             window.RequestClose();
@@ -812,8 +841,11 @@ public sealed class CoreHostTests : IDisposable
             Assert.True(token.CanBeCanceled);
 
             await window.QuitAsync();
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
 
             Assert.True(token.IsCancellationRequested);
+            Assert.False(window.NotificationsHost.IsBannerOpen);
             window.Close();
             await host.ShutdownAsync();
         });
@@ -857,6 +889,43 @@ public sealed class CoreHostTests : IDisposable
             Assert.Equal(0, confirmCalls);
             Assert.True(window.IsVisible);
             window.Close();
+            await host.ShutdownAsync();
+        });
+    }
+
+    [Fact]
+    public async Task Requesting_background_fills_the_parent_window_identity_and_honors_an_explicit_one()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var background = new FakeBackgroundService();
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
+            var window = host.CreateWindow();
+            var controller = Assert.IsType<CoreHostBackground>(host.Background);
+            controller.WindowIdentity = candidate =>
+                ReferenceEquals(candidate, window) ? "x11:1A2B" : string.Empty;
+
+            var filled = await host.Background.RequestBackgroundAsync(
+                new BackgroundRequest("reason"),
+                TestContext.Current.CancellationToken);
+            var explicitParent = await host.Background.RequestBackgroundAsync(
+                new BackgroundRequest("reason", ParentWindow: "x11:EXPLICIT"),
+                TestContext.Current.CancellationToken);
+            var whitespaceParent = await host.Background.RequestBackgroundAsync(
+                new BackgroundRequest("reason", ParentWindow: "  "),
+                TestContext.Current.CancellationToken);
+            controller.WindowIdentity = _ => string.Empty;
+            var noIdentity = await host.Background.RequestBackgroundAsync(
+                new BackgroundRequest("reason"),
+                TestContext.Current.CancellationToken);
+
+            Assert.True(filled.IsSuccess);
+            Assert.True(explicitParent.IsSuccess);
+            Assert.True(whitespaceParent.IsSuccess);
+            Assert.True(noIdentity.IsSuccess);
+            Assert.Equal(
+                ["x11:1A2B", "x11:EXPLICIT", "x11:1A2B", string.Empty],
+                background.Requests.Select(request => request.ParentWindow));
             await host.ShutdownAsync();
         });
     }
@@ -1050,13 +1119,18 @@ public sealed class CoreHostTests : IDisposable
             SingleInstance: singleInstance,
             Platform: platform ?? Platform()));
 
-    private CorePlatform Platform() => LinuxPlatform.Create(new XdgPathResolver(Environment()));
+    private CorePlatform Platform() => Platform(Environment());
+
+    private CorePlatform Platform(XdgEnvironment environment) =>
+        FakePlatform(environment, new FakeBackgroundHostServices(
+            new FakeBackgroundService(),
+            new FakeActionableNotifier()));
 
     private CorePlatform FakePlatform(ICoreHostServices services) =>
-        new(new XdgPathResolver(Environment()), services);
+        FakePlatform(Environment(), services);
 
-    private static CorePlatform Platform(XdgEnvironment environment) =>
-        LinuxPlatform.Create(new XdgPathResolver(environment));
+    private static CorePlatform FakePlatform(XdgEnvironment environment, ICoreHostServices services) =>
+        new(new XdgPathResolver(environment), services);
 
     private XdgEnvironment Environment() =>
         new(

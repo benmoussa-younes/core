@@ -323,22 +323,22 @@ public sealed class CoreHost : IAsyncDisposable
 
             try
             {
-                _tray?.Dispose();
+                _background.Dispose();
             }
             finally
             {
                 try
                 {
-                    if (_notifier is IDisposable disposableNotifier)
-                    {
-                        disposableNotifier.Dispose();
-                    }
+                    _tray?.Dispose();
                 }
                 finally
                 {
                     try
                     {
-                        _background.Dispose();
+                        if (_notifier is IDisposable disposableNotifier)
+                        {
+                            disposableNotifier.Dispose();
+                        }
                     }
                     finally
                     {

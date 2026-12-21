@@ -17,6 +17,12 @@ internal sealed class FakeDBusSession : ILinuxDBusSession
 
     public List<DBusMatchRule> Rules { get; } = [];
 
+    public List<TimeSpan> UniqueNameTimeouts { get; } = [];
+
+    public List<TimeSpan> CallTimeouts { get; } = [];
+
+    public List<TimeSpan> SubscribeTimeouts { get; } = [];
+
     public Func<DBusMethodCall, Result<DBusValue>>? CallHandler { get; set; }
 
     public Func<DBusMethodCall, CancellationToken, ValueTask<Result<DBusValue>>>? AsyncCallHandler { get; set; }
@@ -31,6 +37,8 @@ internal sealed class FakeDBusSession : ILinuxDBusSession
 
     public ValueTask<Result<string>> GetUniqueNameAsync(TimeSpan timeout, CancellationToken cancellationToken)
     {
+        UniqueNameTimeouts.Add(timeout);
+
         if (Disposed)
         {
             return ValueTask.FromResult(Result<string>.Failure(Unavailable()));
@@ -53,6 +61,7 @@ internal sealed class FakeDBusSession : ILinuxDBusSession
         CancellationToken cancellationToken)
     {
         Calls.Add(call);
+        CallTimeouts.Add(timeout);
 
         if (Disposed)
         {
@@ -61,7 +70,7 @@ internal sealed class FakeDBusSession : ILinuxDBusSession
 
         if (AsyncCallHandler is { } asyncHandler)
         {
-            return asyncHandler(call, cancellationToken);
+            return InvokeAsync(asyncHandler, call, timeout, cancellationToken);
         }
 
         var result = CallHandler?.Invoke(call)
@@ -76,6 +85,7 @@ internal sealed class FakeDBusSession : ILinuxDBusSession
         CancellationToken cancellationToken)
     {
         Rules.Add(rule);
+        SubscribeTimeouts.Add(timeout);
 
         if (Disposed)
         {
@@ -91,6 +101,25 @@ internal sealed class FakeDBusSession : ILinuxDBusSession
         var subscription = new Subscription(this, rule, handler);
         _subscriptions.Add(subscription);
         return ValueTask.FromResult(Result<IDisposable>.Success(subscription));
+    }
+
+    private static async ValueTask<Result<DBusValue>> InvokeAsync(
+        Func<DBusMethodCall, CancellationToken, ValueTask<Result<DBusValue>>> handler,
+        DBusMethodCall call,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await handler(call, cancellationToken)
+                .AsTask()
+                .WaitAsync(timeout, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusTimeout, "The D-Bus request timed out."));
+        }
     }
 
     public void Emit(string interfaceName, string member, DBusValue body)

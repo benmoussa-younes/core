@@ -832,6 +832,9 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
 
             EnterBackground();
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested || _forceClose)
+        {
+        }
         catch (Exception exception)
         {
             ReportLifecycleFailure("background close", exception);

@@ -100,7 +100,11 @@ public sealed class TrayService : ITrayService, IDisposable
 
     internal void Refresh()
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
         UiServices.Dispatcher.VerifyAccess();
 
         if (!IsAvailable)

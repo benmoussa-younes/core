@@ -43,6 +43,8 @@ internal sealed class LinuxBackgroundService : IBackgroundService
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(_responseTimeout, TimeSpan.Zero);
     }
 
+    internal TimeSpan ResponseTimeout => _responseTimeout;
+
     public async ValueTask<Result<bool>> IsTrayAvailableAsync(CancellationToken cancellationToken = default)
     {
         var session = GetSession();
