@@ -19,6 +19,7 @@
     <Project Path="tests/Core.UI.CrashProbe/Core.UI.CrashProbe.csproj" />
     <Project Path="tests/Core.Unix.Probe/Core.Unix.Probe.csproj" />
     <Project Path="tests/Core.Concurrency.Tests/Core.Concurrency.Tests.csproj" />
+    <Project Path="tests/Core.Headless.Tests/Core.Headless.Tests.csproj" />
     <Project Path="tests/Core.IO.Tests/Core.IO.Tests.csproj" />
     <Project Path="tests/Core.Mvp.Tests/Core.Mvp.Tests.csproj" />
     <Project Path="tests/Core.Pipeline.Tests/Core.Pipeline.Tests.csproj" />

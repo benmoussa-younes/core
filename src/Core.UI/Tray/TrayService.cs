@@ -13,18 +13,30 @@ namespace Core.UI.Tray;
 public sealed class TrayService : ITrayService, IDisposable
 {
     private readonly WindowIcon? _icon;
+    private readonly Func<bool>? _availabilityProbe;
+    private readonly Action? _defaultActivated;
     private Action<string> _activated;
     private TrayIcon? _tray;
     private IReadOnlyList<AppCommand>? _rendered;
+    private string? _requestedToolTip;
+    private CommandSet? _requestedMenu;
     private int _disposed;
 
-    public TrayService(WindowIcon? icon, Action<string> activated)
+    public TrayService(
+        WindowIcon? icon,
+        Action<string> activated,
+        Func<bool>? isAvailable = null,
+        Action? defaultActivated = null)
     {
         ArgumentNullException.ThrowIfNull(activated);
 
         _icon = icon;
         _activated = activated;
+        _availabilityProbe = isAvailable;
+        _defaultActivated = defaultActivated;
     }
+
+    public bool IsAvailable => _availabilityProbe?.Invoke() ?? true;
 
     public Action<string> Activated
     {
@@ -43,9 +55,20 @@ public sealed class TrayService : ITrayService, IDisposable
         ArgumentNullException.ThrowIfNull(menu);
         UiServices.Dispatcher.VerifyAccess();
 
+        _requestedToolTip = toolTip;
+        _requestedMenu = menu;
+
+        if (!IsAvailable)
+        {
+            return;
+        }
+
         var tray = _tray ??= new TrayIcon();
 
         tray.Icon = _icon;
+        tray.Command = _defaultActivated is null
+            ? null
+            : new TrayCommand(true, _defaultActivated);
 
         if (!string.Equals(tray.ToolTipText, toolTip, StringComparison.Ordinal) ||
             !ActionBar.SameCommands(_rendered, menu.Commands))
@@ -66,10 +89,37 @@ public sealed class TrayService : ITrayService, IDisposable
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         UiServices.Dispatcher.VerifyAccess();
+        _requestedToolTip = null;
+        _requestedMenu = null;
 
         if (_tray is not null)
         {
             _tray.IsVisible = false;
+        }
+    }
+
+    internal void Refresh()
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        UiServices.Dispatcher.VerifyAccess();
+
+        if (!IsAvailable)
+        {
+            if (_tray is not null)
+            {
+                _tray.IsVisible = false;
+            }
+
+            return;
+        }
+
+        if (_requestedToolTip is { } toolTip && _requestedMenu is { } menu)
+        {
+            Show(toolTip, menu);
         }
     }
 
@@ -151,14 +201,17 @@ public sealed class TrayService : ITrayService, IDisposable
 
     internal sealed class TrayCommand : System.Windows.Input.ICommand
     {
-        private readonly bool _enabled;
         private readonly Action _action;
 
         public TrayCommand(bool enabled, Action action)
         {
-            _enabled = enabled;
+            ArgumentNullException.ThrowIfNull(action);
+
+            IsEnabled = enabled;
             _action = action;
         }
+
+        public bool IsEnabled { get; }
 
         public event EventHandler? CanExecuteChanged
         {
@@ -166,14 +219,14 @@ public sealed class TrayService : ITrayService, IDisposable
             remove { }
         }
 
-        public bool CanExecute(object? parameter)
-        {
-            return _enabled;
-        }
+        public bool CanExecute(object? parameter) => IsEnabled;
 
         public void Execute(object? parameter)
         {
-            _action();
+            if (IsEnabled)
+            {
+                _action();
+            }
         }
     }
 }

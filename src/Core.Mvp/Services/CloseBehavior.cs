@@ -7,5 +7,5 @@ public enum CloseBehavior
 {
     Quit,
 
-    HideToTray,
+    Background,
 }

@@ -26,6 +26,8 @@ internal sealed class FakeDialogService : IDialogService
 
 internal sealed class FakeTrayService : ITrayService
 {
+    public bool IsAvailable { get; set; } = true;
+
     public string? ToolTip { get; private set; }
 
     public CommandSet? Menu { get; private set; }
@@ -34,6 +36,11 @@ internal sealed class FakeTrayService : ITrayService
 
     public void Show(string toolTip, CommandSet menu)
     {
+        if (!IsAvailable)
+        {
+            return;
+        }
+
         ToolTip = toolTip;
         Menu = menu;
         Visible = true;

@@ -17,6 +17,22 @@ public static class CoreErrorCodes
 
     public const string HostPlatformRequired = "host.platform_required";
 
+    public const string DbusUnavailable = "dbus.unavailable";
+
+    public const string DbusUnsupported = "dbus.unsupported";
+
+    public const string DbusTimeout = "dbus.timeout";
+
+    public const string DbusFailed = "dbus.failed";
+
+    public const string BackgroundDenied = "background.denied";
+
+    public const string BackgroundInvalidRequest = "background.invalid_request";
+
+    public const string BackgroundUnavailable = "background.unavailable";
+
+    public const string NotificationUnavailable = "notification.unavailable";
+
     public const string ExecutionNotFound = "execution.not_found";
 
     public const string ExecutionStartFailed = "execution.start_failed";

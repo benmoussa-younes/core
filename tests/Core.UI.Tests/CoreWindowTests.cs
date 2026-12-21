@@ -339,14 +339,17 @@ public sealed class CoreWindowTests
         {
             var hidden = Create();
             var closed = false;
+            var backgroundRequested = false;
             hidden.Closed += (_, _) => closed = true;
+            hidden.BackgroundRequested += () => backgroundRequested = true;
             hidden.Show();
 
-            hidden.CloseBehavior = CloseBehavior.HideToTray;
+            hidden.CloseBehavior = CloseBehavior.Background;
             hidden.RequestClose();
 
             Assert.False(hidden.IsVisible);
             Assert.False(closed);
+            Assert.True(backgroundRequested);
 
             var quit = Create();
             quit.Show();

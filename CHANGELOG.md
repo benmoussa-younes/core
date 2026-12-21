@@ -10,6 +10,41 @@ and this project adheres to
 
 ### Added
 
+- Portable background ports in `Core.Platform`: `IBackgroundService`
+  (`IsTrayAvailableAsync`, `GetCapabilitiesAsync`, `RequestBackgroundAsync`,
+  `SetStatusAsync`, `ClearStatusAsync`), optional `IBackgroundHostServices`,
+  `BackgroundRequest` (with a nullable `ResponseTimeout`; the Linux adapter
+  defaults a null value to 60 s), `BackgroundRequestResult`,
+  `BackgroundCapabilities` and the nullable `CorePlatform.Background`
+  property. Existing custom `ICoreHostServices` implementations stay source
+  compatible.
+- Linux `org.freedesktop.portal.Background` support (`RequestBackground` with
+  reason, autostart and handle token; `SetStatus` v2 with a single-line
+  message of at most 96 characters; `ClearStatusAsync` sending an empty
+  message; capability query with portal version/background/autostart/status),
+  `PortalWindowIdentity` deriving an `x11:` parent window handle (explicit
+  `ParentWindow` overrides it), the `org.kde.StatusNotifierWatcher` probe and
+  a session-bus `org.freedesktop.Notifications` notifier with a default
+  `Open` action that shows and raises the window, product actions exposed as
+  `NotificationActionInvoked` (`IActionableNotifier`, `NotificationAction`,
+  `NotificationActionEvent`), notification ids, `replaces_id` from
+  `NotificationRequest.ReplaceId`, `CloseNotificationAsync`,
+  `NotificationClosed` (`NotificationClosedEvent`) and non-notifying
+  availability (`INotifierStatus`), with `Tmds.DBus.Protocol` `0.95.2`
+  referenced only by `Core.Platform.Linux`.
+- One consumer background API, `CoreHost.Background` (`IBackgroundController`),
+  covering the close policy (`CloseBehavior.Background`, with
+  `CloseBehavior.Quit` as the default),
+  pre-hide `BackgroundCloseRequested` approval/veto (`BackgroundRequested`
+  after hide), `IsTrayAvailable`/`ShowTray`/`HideTray`,
+  `RefreshTrayAvailabilityAsync`/`TrayAvailabilityChanged`/`TrayActivated`,
+  `ShowWindow`, `GetCapabilitiesAsync`, `RequestBackgroundAsync`,
+  `SetStatusAsync`, `ClearStatusAsync`, `NotifyAsync`,
+  `CloseNotificationAsync`, `BackgroundRequested`,
+  `NotificationActionInvoked` (product actions; the default action shows and
+  raises the window) and `NotificationClosed`;
+  `ITrayService.IsAvailable` gates tray operations. A headless test project
+  proves the background contracts compose without `Core.UI` or Avalonia.
 - The six catalog accents (`AccentEmerald`, `AccentBlue`, `AccentViolet`,
   `AccentAmber`, `AccentRose`, `AccentCyan`) each define Light and Dark anchor
   colours and derive complete accent token sets: `AccentBrush`,
@@ -27,6 +62,19 @@ and this project adheres to
   accent key is missing or unknown. The default remains Light `#047857`,
   Dark `#6FC7A6`.
 - Avalonia packages updated to 12.2.2.
+- `CloseBehavior.HideToTray` is replaced by tray-independent
+  `CloseBehavior.Background`; the default remains `CloseBehavior.Quit`.
+  Background close waits for the optional pre-hide approval hook before
+  hiding, hides the window and keeps the host alive on approval, activation
+  shows and raises the hidden window, explicit `QuitAsync` bypasses hide, and
+  tray operations are safe no-ops or refreshable when the watcher probe
+  reports unavailable or appears later.
+- `LinuxCoreHostServices.CreateNotifier` returns the session-bus notifier;
+  `NotifySendNotifier` remains available for source compatibility.
+- Missing, malformed or mismatched portal/D-Bus replies, version 1, unknown
+  methods, denied requests, timeouts, broken session factories and dropped
+  sessions degrade to `Result`/`CoreError`; unhealthy sessions are disposed
+  and replaced on retry rather than crashing the host.
 - The legacy mark document and brand wording are removed from the README,
   showcase and third-party notes; the showcase uses the owner namespace.
 - The release workflow's publishing job requires the protected `release`

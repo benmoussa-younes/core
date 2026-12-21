@@ -7,6 +7,8 @@ namespace Core.Mvp.Services;
 
 public interface ITrayService
 {
+    bool IsAvailable => true;
+
     void Show(string toolTip, CommandSet menu);
 
     void Hide();

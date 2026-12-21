@@ -6,7 +6,7 @@ import "../modules/report.scs" as support
 
 
 function listed_projects() -> list<string> {
-    return ["Core.Tests", "Core.Concurrency.Tests", "Core.IO.Tests", "Core.Mvp.Tests", "Core.Pipeline.Tests", "Core.Platform.Linux.Tests", "Core.Records.Tests", "Core.Serialization.Tests", "Core.UI.Tests"]
+    return ["Core.Tests", "Core.Concurrency.Tests", "Core.Headless.Tests", "Core.IO.Tests", "Core.Mvp.Tests", "Core.Pipeline.Tests", "Core.Platform.Linux.Tests", "Core.Records.Tests", "Core.Serialization.Tests", "Core.UI.Tests"]
 }
 
 function list_findings(root: path, files: list<string>, projects: list<string>) -> list<string> {
