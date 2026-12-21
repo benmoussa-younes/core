@@ -6,6 +6,7 @@ using Tmds.DBus.Protocol;
 
 namespace Core.Platform.Linux.Tests;
 
+[Collection("process-limits")]
 public sealed class TmdsDBusSessionTests
 {
     [Fact]
