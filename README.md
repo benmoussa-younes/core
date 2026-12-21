@@ -12,6 +12,10 @@ Avalonia shell.
   its domain instead of its own tokens, fonts and control styles.
 - Every consumer gets the shared Light/Dark theme by default, including the
   Verdant Signal palette.
+- `CoreHost` offers an opt-in background lifecycle: keep the process alive
+  with the primary window hidden, raise it on activation, use the XDG
+  Background portal and session-bus notifications, and show a tray icon only
+  when the session bus advertises a StatusNotifierItem watcher.
 - Source-only: a product references the projects it needs from a sibling
   checkout or a pinned submodule; no NuGet package is published.
 - The projects are `Core`, `Core.Platform`, `Core.Platform.Linux`, `Core.IO`,

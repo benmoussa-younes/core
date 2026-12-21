@@ -15,6 +15,36 @@ and this project adheres to
 - The release workflow's publishing job requires the protected `release`
   environment.
 
+### Added
+
+- Portable background ports in `Core.Platform`: `IBackgroundService`
+  (`IsTrayAvailableAsync`, `RequestBackgroundAsync`, `SetStatusAsync`),
+  optional `IBackgroundHostServices`, `BackgroundRequest`,
+  `BackgroundRequestResult` and the optional `CorePlatform.Background`
+  property. Existing custom `ICoreHostServices` implementations stay source
+  compatible.
+- Linux `org.freedesktop.portal.Background` support (`RequestBackground` with
+  reason, autostart and handle token; `SetStatus` v2 with a single-line
+  message of at most 96 characters), the `org.kde.StatusNotifierWatcher`
+  probe and a session-bus `org.freedesktop.Notifications` notifier with
+  default and product actions (`IActionableNotifier`, `NotificationAction`,
+  `NotificationActionEvent`), with `Tmds.DBus.Protocol` `0.95.2` referenced
+  only by `Core.Platform.Linux`.
+- `CloseBehavior.Background`, `CoreWindow.BackgroundRequested`,
+  `CoreHost.Background`, `CoreHost.NotificationActionInvoked` and
+  `ITrayService.IsAvailable`; a headless test project proves the background
+  contracts compose without `Core.UI` or Avalonia.
+
+### Changed
+
+- `CloseBehavior.HideToTray` is replaced by tray-independent
+  `CloseBehavior.Background`; the default remains `CloseBehavior.Quit`.
+  Background close hides the window and keeps the host alive, activation
+  shows and raises the hidden window, and tray operations are safe no-ops
+  when the watcher probe reports unavailable.
+- `LinuxCoreHostServices.CreateNotifier` returns the session-bus notifier;
+  `NotifySendNotifier` remains available for source compatibility.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added
