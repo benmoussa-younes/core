@@ -9,19 +9,23 @@ using Core.Notifications;
 namespace Core.Platform.Linux;
 
 [SupportedOSPlatform("linux")]
-public sealed class LinuxCoreHostServices : ICoreHostServices
+public sealed class LinuxCoreHostServices : ICoreHostServices, IBackgroundHostServices, IDisposable
 {
     private readonly SystemProcessRunner _processes = new();
     private readonly SystemLinkLauncher _links;
+    private readonly LinuxBackgroundService _background;
 
     public LinuxCoreHostServices()
     {
         _links = new SystemLinkLauncher(_processes);
+        _background = new LinuxBackgroundService();
     }
 
     public IProcessRunner Processes => _processes;
 
     public ISystemLinkLauncher Links => _links;
+
+    public IBackgroundService Background => _background;
 
     public IApplicationLogger CreateLogger(string path, long maxBytes, int retainedFiles) =>
         new RotatingFileLogger(path, maxBytes, retainedFiles);
@@ -35,6 +39,8 @@ public sealed class LinuxCoreHostServices : ICoreHostServices
     public ISingleInstance CreateSingleInstance(string socketPath) => new SingleInstanceLock(socketPath);
 
     public ISystemNotifier CreateNotifier(string application) => new NotifySendNotifier(_processes, application);
+
+    public void Dispose() => _background.Dispose();
 
     public void PrepareStateDirectory(string path)
     {

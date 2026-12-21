@@ -16,4 +16,7 @@ public sealed class CorePlatform
     public IPathResolver Paths { get; }
 
     public ICoreHostServices? HostServices { get; }
+
+    public IBackgroundService? Background =>
+        HostServices is IBackgroundHostServices background ? background.Background : null;
 }
