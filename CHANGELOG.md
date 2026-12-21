@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-21
+
 ### Added
 
 - Portable background ports in `Core.Platform`: `IBackgroundService`
@@ -77,8 +79,7 @@ and this project adheres to
   and replaced on retry rather than crashing the host.
 - The legacy mark document and brand wording are removed from the README,
   showcase and third-party notes; the showcase uses the owner namespace.
-- The release workflow's publishing job requires the protected `release`
-  environment.
+- The release workflow's `release` job declares the `release` environment.
 
 ## [0.5.0] - 2026-12-17
 
@@ -505,6 +506,8 @@ First public source release.
   headers; non-commentable `.txt` files use `.license` sidecars.
 - The texts in `LICENSES/` are the official Apache, GNU, Creative Commons and
   SPDX License List texts; the project `LICENSE` embeds the official LGPL text.
+
+[0.6.0]: https://github.com/benmoussa-younes/core/releases/tag/v0.6.0
 
 [0.5.0]: https://github.com/benmoussa-younes/core/releases/tag/v0.5.0
 
