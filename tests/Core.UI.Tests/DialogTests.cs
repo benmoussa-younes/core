@@ -3,10 +3,12 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Core.UI.Adwaita;
 using Core.UI.Chrome;
 using Core.UI.Dialogs;
 using Core.UI.Preferences;
@@ -166,6 +168,57 @@ public sealed class DialogTests
             Assert.Equal(
                 theme == ThemePreference.Light ? ThemePreference.Dark : ThemePreference.Light,
                 service.LastTheme);
+        });
+    }
+
+    [Fact]
+    public async Task The_preferences_dialog_swatches_reflect_the_catalog()
+    {
+        var rows = await Headless.Dispatch(() =>
+        {
+            var service = new FakeAppearanceService();
+            var dialog = new PreferencesDialog(service);
+            return dialog.AccentButtons
+                .Select(pair => (
+                    pair.Key,
+                    Fill: Assert.IsAssignableFrom<ISolidColorBrush>(Assert.IsType<Ellipse>(pair.Button.Content).Fill).Color,
+                    Expected: AccentPalette.Find(pair.Key)!.Color))
+                .ToList();
+        });
+
+        Assert.Equal(AccentPalette.Catalog.Select(entry => entry.Key), rows.Select(row => row.Key));
+        Assert.All(rows, row => Assert.Equal(row.Expected, row.Fill));
+    }
+
+    [Fact]
+    public async Task The_preferences_dialog_swatches_follow_the_theme_variant()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var service = new FakeAppearanceService();
+            var dialog = new PreferencesDialog(service);
+            dialog.Show();
+            dialog.UpdateLayout();
+
+            try
+            {
+                Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
+                dialog.UpdateLayout();
+                Assert.Equal(
+                    ThemeResources.ResolveColor("AccentBlue", ThemeVariant.Light),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(Assert.IsType<Ellipse>(dialog.AccentButtons[1].Button.Content).Fill).Color);
+
+                Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
+                dialog.UpdateLayout();
+                Assert.Equal(
+                    ThemeResources.ResolveColor("AccentBlue", ThemeVariant.Dark),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(Assert.IsType<Ellipse>(dialog.AccentButtons[1].Button.Content).Fill).Color);
+            }
+            finally
+            {
+                dialog.Close();
+                Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+            }
         });
     }
 

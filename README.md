@@ -11,7 +11,9 @@ Avalonia shell.
   data and a single themable Avalonia shell (`Core.UI`), so each product owns
   its domain instead of its own tokens, fonts and control styles.
 - Every consumer gets the shared Light/Dark theme by default, including the
-  Verdant Signal palette.
+  Verdant Signal palette. The six catalog accents derive their Light and Dark
+  tokens and Fluent palettes dynamically; the default emerald pair stays
+  `#047857` Light and `#6FC7A6` Dark.
 - `CoreHost.Background` is the single consumer background API: opt into
   `CloseBehavior.Background` with a pre-hide approval hook, probe or refresh
   tray availability and show/hide the tray only when the session bus

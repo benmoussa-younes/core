@@ -45,9 +45,23 @@ and this project adheres to
   raises the window) and `NotificationClosed`;
   `ITrayService.IsAvailable` gates tray operations. A headless test project
   proves the background contracts compose without `Core.UI` or Avalonia.
+- The six catalog accents (`AccentEmerald`, `AccentBlue`, `AccentViolet`,
+  `AccentAmber`, `AccentRose`, `AccentCyan`) each define Light and Dark anchor
+  colours and derive complete accent token sets: `AccentBrush`,
+  `AccentStrongBrush`, `AccentWashBrush`, `AccentTextBrush`, `OnAccentBrush`,
+  `FocusBrush`, `HoverBrush`, `SelectionBrush`, `SelectedBrush`,
+  `PrimaryBrush`, `PrimaryForegroundBrush`, picker/scrollbar/selection
+  surfaces and `CodeAccentBrush`. `OnAccent` and `PrimaryForegroundBrush` are
+  chosen by contrast to meet WCAG AA.
 
 ### Changed
 
+- `CoreApplication.ApplyAccent`/`SetAccent` and `AppearanceService` update
+  Light and Dark accent tokens and both Fluent palettes independently;
+  `AppearanceService.Apply` restores the default emerald pair when the stored
+  accent key is missing or unknown. The default remains Light `#047857`,
+  Dark `#6FC7A6`.
+- Avalonia packages updated to 12.2.2.
 - `CloseBehavior.HideToTray` is replaced by tray-independent
   `CloseBehavior.Background`; the default remains `CloseBehavior.Quit`.
   Background close waits for the optional pre-hide approval hook before

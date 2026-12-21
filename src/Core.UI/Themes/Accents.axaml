@@ -3,10 +3,22 @@
 
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Color x:Key="AccentEmerald">#10B981</Color>
-    <Color x:Key="AccentBlue">#3B82F6</Color>
-    <Color x:Key="AccentViolet">#8B5CF6</Color>
-    <Color x:Key="AccentAmber">#F59E0B</Color>
-    <Color x:Key="AccentRose">#F43F5E</Color>
-    <Color x:Key="AccentCyan">#06B6D4</Color>
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <Color x:Key="AccentEmerald">#047857</Color>
+            <Color x:Key="AccentBlue">#1B5E9E</Color>
+            <Color x:Key="AccentViolet">#5B3AA6</Color>
+            <Color x:Key="AccentAmber">#8A5200</Color>
+            <Color x:Key="AccentRose">#A62648</Color>
+            <Color x:Key="AccentCyan">#00697A</Color>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <Color x:Key="AccentEmerald">#6FC7A6</Color>
+            <Color x:Key="AccentBlue">#76B4EE</Color>
+            <Color x:Key="AccentViolet">#B49AEF</Color>
+            <Color x:Key="AccentAmber">#E0B45C</Color>
+            <Color x:Key="AccentRose">#F29CAF</Color>
+            <Color x:Key="AccentCyan">#6BC8D6</Color>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

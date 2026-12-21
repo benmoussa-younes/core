@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Core.UI.Adwaita;
+using Core.UI.Hosting;
 
 namespace Core.UI.Tests;
 
@@ -76,12 +77,151 @@ public sealed class VerdantThemeTests
         Assert.Equal(Color.Parse("#FBFCFA"), colours.LightCard);
         Assert.Equal(Color.Parse("#14201C"), colours.LightInk);
         Assert.Equal(Color.Parse("#047857"), colours.LightAccent);
-        Assert.Equal(Color.Parse("#BFE6D4"), colours.LightSelection);
+        Assert.Equal(Color.Parse("#C5DFD6"), colours.LightSelection);
         Assert.Equal(Color.Parse("#1A2622"), colours.DarkPage);
         Assert.Equal(Color.Parse("#22302B"), colours.DarkCard);
         Assert.Equal(Color.Parse("#DCE8E2"), colours.DarkInk);
         Assert.Equal(Color.Parse("#6FC7A6"), colours.DarkAccent);
-        Assert.Equal(Color.Parse("#2A5A4B"), colours.DarkSelection);
+        Assert.Equal(Color.Parse("#2B5948"), colours.DarkSelection);
+    }
+
+    [Fact]
+    public async Task Every_catalog_accent_keeps_the_theme_text_pairs_readable_in_both_variants()
+    {
+        var failures = await Headless.Dispatch(() =>
+        {
+            var application = Assert.IsAssignableFrom<CoreApplication>(Application.Current);
+            var problems = new List<string>();
+
+            foreach (var entry in AccentPalette.Catalog)
+            {
+                application.ApplyAccent(entry.Key);
+                foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+                {
+                    var pairs = new (string Name, string Foreground, string Background)[]
+                    {
+                        ("accent-on-page", "AccentBrush", "PageBrush"),
+                        ("accent-on-card", "AccentBrush", "CardBrush"),
+                        ("strong-on-page", "AccentStrongBrush", "PageBrush"),
+                        ("text-on-page", "AccentTextBrush", "PageBrush"),
+                        ("text-on-card", "AccentTextBrush", "CardBrush"),
+                        ("on-accent-on-accent", "OnAccentBrush", "AccentBrush"),
+                        ("primary-foreground-on-primary", "PrimaryForegroundBrush", "PrimaryBrush"),
+                        ("ink-on-selection", "InkBrush", "SelectionBrush"),
+                        ("ink-on-hover", "InkBrush", "HoverBrush"),
+                        ("ink-on-wash", "InkBrush", "AccentWashBrush"),
+                    };
+
+                    foreach (var (name, foreground, background) in pairs)
+                    {
+                        var ratio = Contrast(Resolve(foreground, variant), Resolve(background, variant));
+                        if (ratio < 4.5)
+                        {
+                            problems.Add($"{entry.Key}:{variant}:{name}={ratio:F2}");
+                        }
+                    }
+                }
+            }
+
+            application.ApplyAccent("AccentEmerald");
+            return problems;
+        });
+
+        Assert.Empty(failures);
+    }
+
+    [Fact]
+    public async Task The_emerald_derivation_matches_the_default_token_values()
+    {
+        var differences = await Headless.Dispatch(() =>
+        {
+            var application = Assert.IsAssignableFrom<CoreApplication>(Application.Current);
+            application.ApplyAccent("AccentEmerald");
+            string[] keys =
+            [
+                "AccentBrush", "AccentStrongBrush", "AccentWashBrush", "OnAccentBrush",
+                "FocusBrush", "HoverBrush", "SelectionBrush", "PrimaryBrush",
+                "PrimaryForegroundBrush", "AccentTextBrush", "HighlightBrush", "SelectedBrush",
+                "CodeAccentBrush", "DatePickerButtonBackground",
+                "DatePickerButtonBackgroundPointerOver", "DatePickerButtonBackgroundPressed",
+                "DatePickerFlyoutPresenterHighlightFill", "TimePickerButtonBackground",
+                "TimePickerButtonBackgroundPointerOver", "TimePickerButtonBackgroundPressed",
+                "TimePickerFlyoutPresenterHighlightFill", "ScrollBarTrackFillPointerOver",
+                "ScrollBarButtonBackgroundPointerOver", "ScrollBarButtonBackgroundPressed",
+            ];
+            var expectedLight = new Dictionary<string, Color>
+            {
+                ["AccentBrush"] = Color.Parse("#047857"),
+                ["AccentStrongBrush"] = Color.Parse("#065F46"),
+                ["AccentWashBrush"] = Color.Parse("#ECF4F0"),
+                ["OnAccentBrush"] = Color.Parse("#FFFFFF"),
+                ["FocusBrush"] = Color.Parse("#047857"),
+                ["HoverBrush"] = Color.Parse("#E1EEE9"),
+                ["SelectionBrush"] = Color.Parse("#C5DFD6"),
+                ["PrimaryBrush"] = Color.Parse("#047857"),
+                ["PrimaryForegroundBrush"] = Color.Parse("#FFFFFF"),
+                ["AccentTextBrush"] = Color.Parse("#065F46"),
+                ["HighlightBrush"] = Color.Parse("#ECF4F0"),
+                ["SelectedBrush"] = Color.Parse("#C5DFD6"),
+                ["CodeAccentBrush"] = Color.Parse("#6FC7A6"),
+                ["DatePickerButtonBackground"] = Color.Parse("#ECF4F0"),
+                ["DatePickerButtonBackgroundPointerOver"] = Color.Parse("#E1EEE9"),
+                ["DatePickerButtonBackgroundPressed"] = Color.Parse("#C5DFD6"),
+                ["DatePickerFlyoutPresenterHighlightFill"] = Color.Parse("#C5DFD6"),
+                ["TimePickerButtonBackground"] = Color.Parse("#ECF4F0"),
+                ["TimePickerButtonBackgroundPointerOver"] = Color.Parse("#E1EEE9"),
+                ["TimePickerButtonBackgroundPressed"] = Color.Parse("#C5DFD6"),
+                ["TimePickerFlyoutPresenterHighlightFill"] = Color.Parse("#C5DFD6"),
+                ["ScrollBarTrackFillPointerOver"] = Color.Parse("#ECF4F0"),
+                ["ScrollBarButtonBackgroundPointerOver"] = Color.Parse("#ECF4F0"),
+                ["ScrollBarButtonBackgroundPressed"] = Color.Parse("#C5DFD6"),
+            };
+            var expectedDark = new Dictionary<string, Color>
+            {
+                ["AccentBrush"] = Color.Parse("#6FC7A6"),
+                ["AccentStrongBrush"] = Color.Parse("#8BD6BA"),
+                ["AccentWashBrush"] = Color.Parse("#203930"),
+                ["OnAccentBrush"] = Color.Parse("#000000"),
+                ["FocusBrush"] = Color.Parse("#6FC7A6"),
+                ["HoverBrush"] = Color.Parse("#30433C"),
+                ["SelectionBrush"] = Color.Parse("#2B5948"),
+                ["PrimaryBrush"] = Color.Parse("#6FC7A6"),
+                ["PrimaryForegroundBrush"] = Color.Parse("#000000"),
+                ["AccentTextBrush"] = Color.Parse("#6FC7A6"),
+                ["HighlightBrush"] = Color.Parse("#203930"),
+                ["SelectedBrush"] = Color.Parse("#2B5948"),
+                ["CodeAccentBrush"] = Color.Parse("#6FC7A6"),
+                ["DatePickerButtonBackground"] = Color.Parse("#203930"),
+                ["DatePickerButtonBackgroundPointerOver"] = Color.Parse("#30433C"),
+                ["DatePickerButtonBackgroundPressed"] = Color.Parse("#2B5948"),
+                ["DatePickerFlyoutPresenterHighlightFill"] = Color.Parse("#2B5948"),
+                ["TimePickerButtonBackground"] = Color.Parse("#203930"),
+                ["TimePickerButtonBackgroundPointerOver"] = Color.Parse("#30433C"),
+                ["TimePickerButtonBackgroundPressed"] = Color.Parse("#2B5948"),
+                ["TimePickerFlyoutPresenterHighlightFill"] = Color.Parse("#2B5948"),
+                ["ScrollBarTrackFillPointerOver"] = Color.Parse("#203930"),
+                ["ScrollBarButtonBackgroundPointerOver"] = Color.Parse("#203930"),
+                ["ScrollBarButtonBackgroundPressed"] = Color.Parse("#2B5948"),
+            };
+            var problems = new List<string>();
+
+            foreach (var key in keys)
+            {
+                if (Resolve(key, ThemeVariant.Light) != expectedLight[key])
+                {
+                    problems.Add($"light:{key}={Resolve(key, ThemeVariant.Light)}");
+                }
+
+                if (Resolve(key, ThemeVariant.Dark) != expectedDark[key])
+                {
+                    problems.Add($"dark:{key}={Resolve(key, ThemeVariant.Dark)}");
+                }
+            }
+
+            return problems;
+        });
+
+        Assert.Empty(differences);
     }
 
     [Fact]

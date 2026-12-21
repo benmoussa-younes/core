@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia.Media;
+using Avalonia.Styling;
 using Core.UI.Adwaita;
 
 namespace Core.UI.Tests;
@@ -31,8 +32,36 @@ public sealed class AccentPaletteTests
     [Fact]
     public async Task An_entry_resolves_its_colour_from_the_resources()
     {
-        var colour = await Headless.Dispatch(() => AccentPalette.Find("AccentBlue")!.Color);
+        var values = await Headless.Dispatch(() => new
+        {
+            Entry = AccentPalette.Find("AccentBlue")!.Color,
+            Current = ThemeResources.ResolveColor("AccentBlue"),
+            Light = ThemeResources.ResolveColor("AccentBlue", ThemeVariant.Light),
+            Dark = ThemeResources.ResolveColor("AccentBlue", ThemeVariant.Dark),
+        });
 
-        Assert.Equal(Color.Parse("#3B82F6"), colour);
+        Assert.Equal(Color.Parse("#1B5E9E"), values.Light);
+        Assert.Equal(Color.Parse("#76B4EE"), values.Dark);
+        Assert.Equal(values.Current, values.Entry);
+        Assert.Contains(values.Entry, new[] { values.Light, values.Dark });
+    }
+
+    [Fact]
+    public async Task Every_catalog_entry_has_a_distinct_light_and_dark_colour()
+    {
+        var values = await Headless.Dispatch(() => AccentPalette.Catalog
+            .Select(entry => (
+                entry.Key,
+                Light: ThemeResources.ResolveColor(entry.Key, ThemeVariant.Light),
+                Dark: ThemeResources.ResolveColor(entry.Key, ThemeVariant.Dark)))
+            .ToList());
+
+        Assert.Equal(AccentPalette.Catalog.Count, values.Count);
+        Assert.All(values, row =>
+        {
+            Assert.NotEqual(row.Light, row.Dark);
+            Assert.NotEqual(default, row.Light);
+            Assert.NotEqual(default, row.Dark);
+        });
     }
 }
