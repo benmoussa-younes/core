@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
+using System.Net.Sockets;
 using Core.Diagnostics;
 using Core.Notifications;
 using Core.Results;
@@ -71,12 +72,7 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
         _gate.Wait();
         try
         {
-            _actionSubscription?.Dispose();
-            _actionSubscription = null;
-            _closedSubscription?.Dispose();
-            _closedSubscription = null;
-            _session?.Dispose();
-            _session = null;
+            ResetSessionLocked();
         }
         finally
         {
@@ -84,6 +80,32 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
             _gate.Dispose();
         }
     }
+
+    private void ResetSessionLocked()
+    {
+        _actionSubscription?.Dispose();
+        _actionSubscription = null;
+        _closedSubscription?.Dispose();
+        _closedSubscription = null;
+        _session?.Dispose();
+        _session = null;
+    }
+
+    private static bool ShouldReset(CoreError error) =>
+        error.Code is CoreErrorCodes.DbusUnavailable or CoreErrorCodes.DbusTimeout;
+
+    private static bool IsSessionFailure(Exception exception) =>
+        exception is ArgumentException
+            or FormatException
+            or InvalidOperationException
+            or NotSupportedException
+            or PlatformNotSupportedException
+            or DllNotFoundException
+            or EntryPointNotFoundException
+            or TypeInitializationException
+            or IOException
+            or SocketException
+            or ObjectDisposedException;
 
     private async ValueTask<Result<bool>> NotifyCoreAsync(
         string title,
@@ -114,6 +136,11 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
             var subscribed = await EnsureSubscriptionsAsync(session, cancellationToken).ConfigureAwait(false);
             if (subscribed.IsFailure)
             {
+                if (ShouldReset(subscribed.Error))
+                {
+                    ResetSessionLocked();
+                }
+
                 return Result<bool>.Failure(subscribed.Error);
             }
 
@@ -134,16 +161,31 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
                 ],
                 DBusReplyKind.Unsigned);
             var result = await session.CallAsync(call, _timeout, cancellationToken).ConfigureAwait(false);
-            return result.IsSuccess
-                ? Result<bool>.Success(true)
-                : Result<bool>.Failure(result.Error);
+            if (result.IsFailure)
+            {
+                if (ShouldReset(result.Error))
+                {
+                    ResetSessionLocked();
+                }
+
+                return Result<bool>.Failure(result.Error);
+            }
+
+            if (result.Value is not DBusValue.Unsigned)
+            {
+                return Result<bool>.Failure(new CoreError(CoreErrorCodes.DbusFailed, "The notification reply was malformed."));
+            }
+
+            return Result<bool>.Success(true);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            ResetSessionLocked();
             return Result<bool>.Failure(TimeoutError());
         }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException or ObjectDisposedException)
+        catch (Exception exception) when (IsSessionFailure(exception))
         {
+            ResetSessionLocked();
             return Result<bool>.Failure(UnavailableError());
         }
         finally
@@ -219,7 +261,7 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
         {
             return _sessionFactory();
         }
-        catch (Exception exception) when (exception is InvalidOperationException or TypeInitializationException or DllNotFoundException)
+        catch (Exception exception) when (IsSessionFailure(exception))
         {
             return null;
         }

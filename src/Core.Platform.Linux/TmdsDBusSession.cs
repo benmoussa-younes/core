@@ -28,7 +28,7 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
             var address = DBusAddress.Session;
             return string.IsNullOrWhiteSpace(address) ? null : new TmdsDBusSession(address);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or TypeInitializationException or DllNotFoundException)
+        catch (Exception exception) when (IsEnvironmentFailure(exception))
         {
             return null;
         }
@@ -53,10 +53,16 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            ResetConnection();
             return Result<string>.Failure(TimeoutError());
         }
         catch (Exception exception) when (IsExpected(exception))
         {
+            if (IsConnectionFailure(exception))
+            {
+                ResetConnection();
+            }
+
             return Result<string>.Failure(MapException(exception));
         }
     }
@@ -97,10 +103,16 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            ResetConnection();
             return Result<DBusValue>.Failure(TimeoutError());
         }
         catch (Exception exception) when (IsExpected(exception))
         {
+            if (IsConnectionFailure(exception))
+            {
+                ResetConnection();
+            }
+
             return Result<DBusValue>.Failure(MapException(exception));
         }
     }
@@ -159,10 +171,16 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            ResetConnection();
             return Result<IDisposable>.Failure(TimeoutError());
         }
         catch (Exception exception) when (IsExpected(exception))
         {
+            if (IsConnectionFailure(exception))
+            {
+                ResetConnection();
+            }
+
             return Result<IDisposable>.Failure(MapException(exception));
         }
     }
@@ -374,7 +392,39 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
             or SocketException
             or TimeoutException
             or InvalidOperationException
-            or ObjectDisposedException;
+            or ObjectDisposedException
+            or ArgumentException
+            or FormatException
+            or NotSupportedException
+            or PlatformNotSupportedException;
+
+    private static bool IsEnvironmentFailure(Exception exception) =>
+        exception is ArgumentException
+            or FormatException
+            or InvalidOperationException
+            or NotSupportedException
+            or PlatformNotSupportedException
+            or DllNotFoundException
+            or EntryPointNotFoundException
+            or TypeInitializationException
+            or IOException
+            or SocketException
+            or DBusExceptionBase;
+
+    private static bool IsConnectionFailure(Exception exception) =>
+        exception is DBusConnectFailedException
+            or DBusConnectionClosedException
+            or DBusConnectionException
+            or DBusOwnerChangedException
+            or IOException
+            or SocketException
+            or ObjectDisposedException
+            or InvalidOperationException
+            or ArgumentException
+            or FormatException
+            or NotSupportedException
+            or PlatformNotSupportedException
+            or TimeoutException;
 
     internal static CoreError MapException(Exception exception) => exception switch
     {
@@ -382,12 +432,16 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
             new CoreError(CoreErrorCodes.DbusUnsupported, "The D-Bus service does not support the requested method."),
         DBusErrorReplyException reply when IsUnavailable(reply.ErrorName) =>
             new CoreError(CoreErrorCodes.DbusUnavailable, "The D-Bus service is not available."),
+        DBusErrorReplyException reply when IsTimeout(reply.ErrorName) =>
+            new CoreError(CoreErrorCodes.DbusTimeout, "The D-Bus request timed out."),
         DBusErrorReplyException =>
             new CoreError(CoreErrorCodes.DbusFailed, "The D-Bus service rejected the request."),
         TimeoutException =>
             new CoreError(CoreErrorCodes.DbusTimeout, "The D-Bus request timed out."),
         DBusConnectFailedException or DBusConnectionClosedException or DBusConnectionException
-            or IOException or SocketException or ObjectDisposedException or InvalidOperationException =>
+            or DBusOwnerChangedException
+            or IOException or SocketException or ObjectDisposedException or InvalidOperationException
+            or ArgumentException or FormatException or NotSupportedException or PlatformNotSupportedException =>
             new CoreError(CoreErrorCodes.DbusUnavailable, "The session bus is not available."),
         _ => new CoreError(CoreErrorCodes.DbusFailed, "The D-Bus request failed."),
     };
@@ -396,13 +450,43 @@ internal sealed class TmdsDBusSession : ILinuxDBusSession
         errorName is "org.freedesktop.DBus.Error.UnknownMethod"
             or "org.freedesktop.DBus.Error.UnknownInterface"
             or "org.freedesktop.DBus.Error.UnknownProperty"
+            or "org.freedesktop.DBus.Error.UnknownObject"
+            or "org.freedesktop.DBus.Error.InvalidArgs"
             or "org.freedesktop.DBus.Error.NotSupported"
             or "org.freedesktop.DBus.Error.PropertyReadOnly";
 
     private static bool IsUnavailable(string errorName) =>
         errorName is "org.freedesktop.DBus.Error.ServiceUnknown"
+            or "org.freedesktop.DBus.Error.ServiceNotActivatable"
             or "org.freedesktop.DBus.Error.NameHasNoOwner"
-            or "org.freedesktop.DBus.Error.NoReply";
+            or "org.freedesktop.DBus.Error.NoReply"
+            or "org.freedesktop.DBus.Error.NoServer"
+            or "org.freedesktop.DBus.Error.Disconnected"
+            or "org.freedesktop.DBus.Error.Spawn.ChildExited"
+            or "org.freedesktop.DBus.Error.Spawn.Failed";
+
+    private static bool IsTimeout(string errorName) =>
+        errorName is "org.freedesktop.DBus.Error.Timeout"
+            or "org.freedesktop.DBus.Error.TimedOut";
+
+    private void ResetConnection()
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        _gate.Wait();
+        try
+        {
+            _connection?.Dispose();
+            _connection = null;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
 
     private static Result<string> Unavailable() =>
         Result<string>.Failure(UnavailableError());

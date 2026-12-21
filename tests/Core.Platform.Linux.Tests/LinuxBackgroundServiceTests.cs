@@ -58,6 +58,58 @@ public sealed class LinuxBackgroundServiceTests
 
         Assert.True(result.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusFailed, result.Error.Code);
+
+        session.CallHandler = call => Result<DBusValue>.Success(new DBusValue.Text("not a bool"));
+        var malformed = await service.IsTrayAvailableAsync(TestContext.Current.CancellationToken);
+        Assert.True(malformed.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusFailed, malformed.Error.Code);
+    }
+
+    [Fact]
+    public async Task A_failing_session_factory_is_reported_as_unavailable()
+    {
+        using var service = new LinuxBackgroundService(() => throw new ArgumentException("bad address"));
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+
+        var tray = await service.IsTrayAvailableAsync(cancellation.Token);
+        var status = await service.SetStatusAsync("Ready", cancellation.Token);
+
+        Assert.True(tray.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnavailable, tray.Error.Code);
+        Assert.True(status.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnavailable, status.Error.Code);
+    }
+
+    [Fact]
+    public async Task A_failed_session_is_disposed_and_replaced_on_retry()
+    {
+        var first = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusUnavailable, "gone")),
+        };
+        var second = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Success(new DBusValue.Flag(true)),
+        };
+        var queue = new Queue<FakeDBusSession>([first, second]);
+        var created = 0;
+        using var service = new LinuxBackgroundService(() =>
+        {
+            created++;
+            return queue.Count > 0 ? queue.Dequeue() : null;
+        });
+
+        var failed = await service.IsTrayAvailableAsync(TestContext.Current.CancellationToken);
+        var retried = await service.IsTrayAvailableAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(failed.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnavailable, failed.Error.Code);
+        Assert.True(first.Disposed);
+        Assert.True(retried.IsSuccess);
+        Assert.True(retried.Value);
+        Assert.Equal(2, created);
+        service.Dispose();
+        Assert.True(second.Disposed);
     }
 
     [Fact]
@@ -139,6 +191,8 @@ public sealed class LinuxBackgroundServiceTests
         var session = new FakeDBusSession();
         session.CallHandler = call =>
         {
+            var options = (DBusValue.Dictionary)call.Arguments[1];
+            var token = ((DBusValue.Text)options.Entries["handle_token"]).Value;
             session.Emit(
                 "org.freedesktop.portal.Request",
                 "Response",
@@ -150,7 +204,8 @@ public sealed class LinuxBackgroundServiceTests
                         ["background"] = new DBusValue.Flag(true),
                     }),
                 ]));
-            return Result<DBusValue>.Success(new DBusValue.Path("/org/freedesktop/portal/desktop/request/1_42/generated"));
+            return Result<DBusValue>.Success(
+                new DBusValue.Path($"/org/freedesktop/portal/desktop/request/1_42/{token}"));
         };
         using var service = new LinuxBackgroundService(() => session);
 
@@ -280,7 +335,7 @@ public sealed class LinuxBackgroundServiceTests
     }
 
     [Fact]
-    public async Task Request_background_reports_a_non_path_reply_as_a_failure()
+    public async Task Request_background_reports_a_non_path_or_mismatched_reply_as_a_failure()
     {
         var session = new FakeDBusSession
         {
@@ -295,6 +350,80 @@ public sealed class LinuxBackgroundServiceTests
         Assert.True(result.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusFailed, result.Error.Code);
         Assert.Equal(0, session.ActiveSubscriptions);
+
+        var mismatched = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Success(
+                new DBusValue.Path("/org/freedesktop/portal/desktop/request/1_42/other")),
+        };
+        using var mismatchedService = new LinuxBackgroundService(
+            () => mismatched,
+            TimeSpan.FromSeconds(5));
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        var wrong = await mismatchedService.RequestBackgroundAsync(
+            new BackgroundRequest("reason", HandleToken: "token"),
+            TestContext.Current.CancellationToken);
+
+        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started);
+        Assert.True(wrong.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusFailed, wrong.Error.Code);
+        Assert.True(elapsed < TimeSpan.FromSeconds(2));
+        Assert.Equal(0, mismatched.ActiveSubscriptions);
+    }
+
+    [Fact]
+    public async Task Request_background_handles_malformed_portal_responses_as_failures()
+    {
+        var bodies = new (DBusValue Body, string Expected)[]
+        {
+            (new DBusValue.Text("not a response"), CoreErrorCodes.DbusFailed),
+            (new DBusValue.Structure([new DBusValue.Unsigned(0)]), CoreErrorCodes.DbusFailed),
+            (
+                new DBusValue.Structure(
+                [
+                    new DBusValue.Unsigned(0),
+                    new DBusValue.Text("not a dictionary"),
+                ]),
+                CoreErrorCodes.DbusFailed),
+            (
+                new DBusValue.Structure(
+                [
+                    new DBusValue.Unsigned(3),
+                    new DBusValue.Dictionary(new Dictionary<string, DBusValue>(StringComparer.Ordinal)),
+                ]),
+                CoreErrorCodes.DbusFailed),
+            (
+                new DBusValue.Structure(
+                [
+                    new DBusValue.Unsigned(0),
+                    new DBusValue.Dictionary(new Dictionary<string, DBusValue>(StringComparer.Ordinal)
+                    {
+                        ["background"] = new DBusValue.Text("yes"),
+                    }),
+                ]),
+                CoreErrorCodes.BackgroundDenied),
+        };
+
+        foreach (var (body, expected) in bodies)
+        {
+            var session = new FakeDBusSession();
+            session.CallHandler = call =>
+            {
+                session.Emit("org.freedesktop.portal.Request", "Response", body);
+                return Result<DBusValue>.Success(
+                    new DBusValue.Path("/org/freedesktop/portal/desktop/request/1_42/token"));
+            };
+            using var service = new LinuxBackgroundService(() => session);
+
+            var result = await service.RequestBackgroundAsync(
+                new BackgroundRequest("reason", HandleToken: "token"),
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsFailure);
+            Assert.Equal(expected, result.Error.Code);
+            Assert.Equal(0, session.ActiveSubscriptions);
+        }
     }
 
     [Fact]
@@ -384,6 +513,18 @@ public sealed class LinuxBackgroundServiceTests
         var unknownResult = await unknownService.SetStatusAsync("Ready", TestContext.Current.CancellationToken);
         Assert.True(unknownResult.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusUnsupported, unknownResult.Error.Code);
+
+        var malformed = new FakeDBusSession
+        {
+            CallHandler = call => call.Member == "Get"
+                ? Result<DBusValue>.Success(new DBusValue.Text("two"))
+                : Result<DBusValue>.Success(new DBusValue.Empty()),
+        };
+        using var malformedService = new LinuxBackgroundService(() => malformed);
+        var malformedResult = await malformedService.SetStatusAsync("Ready", TestContext.Current.CancellationToken);
+        Assert.True(malformedResult.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnsupported, malformedResult.Error.Code);
+        Assert.DoesNotContain(malformed.Calls, call => call.Member == "SetStatus");
     }
 
     [Fact]

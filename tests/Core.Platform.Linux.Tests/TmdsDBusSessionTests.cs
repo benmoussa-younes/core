@@ -32,8 +32,31 @@ public sealed class TmdsDBusSessionTests
                 "org.freedesktop.DBus.Error.Failed",
                 "failed")).Code);
         Assert.Equal(
+            CoreErrorCodes.DbusUnsupported,
+            TmdsDBusSession.MapException(new DBusErrorReplyException(
+                "org.freedesktop.DBus.Error.InvalidArgs",
+                "invalid")).Code);
+        Assert.Equal(
+            CoreErrorCodes.DbusUnsupported,
+            TmdsDBusSession.MapException(new DBusErrorReplyException(
+                "org.freedesktop.DBus.Error.UnknownObject",
+                "unknown")).Code);
+        Assert.Equal(
+            CoreErrorCodes.DbusUnavailable,
+            TmdsDBusSession.MapException(new DBusErrorReplyException(
+                "org.freedesktop.DBus.Error.Disconnected",
+                "gone")).Code);
+        Assert.Equal(
+            CoreErrorCodes.DbusTimeout,
+            TmdsDBusSession.MapException(new DBusErrorReplyException(
+                "org.freedesktop.DBus.Error.Timeout",
+                "slow")).Code);
+        Assert.Equal(
             CoreErrorCodes.DbusUnavailable,
             TmdsDBusSession.MapException(new IOException("closed")).Code);
+        Assert.Equal(
+            CoreErrorCodes.DbusUnavailable,
+            TmdsDBusSession.MapException(new FormatException("bad address")).Code);
         Assert.Equal(
             CoreErrorCodes.DbusTimeout,
             TmdsDBusSession.MapException(new TimeoutException("slow")).Code);

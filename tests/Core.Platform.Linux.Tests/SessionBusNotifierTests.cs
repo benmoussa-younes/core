@@ -70,9 +70,22 @@ public sealed class SessionBusNotifierTests
             "org.freedesktop.Notifications",
             "NotificationClosed",
             new DBusValue.Structure([new DBusValue.Unsigned(7), new DBusValue.Unsigned(2)]));
+        session.Emit("org.freedesktop.Notifications", "ActionInvoked", new DBusValue.Text("malformed"));
+        session.Emit(
+            "org.freedesktop.Notifications",
+            "ActionInvoked",
+            new DBusValue.Structure([new DBusValue.Unsigned(7), new DBusValue.Text("ok")]));
+        session.Emit(
+            "org.freedesktop.Notifications",
+            "NotificationClosed",
+            new DBusValue.Structure([new DBusValue.Unsigned(7)]));
 
         Assert.Equal(
-            [new NotificationActionEvent(7, "disconnect"), new NotificationActionEvent(7, "default")],
+            [
+                new NotificationActionEvent(7, "disconnect"),
+                new NotificationActionEvent(7, "default"),
+                new NotificationActionEvent(7, "ok"),
+            ],
             events);
     }
 
@@ -149,6 +162,57 @@ public sealed class SessionBusNotifierTests
     }
 
     [Fact]
+    public async Task A_broken_session_factory_and_malformed_reply_degrade_to_results()
+    {
+        using var broken = new SessionBusNotifier("Core Test", () => throw new FormatException("bad address"));
+        await broken.NotifyAsync("Title", "Body", TestContext.Current.CancellationToken);
+        var brokenResult = await broken.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
+        Assert.True(brokenResult.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnavailable, brokenResult.Error.Code);
+
+        var malformedSession = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Success(new DBusValue.Empty()),
+        };
+        using var malformed = new SessionBusNotifier("Core Test", () => malformedSession);
+        var malformedResult = await malformed.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
+        Assert.True(malformedResult.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusFailed, malformedResult.Error.Code);
+        Assert.Equal(2, malformedSession.ActiveSubscriptions);
+    }
+
+    [Fact]
+    public async Task A_failed_session_is_disposed_and_replaced_on_notification_retry()
+    {
+        var first = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusUnavailable, "gone")),
+        };
+        var second = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Success(new DBusValue.Unsigned(7)),
+        };
+        var queue = new Queue<FakeDBusSession>([first, second]);
+        var created = 0;
+        using var notifier = new SessionBusNotifier("Core Test", () =>
+        {
+            created++;
+            return queue.Count > 0 ? queue.Dequeue() : null;
+        });
+
+        var failed = await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
+        Assert.True(failed.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnavailable, failed.Error.Code);
+        Assert.True(first.Disposed);
+        Assert.Equal(0, first.ActiveSubscriptions);
+
+        var retried = await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
+        Assert.True(retried.IsSuccess);
+        Assert.Equal(2, created);
+        Assert.Single(second.Calls, call => call.Member == "Notify");
+    }
+
+    [Fact]
     public async Task Invalid_actions_are_rejected_and_send_failures_are_returned()
     {
         var session = new FakeDBusSession
@@ -180,9 +244,10 @@ public sealed class SessionBusNotifierTests
             TestContext.Current.CancellationToken);
         Assert.True(result.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusUnavailable, result.Error.Code);
-        Assert.Equal(2, session.ActiveSubscriptions);
-        notifier.Dispose();
+        Assert.True(session.Disposed);
         Assert.Equal(0, session.ActiveSubscriptions);
+        Assert.Equal(2, session.DisposedSubscriptions);
+        notifier.Dispose();
         Assert.Equal(2, session.DisposedSubscriptions);
     }
 
@@ -193,7 +258,7 @@ public sealed class SessionBusNotifierTests
         {
             CallHandler = call => Result<DBusValue>.Success(new DBusValue.Unsigned(1)),
             SubscribeFailure = rule => rule.Member == "NotificationClosed"
-                ? new CoreError(CoreErrorCodes.DbusUnavailable, "no closed signal")
+                ? new CoreError(CoreErrorCodes.DbusFailed, "no closed signal")
                 : null,
         };
         using var notifier = new SessionBusNotifier("Core Test", () => session);
@@ -201,8 +266,9 @@ public sealed class SessionBusNotifierTests
         var failed = await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
 
         Assert.True(failed.IsFailure);
-        Assert.Equal(CoreErrorCodes.DbusUnavailable, failed.Error.Code);
+        Assert.Equal(CoreErrorCodes.DbusFailed, failed.Error.Code);
         Assert.Equal(1, session.DisposedSubscriptions);
+        Assert.Equal(0, session.ActiveSubscriptions);
         Assert.Empty(session.Calls);
 
         session.SubscribeFailure = null;

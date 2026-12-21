@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Younes BENMOUSSA <younes.benmoussa@bit-crafts.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
+using System.Net.Sockets;
 using Core.Platform;
 using Core.Results;
 
@@ -53,6 +54,7 @@ internal sealed class LinuxBackgroundService : IBackgroundService
         var result = await session.CallAsync(call, _timeout, cancellationToken).ConfigureAwait(false);
         if (result.IsFailure)
         {
+            ResetSessionIfUnhealthy(session, result.Error);
             return Result<bool>.Failure(result.Error);
         }
 
@@ -95,6 +97,7 @@ internal sealed class LinuxBackgroundService : IBackgroundService
             .ConfigureAwait(false);
         if (uniqueName.IsFailure)
         {
+            ResetSessionIfUnhealthy(session, uniqueName.Error);
             return Result<BackgroundRequestResult>.Failure(uniqueName.Error);
         }
 
@@ -114,6 +117,7 @@ internal sealed class LinuxBackgroundService : IBackgroundService
             .ConfigureAwait(false);
         if (subscriptionResult.IsFailure)
         {
+            ResetSessionIfUnhealthy(session, subscriptionResult.Error);
             return Result<BackgroundRequestResult>.Failure(subscriptionResult.Error);
         }
 
@@ -141,10 +145,12 @@ internal sealed class LinuxBackgroundService : IBackgroundService
         var callResult = await session.CallAsync(call, _timeout, cancellationToken).ConfigureAwait(false);
         if (callResult.IsFailure)
         {
+            ResetSessionIfUnhealthy(session, callResult.Error);
             return Result<BackgroundRequestResult>.Failure(callResult.Error);
         }
 
-        if (callResult.Value is not DBusValue.Path)
+        if (callResult.Value is not DBusValue.Path returnedPath ||
+            !string.Equals(returnedPath.Value, handlePath, StringComparison.Ordinal))
         {
             return Result<BackgroundRequestResult>.Failure(FailedError());
         }
@@ -156,10 +162,12 @@ internal sealed class LinuxBackgroundService : IBackgroundService
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            ResetSessionIfUnhealthy(session, TimeoutError());
             return Result<BackgroundRequestResult>.Failure(TimeoutError());
         }
         catch (TimeoutException)
         {
+            ResetSessionIfUnhealthy(session, TimeoutError());
             return Result<BackgroundRequestResult>.Failure(TimeoutError());
         }
 
@@ -188,6 +196,7 @@ internal sealed class LinuxBackgroundService : IBackgroundService
         var version = await GetPortalVersionAsync(session, cancellationToken).ConfigureAwait(false);
         if (version.IsFailure)
         {
+            ResetSessionIfUnhealthy(session, version.Error);
             return Result<bool>.Failure(version.Error);
         }
 
@@ -209,9 +218,13 @@ internal sealed class LinuxBackgroundService : IBackgroundService
             "SetStatus",
             [new DBusValue.Dictionary(options)]);
         var result = await session.CallAsync(call, _timeout, cancellationToken).ConfigureAwait(false);
-        return result.IsSuccess
-            ? Result<bool>.Success(true)
-            : Result<bool>.Failure(result.Error);
+        if (result.IsFailure)
+        {
+            ResetSessionIfUnhealthy(session, result.Error);
+            return Result<bool>.Failure(result.Error);
+        }
+
+        return Result<bool>.Success(true);
     }
 
     public void Dispose()
@@ -268,10 +281,50 @@ internal sealed class LinuxBackgroundService : IBackgroundService
                 return _session;
             }
 
-            _session = _sessionFactory();
+            try
+            {
+                _session = _sessionFactory();
+            }
+            catch (Exception exception) when (IsSessionFailure(exception))
+            {
+                _session = null;
+            }
+
             return _session;
         }
     }
+
+    private void ResetSessionIfUnhealthy(ILinuxDBusSession session, CoreError error)
+    {
+        if (error.Code is not (CoreErrorCodes.DbusUnavailable or CoreErrorCodes.DbusTimeout))
+        {
+            return;
+        }
+
+        lock (_sessionGate)
+        {
+            if (!ReferenceEquals(_session, session))
+            {
+                return;
+            }
+
+            _session = null;
+        }
+
+        session.Dispose();
+    }
+
+    private static bool IsSessionFailure(Exception exception) =>
+        exception is ArgumentException
+            or FormatException
+            or InvalidOperationException
+            or NotSupportedException
+            or PlatformNotSupportedException
+            or DllNotFoundException
+            or EntryPointNotFoundException
+            or TypeInitializationException
+            or IOException
+            or SocketException;
 
     private static Result<BackgroundRequestResult> ParseResponse(DBusValue body)
     {
