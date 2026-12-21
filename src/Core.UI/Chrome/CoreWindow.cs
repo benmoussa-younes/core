@@ -59,6 +59,8 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
     private bool _forceClose;
     private bool _closeInProgress;
     private bool _quitInProgress;
+    private bool _backgroundCloseInProgress;
+    private CancellationTokenSource? _backgroundCloseCancellation;
     private IInputElement? _previousFocus;
     private int _modalDepth;
     private Task? _shutdownTask;
@@ -238,6 +240,8 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
     public Func<ValueTask<bool>>? ConfirmClose { get; set; }
 
     public Func<ValueTask<bool>>? ConfirmQuit { get; set; }
+
+    internal Func<CancellationToken, ValueTask<bool>>? BackgroundCloseConfirmation { get; set; }
 
     internal HeaderBar Header => _header;
 
@@ -684,6 +688,7 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
     private async ValueTask ForceQuitAsync()
     {
         _forceClose = true;
+        _backgroundCloseCancellation?.Cancel();
 
         if (QuitRequested is { } handlers)
         {
@@ -705,6 +710,7 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
 
     public ValueTask ShutdownAsync()
     {
+        _backgroundCloseCancellation?.Cancel();
         lock (_shutdownGate)
         {
             return new ValueTask(_shutdownTask ??= ShutdownCoreAsync());
@@ -758,7 +764,7 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
     {
         if (CloseBehavior == CloseBehavior.Background)
         {
-            EnterBackground();
+            RequestBackgroundClose();
             return;
         }
 
@@ -778,7 +784,7 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
                 and not WindowCloseReason.OSShutdown)
         {
             e.Cancel = true;
-            EnterBackground();
+            RequestBackgroundClose();
             return;
         }
 
@@ -787,6 +793,57 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
         if (!_closeInProgress)
         {
             _ = CloseWithShutdownAsync(ConfirmClose);
+        }
+    }
+
+    private void RequestBackgroundClose()
+    {
+        if (_backgroundCloseInProgress || _forceClose)
+        {
+            return;
+        }
+
+        if (BackgroundCloseConfirmation is null)
+        {
+            EnterBackground();
+            return;
+        }
+
+        _ = ConfirmAndEnterBackgroundAsync();
+    }
+
+    private async Task ConfirmAndEnterBackgroundAsync()
+    {
+        if (_backgroundCloseInProgress || _forceClose || BackgroundCloseConfirmation is not { } confirm)
+        {
+            return;
+        }
+
+        _backgroundCloseInProgress = true;
+        using var cancellation = new CancellationTokenSource();
+        _backgroundCloseCancellation = cancellation;
+        try
+        {
+            var allowed = await confirm(cancellation.Token).ConfigureAwait(true);
+            if (!allowed || _forceClose || cancellation.IsCancellationRequested)
+            {
+                return;
+            }
+
+            EnterBackground();
+        }
+        catch (Exception exception)
+        {
+            ReportLifecycleFailure("background close", exception);
+        }
+        finally
+        {
+            if (ReferenceEquals(_backgroundCloseCancellation, cancellation))
+            {
+                _backgroundCloseCancellation = null;
+            }
+
+            _backgroundCloseInProgress = false;
         }
     }
 

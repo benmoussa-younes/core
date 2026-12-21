@@ -13,10 +13,13 @@ Avalonia shell.
 - Every consumer gets the shared Light/Dark theme by default, including the
   Verdant Signal palette.
 - `CoreHost.Background` is the single consumer background API: opt into
-  `CloseBehavior.Background`, show or hide the tray only when the session bus
-  advertises a StatusNotifierItem watcher, request the XDG Background portal,
-  set the background status, raise the window, and receive background and
-  notification-action events; unavailable or broken portal/DBus peers
+  `CloseBehavior.Background` with a pre-hide approval hook, probe or refresh
+  tray availability and show/hide the tray only when the session bus
+  advertises a StatusNotifierItem watcher, query capabilities, request the
+  XDG Background portal (60 s response timeout by default), set or clear the
+  background status, raise the window, send correlated notifications and
+  close them, and receive background, tray, notification-action and
+  notification-closed events; unavailable or broken portal/DBus peers
   degrade to unavailable results or no-ops.
 - Source-only: a product references the projects it needs from a sibling
   checkout or a pinned submodule; no NuGet package is published.

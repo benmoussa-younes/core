@@ -22,9 +22,20 @@ internal sealed class FakeBackgroundService : IBackgroundService
 
     public CoreError? StatusError { get; set; }
 
+    public BackgroundCapabilities Capabilities { get; set; } = new(
+        PortalAvailable: true,
+        PortalVersion: 2,
+        BackgroundSupported: true,
+        AutostartSupported: true,
+        StatusSupported: true,
+        TrayAvailable: true,
+        NotificationsAvailable: true);
+
     public List<BackgroundRequest> Requests { get; } = [];
 
     public List<string> StatusMessages { get; } = [];
+
+    public int ClearedStatusCount { get; private set; }
 
     public bool Disposed { get; private set; }
 
@@ -41,6 +52,10 @@ internal sealed class FakeBackgroundService : IBackgroundService
             ? Result<bool>.Failure(error)
             : Result<bool>.Success(TrayAvailable));
     }
+
+    public ValueTask<Result<BackgroundCapabilities>> GetCapabilitiesAsync(
+        CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(Result<BackgroundCapabilities>.Success(Capabilities));
 
     public ValueTask<Result<BackgroundRequestResult>> RequestBackgroundAsync(
         BackgroundRequest request,
@@ -69,6 +84,17 @@ internal sealed class FakeBackgroundService : IBackgroundService
         return ValueTask.FromResult(Result<bool>.Success(true));
     }
 
+    public ValueTask<Result<bool>> ClearStatusAsync(CancellationToken cancellationToken = default)
+    {
+        ClearedStatusCount++;
+        if (StatusError is { } error)
+        {
+            return ValueTask.FromResult(Result<bool>.Failure(error));
+        }
+
+        return ValueTask.FromResult(Result<bool>.Success(true));
+    }
+
     public void Dispose()
     {
         Disposed = true;
@@ -80,11 +106,23 @@ internal sealed class FakeActionableNotifier : IActionableNotifier, IDisposable
 {
     public event Action<NotificationActionEvent>? ActionInvoked;
 
+    public event Action<NotificationClosedEvent>? NotificationClosed;
+
+    public bool Available { get; set; } = true;
+
+    public CoreError? AvailabilityError { get; set; }
+
+    public uint NextNotificationId { get; set; } = 1;
+
+    public CoreError? NotificationError { get; set; }
+
     public List<(string Title, string Body)> PlainNotifications { get; } = [];
 
     public List<(string Title, string Body, IReadOnlyList<NotificationAction> Actions)> Notifications { get; } = [];
 
-    public CoreError? NotificationError { get; set; }
+    public List<uint> ReplaceIds { get; } = [];
+
+    public List<uint> ClosedIds { get; } = [];
 
     public bool Disposed { get; private set; }
 
@@ -96,19 +134,47 @@ internal sealed class FakeActionableNotifier : IActionableNotifier, IDisposable
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask<Result<bool>> NotifyAsync(
+    public ValueTask<Result<uint>> NotifyAsync(
         string title,
         string body,
         IReadOnlyList<NotificationAction> actions,
+        CancellationToken cancellationToken = default) =>
+        NotifyAsync(new NotificationRequest(title, body, actions), cancellationToken);
+
+    public ValueTask<Result<uint>> NotifyAsync(
+        NotificationRequest request,
         CancellationToken cancellationToken = default)
     {
-        Notifications.Add((title, body, actions));
+        Notifications.Add((request.Title, request.Body, request.Actions ?? []));
+        ReplaceIds.Add(request.ReplaceId);
+        return ValueTask.FromResult(NotificationError is { } error
+            ? Result<uint>.Failure(error)
+            : Result<uint>.Success(NextNotificationId++));
+    }
+
+    public ValueTask<Result<bool>> CloseNotificationAsync(
+        uint notificationId,
+        CancellationToken cancellationToken = default)
+    {
+        ClosedIds.Add(notificationId);
         return ValueTask.FromResult(NotificationError is { } error
             ? Result<bool>.Failure(error)
             : Result<bool>.Success(true));
     }
 
+    public ValueTask<Result<bool>> IsAvailableAsync(CancellationToken cancellationToken = default)
+    {
+        if (AvailabilityError is { } error)
+        {
+            return ValueTask.FromResult(Result<bool>.Failure(error));
+        }
+
+        return ValueTask.FromResult(Result<bool>.Success(Available));
+    }
+
     public void Raise(NotificationActionEvent action) => ActionInvoked?.Invoke(action);
+
+    public void RaiseClosed(NotificationClosedEvent notification) => NotificationClosed?.Invoke(notification);
 
     public void Dispose()
     {

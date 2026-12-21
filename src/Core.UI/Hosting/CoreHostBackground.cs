@@ -8,6 +8,7 @@ using Core.Notifications;
 using Core.Platform;
 using Core.Results;
 using Core.UI.Chrome;
+using Core.UI.Platform;
 using Core.UI.Tray;
 
 namespace Core.UI.Hosting;
@@ -15,19 +16,22 @@ namespace Core.UI.Hosting;
 internal sealed class CoreHostBackground : IBackgroundController, IDisposable
 {
     private readonly IBackgroundService? _service;
+    private readonly ISystemNotifier? _notifier;
+    private readonly IActionableNotifier? _actionableNotifier;
     private readonly object _gate = new();
     private TrayService? _tray;
     private CoreWindow? _window;
-    private CloseBehavior _closeBehavior;
+    private CloseBehavior _closeBehavior = CloseBehavior.Quit;
     private string? _pendingToolTip;
     private CommandSet? _pendingMenu;
     private int _trayAvailable;
     private int _disposed;
 
-    internal CoreHostBackground(IBackgroundService? service)
+    internal CoreHostBackground(IBackgroundService? service, ISystemNotifier? notifier)
     {
         _service = service;
-        _closeBehavior = CloseBehavior.Quit;
+        _notifier = notifier;
+        _actionableNotifier = notifier as IActionableNotifier;
         StartTrayProbe();
     }
 
@@ -51,9 +55,17 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
 
     public bool IsTrayAvailable => Volatile.Read(ref _trayAvailable) == 1;
 
+    public Func<CancellationToken, ValueTask<bool>>? BackgroundCloseRequested { get; set; }
+
     public event Action? BackgroundRequested;
 
+    public event Action<bool>? TrayAvailabilityChanged;
+
+    public event Action? TrayActivated;
+
     public event Action<NotificationActionEvent>? NotificationActionInvoked;
+
+    public event Action<NotificationClosedEvent>? NotificationClosed;
 
     public void ShowTray(string toolTip, CommandSet menu)
     {
@@ -79,18 +91,103 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
 
     public void ShowWindow() => _window?.ShowWindow();
 
+    public ValueTask<Result<bool>> RefreshTrayAvailabilityAsync(CancellationToken cancellationToken = default)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return ValueTask.FromResult(Result<bool>.Failure(UnavailableError()));
+        }
+
+        if (_service is null)
+        {
+            SetTrayAvailable(false);
+            return ValueTask.FromResult(Result<bool>.Failure(UnavailableError()));
+        }
+
+        ValueTask<Result<bool>> probe;
+        try
+        {
+            probe = _service.IsTrayAvailableAsync(cancellationToken);
+        }
+        catch (Exception exception) when (IsProbeFailure(exception))
+        {
+            SetTrayAvailable(false);
+            return ValueTask.FromResult(Result<bool>.Failure(UnavailableError()));
+        }
+
+        if (probe.IsCompletedSuccessfully)
+        {
+            return ValueTask.FromResult(ApplyTrayResult(probe.Result));
+        }
+
+        return CompleteTrayRefreshAsync(probe);
+    }
+
+    public async ValueTask<Result<BackgroundCapabilities>> GetCapabilitiesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return Result<BackgroundCapabilities>.Failure(UnavailableError());
+        }
+
+        var capabilities = new BackgroundCapabilities(
+            PortalAvailable: false,
+            PortalVersion: 0,
+            BackgroundSupported: false,
+            AutostartSupported: false,
+            StatusSupported: false,
+            TrayAvailable: IsTrayAvailable,
+            NotificationsAvailable: false);
+
+        if (_service is not null)
+        {
+            var result = await _service.GetCapabilitiesAsync(cancellationToken).ConfigureAwait(false);
+            if (result.IsSuccess)
+            {
+                capabilities = result.Value;
+            }
+        }
+
+        var notifications = await NotificationAvailableAsync(
+            capabilities.NotificationsAvailable,
+            cancellationToken).ConfigureAwait(false);
+        capabilities = capabilities with { NotificationsAvailable = notifications };
+        if (capabilities.TrayAvailable != IsTrayAvailable)
+        {
+            SetTrayAvailable(capabilities.TrayAvailable);
+        }
+
+        return Result<BackgroundCapabilities>.Success(capabilities);
+    }
+
     public ValueTask<Result<BackgroundRequestResult>> RequestBackgroundAsync(
         BackgroundRequest request,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(request);
+
         if (Volatile.Read(ref _disposed) != 0)
         {
             return ValueTask.FromResult(Result<BackgroundRequestResult>.Failure(UnavailableError()));
         }
 
-        return _service is null
-            ? ValueTask.FromResult(Result<BackgroundRequestResult>.Failure(UnavailableError()))
-            : _service.RequestBackgroundAsync(request, cancellationToken);
+        if (_service is null)
+        {
+            return ValueTask.FromResult(Result<BackgroundRequestResult>.Failure(UnavailableError()));
+        }
+
+        var effective = request;
+        if (string.IsNullOrWhiteSpace(request.ParentWindow) && _window is { } window)
+        {
+            var parent = PortalWindowIdentity.FromWindow(window);
+            if (parent.Length > 0)
+            {
+                effective = request with { ParentWindow = parent };
+            }
+        }
+
+        return _service.RequestBackgroundAsync(effective, cancellationToken);
     }
 
     public ValueTask<Result<bool>> SetStatusAsync(string message, CancellationToken cancellationToken = default)
@@ -103,6 +200,48 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
         return _service is null
             ? ValueTask.FromResult(Result<bool>.Failure(UnavailableError()))
             : _service.SetStatusAsync(message, cancellationToken);
+    }
+
+    public ValueTask<Result<bool>> ClearStatusAsync(CancellationToken cancellationToken = default)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return ValueTask.FromResult(Result<bool>.Failure(UnavailableError()));
+        }
+
+        return _service is null
+            ? ValueTask.FromResult(Result<bool>.Failure(UnavailableError()))
+            : _service.ClearStatusAsync(cancellationToken);
+    }
+
+    public ValueTask<Result<uint>> NotifyAsync(
+        NotificationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return ValueTask.FromResult(Result<uint>.Failure(UnavailableError()));
+        }
+
+        return _actionableNotifier is null
+            ? ValueTask.FromResult(Result<uint>.Failure(NotificationUnavailableError()))
+            : _actionableNotifier.NotifyAsync(request, cancellationToken);
+    }
+
+    public ValueTask<Result<bool>> CloseNotificationAsync(
+        uint notificationId,
+        CancellationToken cancellationToken = default)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return ValueTask.FromResult(Result<bool>.Failure(UnavailableError()));
+        }
+
+        return _actionableNotifier is null
+            ? ValueTask.FromResult(Result<bool>.Failure(NotificationUnavailableError()))
+            : _actionableNotifier.CloseNotificationAsync(notificationId, cancellationToken);
     }
 
     public void Dispose()
@@ -120,6 +259,7 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
         _window = window;
         _tray = tray;
         window.CloseBehavior = _closeBehavior;
+        window.BackgroundCloseConfirmation = ConfirmBackgroundCloseAsync;
 
         if (_pendingToolTip is { } toolTip && _pendingMenu is { } menu)
         {
@@ -131,8 +271,64 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
 
     internal void RaiseBackgroundRequested() => BackgroundRequested?.Invoke();
 
+    internal void RaiseTrayActivated() => TrayActivated?.Invoke();
+
     internal void RaiseNotificationAction(NotificationActionEvent action) =>
         NotificationActionInvoked?.Invoke(action);
+
+    internal void RaiseNotificationClosed(NotificationClosedEvent notification) =>
+        NotificationClosed?.Invoke(notification);
+
+    private async ValueTask<bool> ConfirmBackgroundCloseAsync(CancellationToken cancellationToken)
+    {
+        return BackgroundCloseRequested is { } handler
+            ? await handler(cancellationToken).ConfigureAwait(false)
+            : true;
+    }
+
+    private async ValueTask<Result<bool>> CompleteTrayRefreshAsync(ValueTask<Result<bool>> probe)
+    {
+        try
+        {
+            return ApplyTrayResult(await probe.ConfigureAwait(false));
+        }
+        catch (Exception exception) when (IsProbeFailure(exception))
+        {
+            SetTrayAvailable(false);
+            return Result<bool>.Failure(UnavailableError());
+        }
+    }
+
+    private Result<bool> ApplyTrayResult(Result<bool> result)
+    {
+        SetTrayAvailable(result.IsSuccess && result.Value);
+        return result;
+    }
+
+    private async ValueTask<bool> NotificationAvailableAsync(
+        bool fallback,
+        CancellationToken cancellationToken)
+    {
+        if (_notifier is null)
+        {
+            return false;
+        }
+
+        if (_notifier is not INotifierStatus status)
+        {
+            return fallback;
+        }
+
+        try
+        {
+            var result = await status.IsAvailableAsync(cancellationToken).ConfigureAwait(false);
+            return result.IsSuccess && result.Value;
+        }
+        catch (Exception exception) when (IsProbeFailure(exception))
+        {
+            return false;
+        }
+    }
 
     private void StartTrayProbe()
     {
@@ -141,52 +337,32 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
             return;
         }
 
-        ValueTask<Result<bool>> probe;
-        try
-        {
-            probe = _service.IsTrayAvailableAsync();
-        }
-        catch (Exception exception) when (IsProbeFailure(exception))
-        {
-            return;
-        }
-
-        if (probe.IsCompletedSuccessfully)
-        {
-            Apply(probe.Result);
-            return;
-        }
-
-        _ = CompleteProbeAsync(probe);
+        _ = RefreshTrayAvailabilityAsync().AsTask();
     }
 
-    private async Task CompleteProbeAsync(ValueTask<Result<bool>> probe)
+    private void SetTrayAvailable(bool available)
     {
-        try
-        {
-            Apply(await probe.ConfigureAwait(false));
-        }
-        catch (Exception exception) when (IsProbeFailure(exception))
-        {
-        }
-    }
-
-    private void Apply(Result<bool> result)
-    {
-        if (!result.IsSuccess || !result.Value)
+        var previous = Volatile.Read(ref _trayAvailable) == 1;
+        if (previous == available)
         {
             return;
         }
 
-        Volatile.Write(ref _trayAvailable, 1);
+        Volatile.Write(ref _trayAvailable, available ? 1 : 0);
         if (Dispatcher.UIThread.CheckAccess())
         {
-            _tray?.Refresh();
+            ApplyTrayAvailability(available);
         }
         else
         {
-            Dispatcher.UIThread.Post(() => _tray?.Refresh());
+            Dispatcher.UIThread.Post(() => ApplyTrayAvailability(available));
         }
+    }
+
+    private void ApplyTrayAvailability(bool available)
+    {
+        _tray?.Refresh();
+        TrayAvailabilityChanged?.Invoke(available);
     }
 
     private static bool IsProbeFailure(Exception exception) =>
@@ -197,4 +373,7 @@ internal sealed class CoreHostBackground : IBackgroundController, IDisposable
 
     private static CoreError UnavailableError() =>
         new(CoreErrorCodes.BackgroundUnavailable, "The background service is not available.");
+
+    private static CoreError NotificationUnavailableError() =>
+        new(CoreErrorCodes.NotificationUnavailable, "The notification service is not available.");
 }

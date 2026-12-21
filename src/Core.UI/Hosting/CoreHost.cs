@@ -51,12 +51,13 @@ public sealed class CoreHost : IAsyncDisposable
         _processes = processes;
         _links = links;
         _notifier = notifier;
-        _background = new CoreHostBackground(background);
+        _background = new CoreHostBackground(background, notifier);
         _actionableNotifier = notifier as IActionableNotifier;
 
         if (_actionableNotifier is not null)
         {
             _actionableNotifier.ActionInvoked += OnNotificationActionInvoked;
+            _actionableNotifier.NotificationClosed += OnNotificationClosed;
         }
 
         if (singleInstance is not null)
@@ -230,7 +231,8 @@ public sealed class CoreHost : IAsyncDisposable
         _tray = new TrayService(
             trayIcon,
             id => DispatchToUi(() => TrayCommandInvoked?.Invoke(id)),
-            () => _background.IsTrayAvailable);
+            () => _background.IsTrayAvailable,
+            () => DispatchToUi(() => _background.RaiseTrayActivated()));
         _window = new CoreWindow(_tray);
         _window.BackgroundRequested += OnWindowBackgroundRequested;
         _window.QuitRequested += ForwardQuitAsync;
@@ -316,6 +318,7 @@ public sealed class CoreHost : IAsyncDisposable
             if (_actionableNotifier is not null)
             {
                 _actionableNotifier.ActionInvoked -= OnNotificationActionInvoked;
+                _actionableNotifier.NotificationClosed -= OnNotificationClosed;
             }
 
             try
@@ -406,6 +409,24 @@ public sealed class CoreHost : IAsyncDisposable
     }
 
     private void OnWindowBackgroundRequested() => _background.RaiseBackgroundRequested();
+
+    private void OnNotificationClosed(NotificationClosedEvent notification)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        DispatchToUi(() =>
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
+            _background.RaiseNotificationClosed(notification);
+        });
+    }
 
     private void OnNotificationActionInvoked(NotificationActionEvent action)
     {

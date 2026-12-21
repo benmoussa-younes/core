@@ -502,13 +502,19 @@ public sealed class CoreHostTests : IDisposable
             window.HideWindow();
             var requested = false;
             var activated = false;
-            host.ActivationRequested += () => requested = true;
+            var visibleWhenRequested = false;
+            host.ActivationRequested += () =>
+            {
+                requested = true;
+                visibleWhenRequested = window.IsVisible;
+            };
             host.Activated += _ => activated = true;
 
             host.OnActivated(ReadOnlyMemory<byte>.Empty);
 
             Assert.True(window.IsVisible);
             Assert.True(requested);
+            Assert.True(visibleWhenRequested);
 
             window.HideWindow();
             host.OnActivated(Encoding.UTF8.GetBytes("document.md"));
@@ -725,6 +731,246 @@ public sealed class CoreHostTests : IDisposable
             window.HideWindow();
             host.Background.ShowWindow();
             Assert.True(window.IsVisible);
+
+            host.Background.HideTray();
+            await host.ShutdownAsync();
+        });
+    }
+
+    [Fact]
+    public async Task Background_close_can_be_denied_and_approved_before_hide()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(new FakeBackgroundService())))
+                .Value;
+            host.Background.CloseBehavior = CloseBehavior.Background;
+            var window = host.CreateWindow();
+            var requested = false;
+            host.Background.BackgroundRequested += () => requested = true;
+            var visibleDuringHandler = false;
+            var calls = 0;
+            host.Background.BackgroundCloseRequested = _ =>
+            {
+                calls++;
+                visibleDuringHandler = window.IsVisible;
+                return ValueTask.FromResult(false);
+            };
+            window.Show();
+
+            window.RequestClose();
+
+            Assert.True(window.IsVisible);
+            Assert.True(visibleDuringHandler);
+            Assert.False(requested);
+            Assert.Equal(1, calls);
+
+            var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.Background.BackgroundCloseRequested = async _ =>
+            {
+                calls++;
+                visibleDuringHandler = window.IsVisible;
+                return await decision.Task;
+            };
+            window.RequestClose();
+            Assert.True(window.IsVisible);
+            Assert.Equal(2, calls);
+            decision.SetResult(true);
+            await WaitForAsync(() => !window.IsVisible);
+            Assert.True(requested);
+
+            await host.ShutdownAsync();
+        });
+    }
+
+    [Fact]
+    public async Task Quit_cancels_a_pending_background_close_confirmation()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(new FakeBackgroundService())))
+                .Value;
+            host.Background.CloseBehavior = CloseBehavior.Background;
+            var window = host.CreateWindow();
+            var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.Background.BackgroundCloseRequested = async cancellationToken =>
+            {
+                started.TrySetResult(cancellationToken);
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+
+                return false;
+            };
+            window.Show();
+            window.RequestClose();
+            var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+            Assert.True(token.CanBeCanceled);
+
+            await window.QuitAsync();
+
+            Assert.True(token.IsCancellationRequested);
+            window.Close();
+            await host.ShutdownAsync();
+        });
+    }
+
+    [Fact]
+    public async Task Background_close_confirmation_failure_and_quit_keep_the_window_visible()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(new FakeBackgroundService())))
+                .Value;
+            host.Background.CloseBehavior = CloseBehavior.Background;
+            var window = host.CreateWindow();
+            var requested = false;
+            host.Background.BackgroundRequested += () => requested = true;
+            host.Background.BackgroundCloseRequested = _ => throw new InvalidOperationException("denied");
+            window.Show();
+
+            window.RequestClose();
+
+            Assert.True(window.IsVisible);
+            Assert.False(requested);
+
+            var confirmCalls = 0;
+            host.Background.BackgroundCloseRequested = _ =>
+            {
+                confirmCalls++;
+                return ValueTask.FromResult(false);
+            };
+            var quit = false;
+            window.QuitRequested += () =>
+            {
+                quit = true;
+                return ValueTask.CompletedTask;
+            };
+
+            await window.QuitAsync();
+
+            Assert.True(quit);
+            Assert.Equal(0, confirmCalls);
+            Assert.True(window.IsVisible);
+            window.Close();
+            await host.ShutdownAsync();
+        });
+    }
+
+    [Fact]
+    public async Task The_background_api_queries_capabilities_clears_status_and_uses_notifications()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var background = new FakeBackgroundService
+            {
+                Capabilities = new BackgroundCapabilities(
+                    PortalAvailable: true,
+                    PortalVersion: 2,
+                    BackgroundSupported: true,
+                    AutostartSupported: true,
+                    StatusSupported: true,
+                    TrayAvailable: false,
+                    NotificationsAvailable: false),
+            };
+            var notifier = new FakeActionableNotifier { Available = true, NextNotificationId = 11 };
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background, notifier))).Value;
+
+            var capabilities = await host.Background.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+            Assert.True(capabilities.IsSuccess);
+            Assert.True(capabilities.Value.PortalAvailable);
+            Assert.Equal(2u, capabilities.Value.PortalVersion);
+            Assert.True(capabilities.Value.StatusSupported);
+            Assert.True(capabilities.Value.NotificationsAvailable);
+
+            notifier.Available = false;
+            var unavailable = await host.Background.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+            Assert.False(unavailable.Value.NotificationsAvailable);
+
+            Assert.True((await host.Background.ClearStatusAsync(TestContext.Current.CancellationToken)).IsSuccess);
+            Assert.Equal(1, background.ClearedStatusCount);
+
+            var sent = await host.Background.NotifyAsync(
+                new NotificationRequest(
+                    "Title",
+                    "Body",
+                    [new NotificationAction("disconnect", "Disconnect")],
+                    ReplaceId: 5),
+                TestContext.Current.CancellationToken);
+            Assert.True(sent.IsSuccess);
+            Assert.Equal(11u, sent.Value);
+            Assert.Equal([5u], notifier.ReplaceIds);
+            Assert.True((await host.Background.CloseNotificationAsync(
+                11,
+                TestContext.Current.CancellationToken)).IsSuccess);
+            Assert.Equal([11u], notifier.ClosedIds);
+
+            var closed = new List<NotificationClosedEvent>();
+            host.Background.NotificationClosed += closed.Add;
+            notifier.RaiseClosed(new NotificationClosedEvent(11, 2));
+            Assert.Equal([new NotificationClosedEvent(11, 2)], closed);
+
+            Assert.True((await host.Background.RequestBackgroundAsync(
+                new BackgroundRequest("reason", ParentWindow: "x11:ABC"),
+                TestContext.Current.CancellationToken)).IsSuccess);
+            Assert.Equal("x11:ABC", background.Requests[0].ParentWindow);
+
+            await host.ShutdownAsync();
+        });
+    }
+
+    [Fact]
+    public async Task Tray_availability_refreshes_menu_and_default_activation()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var background = new FakeBackgroundService { TrayAvailable = false };
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
+            var availability = new List<bool>();
+            host.Background.TrayAvailabilityChanged += availability.Add;
+            var activated = false;
+            host.Background.TrayActivated += () => activated = true;
+            host.CreateWindow();
+            host.Background.ShowTray("First", new CommandSet([new AppCommand("open", "Open")]));
+            var none = TrayIcon.GetIcons(Application.Current!);
+            Assert.True(none is null || none.Count == 0);
+
+            background.TrayAvailable = true;
+            var refreshed = await host.Background.RefreshTrayAvailabilityAsync(
+                TestContext.Current.CancellationToken);
+
+            Assert.True(refreshed.IsSuccess);
+            Assert.True(refreshed.Value);
+            Assert.True(host.Background.IsTrayAvailable);
+            Assert.Equal([true], availability);
+            var icon = Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
+            Assert.Equal("First", icon.ToolTipText);
+
+            host.Background.ShowTray(
+                "Second",
+                new CommandSet([new AppCommand("refresh", "Refresh"), new AppCommand("quit", "Quit")]));
+            Assert.Equal("Second", icon.ToolTipText);
+            var menu = Assert.IsType<NativeMenu>(icon.Menu);
+            Assert.Equal(2, menu.Items.Count);
+            icon.Command!.Execute(null);
+            Assert.True(activated);
+
+            background.TrayAvailable = false;
+            var lost = await host.Background.RefreshTrayAvailabilityAsync(TestContext.Current.CancellationToken);
+            Assert.True(lost.IsSuccess);
+            Assert.False(lost.Value);
+            Assert.Equal([true, false], availability);
+            Assert.False(icon.IsVisible);
+
+            background.TrayAvailable = true;
+            var back = await host.Background.RefreshTrayAvailabilityAsync(TestContext.Current.CancellationToken);
+            Assert.True(back.Value);
+            Assert.Equal([true, false, true], availability);
+            Assert.True(icon.IsVisible);
 
             host.Background.HideTray();
             await host.ShutdownAsync();

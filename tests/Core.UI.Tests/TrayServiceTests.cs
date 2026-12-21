@@ -201,6 +201,47 @@ public sealed class TrayServiceTests
     }
 
     [Fact]
+    public async Task Updating_show_refreshes_the_tooltip_menu_and_default_activation()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var activated = 0;
+            using var tray = new TrayService(null, _ => { }, null, () => activated++);
+            tray.Show("First", new CommandSet([new AppCommand("open", "Open")]));
+
+            var icon = Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
+            Assert.Equal("First", icon.ToolTipText);
+            tray.Show("Second", new CommandSet([new AppCommand("open", "Open"), new AppCommand("quit", "Quit")]));
+
+            Assert.Same(icon, Assert.Single(TrayIcon.GetIcons(Application.Current!)!));
+            Assert.Equal("Second", icon.ToolTipText);
+            Assert.Equal(2, Assert.IsType<NativeMenu>(icon.Menu).Items.Count);
+            icon.Command!.Execute(null);
+            Assert.Equal(1, activated);
+        });
+    }
+
+    [Fact]
+    public async Task Availability_loss_hides_and_regain_restores_the_tray()
+    {
+        await Headless.Dispatch(() =>
+        {
+            var available = true;
+            using var tray = new TrayService(null, _ => { }, () => available);
+            tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            var icon = Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
+
+            available = false;
+            tray.Refresh();
+            Assert.False(icon.IsVisible);
+
+            available = true;
+            tray.Refresh();
+            Assert.True(icon.IsVisible);
+        });
+    }
+
+    [Fact]
     public async Task Hiding_clears_a_pending_show()
     {
         await Headless.Dispatch(() =>

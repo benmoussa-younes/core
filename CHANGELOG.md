@@ -11,33 +11,45 @@ and this project adheres to
 ### Added
 
 - Portable background ports in `Core.Platform`: `IBackgroundService`
-  (`IsTrayAvailableAsync`, `RequestBackgroundAsync`, `SetStatusAsync`),
-  optional `IBackgroundHostServices`, `BackgroundRequest`,
-  `BackgroundRequestResult` and the optional `CorePlatform.Background`
-  property. Existing custom `ICoreHostServices` implementations stay source
-  compatible.
+  (`IsTrayAvailableAsync`, `GetCapabilitiesAsync`, `RequestBackgroundAsync`,
+  `SetStatusAsync`, `ClearStatusAsync`), optional `IBackgroundHostServices`,
+  `BackgroundRequest` (with configurable `ResponseTimeout`, 60 s default),
+  `BackgroundRequestResult`, `BackgroundCapabilities` and the optional
+  `CorePlatform.Background` property. Existing custom `ICoreHostServices`
+  implementations stay source compatible.
 - Linux `org.freedesktop.portal.Background` support (`RequestBackground` with
   reason, autostart and handle token; `SetStatus` v2 with a single-line
-  message of at most 96 characters), the `org.kde.StatusNotifierWatcher`
-  probe and a session-bus `org.freedesktop.Notifications` notifier with
-  default and product actions (`IActionableNotifier`, `NotificationAction`,
-  `NotificationActionEvent`), with `Tmds.DBus.Protocol` `0.95.2` referenced
-  only by `Core.Platform.Linux`.
+  message of at most 96 characters; `ClearStatusAsync` sending an empty
+  message; capability query with portal version/background/autostart/status),
+  `PortalWindowIdentity` deriving an `x11:` parent window handle (explicit
+  `ParentWindow` overrides it), the `org.kde.StatusNotifierWatcher` probe and
+  a session-bus `org.freedesktop.Notifications` notifier with default and
+  product actions (`IActionableNotifier`, `NotificationAction`,
+  `NotificationActionEvent`), notification ids, `replaces_id`,
+  `CloseNotificationAsync`, `NotificationClosed` and non-sending
+  availability (`INotifierStatus`), with `Tmds.DBus.Protocol` `0.95.2`
+  referenced only by `Core.Platform.Linux`.
 - One consumer background API, `CoreHost.Background` (`IBackgroundController`),
   covering the close policy (`CloseBehavior.Background`, `Quit` default),
-  `IsTrayAvailable`/`ShowTray`/`HideTray`, `ShowWindow`,
-  `RequestBackgroundAsync`, `SetStatusAsync`, `BackgroundRequested` and
-  `NotificationActionInvoked`; `ITrayService.IsAvailable` gates tray
-  operations. A headless test project proves the background contracts
-  compose without `Core.UI` or Avalonia.
+  pre-hide `BackgroundCloseRequested` approval/veto (`BackgroundRequested`
+  after hide), `IsTrayAvailable`/`ShowTray`/`HideTray`,
+  `RefreshTrayAvailabilityAsync`/`TrayAvailabilityChanged`/`TrayActivated`,
+  `ShowWindow`, `GetCapabilitiesAsync`, `RequestBackgroundAsync`,
+  `SetStatusAsync`, `ClearStatusAsync`, `NotifyAsync`,
+  `CloseNotificationAsync`, `BackgroundRequested`,
+  `NotificationActionInvoked` and `NotificationClosed`;
+  `ITrayService.IsAvailable` gates tray operations. A headless test project
+  proves the background contracts compose without `Core.UI` or Avalonia.
 
 ### Changed
 
 - `CloseBehavior.HideToTray` is replaced by tray-independent
   `CloseBehavior.Background`; the default remains `CloseBehavior.Quit`.
-  Background close hides the window and keeps the host alive, activation
-  shows and raises the hidden window, and tray operations are safe no-ops
-  when the watcher probe reports unavailable.
+  Background close waits for the optional pre-hide approval hook before
+  hiding, hides the window and keeps the host alive on approval, activation
+  shows and raises the hidden window, explicit `QuitAsync` bypasses hide, and
+  tray operations are safe no-ops or refreshable when the watcher probe
+  reports unavailable or appears later.
 - `LinuxCoreHostServices.CreateNotifier` returns the session-bus notifier;
   `NotifySendNotifier` remains available for source compatibility.
 - Missing, malformed or mismatched portal/DBus replies, version 1, unknown

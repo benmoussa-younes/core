@@ -14,20 +14,26 @@ public sealed class TrayService : ITrayService, IDisposable
 {
     private readonly WindowIcon? _icon;
     private readonly Func<bool>? _availabilityProbe;
+    private readonly Action? _defaultActivated;
     private Action<string> _activated;
     private TrayIcon? _tray;
     private IReadOnlyList<AppCommand>? _rendered;
-    private string? _pendingToolTip;
-    private CommandSet? _pendingMenu;
+    private string? _requestedToolTip;
+    private CommandSet? _requestedMenu;
     private int _disposed;
 
-    public TrayService(WindowIcon? icon, Action<string> activated, Func<bool>? isAvailable = null)
+    public TrayService(
+        WindowIcon? icon,
+        Action<string> activated,
+        Func<bool>? isAvailable = null,
+        Action? defaultActivated = null)
     {
         ArgumentNullException.ThrowIfNull(activated);
 
         _icon = icon;
         _activated = activated;
         _availabilityProbe = isAvailable;
+        _defaultActivated = defaultActivated;
     }
 
     public bool IsAvailable => _availabilityProbe?.Invoke() ?? true;
@@ -49,18 +55,20 @@ public sealed class TrayService : ITrayService, IDisposable
         ArgumentNullException.ThrowIfNull(menu);
         UiServices.Dispatcher.VerifyAccess();
 
+        _requestedToolTip = toolTip;
+        _requestedMenu = menu;
+
         if (!IsAvailable)
         {
-            _pendingToolTip = toolTip;
-            _pendingMenu = menu;
             return;
         }
 
-        _pendingToolTip = null;
-        _pendingMenu = null;
         var tray = _tray ??= new TrayIcon();
 
         tray.Icon = _icon;
+        tray.Command = _defaultActivated is null
+            ? null
+            : new TrayCommand(true, _defaultActivated);
 
         if (!string.Equals(tray.ToolTipText, toolTip, StringComparison.Ordinal) ||
             !ActionBar.SameCommands(_rendered, menu.Commands))
@@ -81,8 +89,8 @@ public sealed class TrayService : ITrayService, IDisposable
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         UiServices.Dispatcher.VerifyAccess();
-        _pendingToolTip = null;
-        _pendingMenu = null;
+        _requestedToolTip = null;
+        _requestedMenu = null;
 
         if (_tray is not null)
         {
@@ -95,14 +103,20 @@ public sealed class TrayService : ITrayService, IDisposable
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         UiServices.Dispatcher.VerifyAccess();
 
-        if (_pendingToolTip is not { } toolTip || _pendingMenu is not { } menu || !IsAvailable)
+        if (!IsAvailable)
         {
+            if (_tray is not null)
+            {
+                _tray.IsVisible = false;
+            }
+
             return;
         }
 
-        _pendingToolTip = null;
-        _pendingMenu = null;
-        Show(toolTip, menu);
+        if (_requestedToolTip is { } toolTip && _requestedMenu is { } menu)
+        {
+            Show(toolTip, menu);
+        }
     }
 
     public void Dispose()
@@ -183,14 +197,17 @@ public sealed class TrayService : ITrayService, IDisposable
 
     internal sealed class TrayCommand : System.Windows.Input.ICommand
     {
-        private readonly bool _enabled;
         private readonly Action _action;
 
         public TrayCommand(bool enabled, Action action)
         {
-            _enabled = enabled;
+            ArgumentNullException.ThrowIfNull(action);
+
+            IsEnabled = enabled;
             _action = action;
         }
+
+        public bool IsEnabled { get; }
 
         public event EventHandler? CanExecuteChanged
         {
@@ -198,14 +215,14 @@ public sealed class TrayService : ITrayService, IDisposable
             remove { }
         }
 
-        public bool CanExecute(object? parameter)
-        {
-            return _enabled;
-        }
+        public bool CanExecute(object? parameter) => IsEnabled;
 
         public void Execute(object? parameter)
         {
-            _action();
+            if (IsEnabled)
+            {
+                _action();
+            }
         }
     }
 }
