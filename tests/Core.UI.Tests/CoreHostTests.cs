@@ -4,6 +4,7 @@
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Core.UI.Hosting;
 using Core.Diagnostics;
 using Core.Mvp.Presentation;
@@ -548,6 +549,78 @@ public sealed class CoreHostTests : IDisposable
     }
 
     [Fact]
+    public async Task An_asynchronous_tray_probe_refreshes_a_pending_show()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var probe = new TaskCompletionSource<Result<bool>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var background = new FakeBackgroundService
+            {
+                TrayProbe = _ => new ValueTask<Result<bool>>(probe.Task),
+            };
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
+            var window = host.CreateWindow();
+
+            Assert.False(window.Tray.IsAvailable);
+            window.Tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            var before = TrayIcon.GetIcons(Application.Current!);
+            Assert.True(before is null || before.Count == 0);
+
+            probe.SetResult(Result<bool>.Success(true));
+            await WaitForAsync(() => window.Tray.IsAvailable);
+            for (var attempt = 0; attempt < 20; attempt++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                if (TrayIcon.GetIcons(Application.Current!) is { Count: > 0 })
+                {
+                    break;
+                }
+
+                await Task.Delay(10, TestContext.Current.CancellationToken);
+            }
+
+            Assert.True(window.Tray.IsAvailable);
+            Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
+            await host.ShutdownAsync();
+            Assert.Equal(1, background.DisposeCount);
+            await host.ShutdownAsync();
+            Assert.Equal(1, background.DisposeCount);
+        });
+    }
+
+    [Fact]
+    public async Task A_tray_or_status_probe_failure_degrades_to_results()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var background = new FakeBackgroundService
+            {
+                TrayError = new CoreError(CoreErrorCodes.DbusUnavailable, "no bus"),
+                StatusError = new CoreError(CoreErrorCodes.DbusUnavailable, "no bus"),
+                RequestError = new CoreError(CoreErrorCodes.BackgroundDenied, "denied"),
+            };
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
+            var window = host.CreateWindow();
+
+            Assert.False(window.Tray.IsAvailable);
+            window.Tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            var icons = TrayIcon.GetIcons(Application.Current!);
+            Assert.True(icons is null || icons.Count == 0);
+
+            var status = await host.Background!.SetStatusAsync("Ready", TestContext.Current.CancellationToken);
+            Assert.True(status.IsFailure);
+            Assert.Equal(CoreErrorCodes.DbusUnavailable, status.Error.Code);
+            var request = await host.Background!.RequestBackgroundAsync(
+                new BackgroundRequest("reason"),
+                TestContext.Current.CancellationToken);
+            Assert.True(request.IsFailure);
+            Assert.Equal(CoreErrorCodes.BackgroundDenied, request.Error.Code);
+
+            await host.ShutdownAsync();
+        });
+    }
+
+    [Fact]
     public async Task The_host_exposes_the_background_status_update_and_degrades_without_the_port()
     {
         await Headless.Dispatch(async () =>
@@ -622,6 +695,37 @@ public sealed class CoreHostTests : IDisposable
 
             await host.ShutdownAsync();
             Assert.True(notifier.Disposed);
+            Assert.Equal(1, notifier.DisposeCount);
+        });
+    }
+
+    [Fact]
+    public async Task The_host_notifier_keeps_plain_and_action_notifications_available()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var notifier = new FakeActionableNotifier
+            {
+                NotificationError = new CoreError(CoreErrorCodes.DbusUnavailable, "no bus"),
+            };
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(
+                new FakeBackgroundService(),
+                notifier))).Value;
+
+            await host.Notifier.NotifyAsync("Title", "Body", TestContext.Current.CancellationToken);
+            Assert.Single(notifier.PlainNotifications);
+
+            var actionable = Assert.IsAssignableFrom<IActionableNotifier>(host.Notifier);
+            var result = await actionable.NotifyAsync(
+                "Title",
+                "Body",
+                [new NotificationAction("disconnect", "Disconnect")],
+                TestContext.Current.CancellationToken);
+            Assert.True(result.IsFailure);
+            Assert.Equal(CoreErrorCodes.DbusUnavailable, result.Error.Code);
+            Assert.Single(notifier.Notifications);
+
+            await host.ShutdownAsync();
         });
     }
 
@@ -641,6 +745,21 @@ public sealed class CoreHostTests : IDisposable
 
             Assert.Same(previous, application.UnhandledExceptionHandler);
         });
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            if (condition())
+            {
+                return;
+            }
+
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        Assert.True(condition());
     }
 
     private Result<CoreHost> CreateHost(

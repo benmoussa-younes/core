@@ -14,20 +14,45 @@ internal sealed class FakeBackgroundService : IBackgroundService
 {
     public bool TrayAvailable { get; set; } = true;
 
+    public CoreError? TrayError { get; set; }
+
+    public Func<CancellationToken, ValueTask<Result<bool>>>? TrayProbe { get; set; }
+
+    public CoreError? RequestError { get; set; }
+
+    public CoreError? StatusError { get; set; }
+
     public List<BackgroundRequest> Requests { get; } = [];
 
     public List<string> StatusMessages { get; } = [];
 
     public bool Disposed { get; private set; }
 
-    public ValueTask<Result<bool>> IsTrayAvailableAsync(CancellationToken cancellationToken = default) =>
-        ValueTask.FromResult(Result<bool>.Success(TrayAvailable));
+    public int DisposeCount { get; private set; }
+
+    public ValueTask<Result<bool>> IsTrayAvailableAsync(CancellationToken cancellationToken = default)
+    {
+        if (TrayProbe is { } probe)
+        {
+            return probe(cancellationToken);
+        }
+
+        return ValueTask.FromResult(TrayError is { } error
+            ? Result<bool>.Failure(error)
+            : Result<bool>.Success(TrayAvailable));
+    }
 
     public ValueTask<Result<BackgroundRequestResult>> RequestBackgroundAsync(
         BackgroundRequest request,
         CancellationToken cancellationToken = default)
     {
         Requests.Add(request);
+
+        if (RequestError is { } error)
+        {
+            return ValueTask.FromResult(Result<BackgroundRequestResult>.Failure(error));
+        }
+
         return ValueTask.FromResult(Result<BackgroundRequestResult>.Success(
             new BackgroundRequestResult(true, request.Autostart)));
     }
@@ -35,22 +60,41 @@ internal sealed class FakeBackgroundService : IBackgroundService
     public ValueTask<Result<bool>> SetStatusAsync(string message, CancellationToken cancellationToken = default)
     {
         StatusMessages.Add(message);
+
+        if (StatusError is { } error)
+        {
+            return ValueTask.FromResult(Result<bool>.Failure(error));
+        }
+
         return ValueTask.FromResult(Result<bool>.Success(true));
     }
 
-    public void Dispose() => Disposed = true;
+    public void Dispose()
+    {
+        Disposed = true;
+        DisposeCount++;
+    }
 }
 
 internal sealed class FakeActionableNotifier : IActionableNotifier, IDisposable
 {
     public event Action<NotificationActionEvent>? ActionInvoked;
 
+    public List<(string Title, string Body)> PlainNotifications { get; } = [];
+
     public List<(string Title, string Body, IReadOnlyList<NotificationAction> Actions)> Notifications { get; } = [];
+
+    public CoreError? NotificationError { get; set; }
 
     public bool Disposed { get; private set; }
 
-    public ValueTask NotifyAsync(string title, string body, CancellationToken cancellationToken = default) =>
-        ValueTask.CompletedTask;
+    public int DisposeCount { get; private set; }
+
+    public ValueTask NotifyAsync(string title, string body, CancellationToken cancellationToken = default)
+    {
+        PlainNotifications.Add((title, body));
+        return ValueTask.CompletedTask;
+    }
 
     public ValueTask<Result<bool>> NotifyAsync(
         string title,
@@ -59,15 +103,21 @@ internal sealed class FakeActionableNotifier : IActionableNotifier, IDisposable
         CancellationToken cancellationToken = default)
     {
         Notifications.Add((title, body, actions));
-        return ValueTask.FromResult(Result<bool>.Success(true));
+        return ValueTask.FromResult(NotificationError is { } error
+            ? Result<bool>.Failure(error)
+            : Result<bool>.Success(true));
     }
 
     public void Raise(NotificationActionEvent action) => ActionInvoked?.Invoke(action);
 
-    public void Dispose() => Disposed = true;
+    public void Dispose()
+    {
+        Disposed = true;
+        DisposeCount++;
+    }
 }
 
-internal class FakeHostServices : ICoreHostServices
+internal class FakeHostServices : ICoreHostServices, IDisposable
 {
     private readonly LinuxCoreHostServices _inner = new();
     private readonly ISystemNotifier? _notifier;
@@ -96,6 +146,8 @@ internal class FakeHostServices : ICoreHostServices
         _notifier ?? _inner.CreateNotifier(application);
 
     public void PrepareStateDirectory(string path) => _inner.PrepareStateDirectory(path);
+
+    public void Dispose() => _inner.Dispose();
 }
 
 internal sealed class FakeBackgroundHostServices : FakeHostServices, IBackgroundHostServices

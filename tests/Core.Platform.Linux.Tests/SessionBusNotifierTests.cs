@@ -6,7 +6,6 @@ using Core.Results;
 
 namespace Core.Platform.Linux.Tests;
 
-[Collection("process-limits")]
 public sealed class SessionBusNotifierTests
 {
     [Fact]
@@ -108,11 +107,82 @@ public sealed class SessionBusNotifierTests
             CallHandler = call => Result<DBusValue>.Success(new DBusValue.Unsigned(1)),
         };
         var notifier = new SessionBusNotifier("Core Test", () => session);
+        var events = new List<NotificationActionEvent>();
+        notifier.ActionInvoked += events.Add;
 
         Assert.True((await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken)).IsSuccess);
         notifier.Dispose();
 
         Assert.True(session.Disposed);
+        Assert.Equal(2, session.DisposedSubscriptions);
+        Assert.Equal(0, session.ActiveSubscriptions);
+        session.Emit(
+            "org.freedesktop.Notifications",
+            "ActionInvoked",
+            new DBusValue.Structure([new DBusValue.Unsigned(1), new DBusValue.Text("default")]));
+        Assert.Empty(events);
+        notifier.Dispose();
+        Assert.Equal(2, session.DisposedSubscriptions);
+    }
+
+    [Fact]
+    public async Task A_product_supplied_default_action_is_not_duplicated()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Success(new DBusValue.Unsigned(1)),
+        };
+        using var notifier = new SessionBusNotifier("Core Test", () => session);
+
+        var result = await notifier.NotifyAsync(
+            "Title",
+            "Body",
+            [
+                new NotificationAction(NotificationAction.DefaultId, "Reveal"),
+                new NotificationAction("disconnect", "Disconnect"),
+            ],
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var actions = Assert.IsType<DBusValue.TextArray>(session.Calls[0].Arguments[5]).Values;
+        Assert.Equal(["default", "Reveal", "disconnect", "Disconnect"], actions);
+    }
+
+    [Fact]
+    public async Task Invalid_actions_are_rejected_and_send_failures_are_returned()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusUnavailable, "no bus")),
+        };
+        var notifier = new SessionBusNotifier("Core Test", () => session);
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => notifier.NotifyAsync(
+            "Title",
+            "Body",
+            null!,
+            TestContext.Current.CancellationToken).AsTask());
+        await Assert.ThrowsAsync<ArgumentException>(() => notifier.NotifyAsync(
+            "Title",
+            "Body",
+            [new NotificationAction(string.Empty, "Empty")],
+            TestContext.Current.CancellationToken).AsTask());
+        await Assert.ThrowsAsync<ArgumentException>(() => notifier.NotifyAsync(
+            "Title",
+            "Body",
+            [null!],
+            TestContext.Current.CancellationToken).AsTask());
+
+        var result = await notifier.NotifyAsync(
+            "Title",
+            "Body",
+            [new NotificationAction("disconnect", "Disconnect")],
+            TestContext.Current.CancellationToken);
+        Assert.True(result.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnavailable, result.Error.Code);
+        Assert.Equal(2, session.ActiveSubscriptions);
+        notifier.Dispose();
+        Assert.Equal(0, session.ActiveSubscriptions);
         Assert.Equal(2, session.DisposedSubscriptions);
     }
 

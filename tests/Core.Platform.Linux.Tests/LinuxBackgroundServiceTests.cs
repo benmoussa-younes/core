@@ -6,7 +6,6 @@ using Core.Results;
 
 namespace Core.Platform.Linux.Tests;
 
-[Collection("process-limits")]
 public sealed class LinuxBackgroundServiceTests
 {
     [Fact]
@@ -44,6 +43,39 @@ public sealed class LinuxBackgroundServiceTests
 
         Assert.True(result.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusUnavailable, result.Error.Code);
+    }
+
+    [Fact]
+    public async Task The_watcher_probe_propagates_a_dbus_failure_as_a_result()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusFailed, "failed")),
+        };
+        using var service = new LinuxBackgroundService(() => session);
+
+        var result = await service.IsTrayAvailableAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusFailed, result.Error.Code);
+    }
+
+    [Fact]
+    public async Task The_watcher_probe_honors_caller_cancellation()
+    {
+        var session = new FakeDBusSession
+        {
+            AsyncCallHandler = async (call, cancellationToken) =>
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+                return Result<DBusValue>.Success(new DBusValue.Flag(true));
+            },
+        };
+        using var service = new LinuxBackgroundService(() => session);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(30));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => service.IsTrayAvailableAsync(cancellation.Token).AsTask());
     }
 
     [Fact]
@@ -94,10 +126,47 @@ public sealed class LinuxBackgroundServiceTests
         Assert.Equal("Keep syncing mail in the background", Assert.IsType<DBusValue.Text>(options.Entries["reason"]).Value);
         Assert.True(Assert.IsType<DBusValue.Flag>(options.Entries["autostart"]).Value);
         Assert.Equal(1, session.DisposedSubscriptions);
+        Assert.Equal(0, session.ActiveSubscriptions);
         var rule = Assert.Single(session.Rules);
         Assert.Equal("/org/freedesktop/portal/desktop/request/1_42/probe_1", rule.Path);
         Assert.Equal("org.freedesktop.portal.Request", rule.Interface);
         Assert.Equal("Response", rule.Member);
+    }
+
+    [Fact]
+    public async Task Request_background_generates_a_valid_token_and_omits_false_autostart()
+    {
+        var session = new FakeDBusSession();
+        session.CallHandler = call =>
+        {
+            session.Emit(
+                "org.freedesktop.portal.Request",
+                "Response",
+                new DBusValue.Structure(
+                [
+                    new DBusValue.Unsigned(0),
+                    new DBusValue.Dictionary(new Dictionary<string, DBusValue>(StringComparer.Ordinal)
+                    {
+                        ["background"] = new DBusValue.Flag(true),
+                    }),
+                ]));
+            return Result<DBusValue>.Success(new DBusValue.Path("/org/freedesktop/portal/desktop/request/1_42/generated"));
+        };
+        using var service = new LinuxBackgroundService(() => session);
+
+        var result = await service.RequestBackgroundAsync(
+            new BackgroundRequest("Keep running"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.Value.Autostart);
+        var options = Assert.IsType<DBusValue.Dictionary>(session.Calls[0].Arguments[1]);
+        var token = Assert.IsType<DBusValue.Text>(options.Entries["handle_token"]).Value;
+        Assert.StartsWith("core_", token, StringComparison.Ordinal);
+        Assert.DoesNotContain("autostart", options.Entries.Keys);
+        var rule = Assert.Single(session.Rules);
+        Assert.Equal($"/org/freedesktop/portal/desktop/request/1_42/{token}", rule.Path);
+        Assert.Equal(0, session.ActiveSubscriptions);
     }
 
     [Fact]
@@ -172,6 +241,60 @@ public sealed class LinuxBackgroundServiceTests
         Assert.True(result.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusTimeout, result.Error.Code);
         Assert.Equal(1, session.DisposedSubscriptions);
+    }
+
+    [Fact]
+    public async Task Request_background_propagates_unique_name_and_call_failures_and_cleans_up()
+    {
+        var noName = new FakeDBusSession { UniqueName = null };
+        using var noNameService = new LinuxBackgroundService(() => noName);
+        var unnamed = await noNameService.RequestBackgroundAsync(
+            new BackgroundRequest("reason"),
+            TestContext.Current.CancellationToken);
+        Assert.True(unnamed.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnavailable, unnamed.Error.Code);
+
+        var nameError = new FakeDBusSession
+        {
+            UniqueNameError = new CoreError(CoreErrorCodes.DbusFailed, "name failed"),
+        };
+        using var nameErrorService = new LinuxBackgroundService(() => nameError);
+        var failedName = await nameErrorService.RequestBackgroundAsync(
+            new BackgroundRequest("reason"),
+            TestContext.Current.CancellationToken);
+        Assert.True(failedName.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusFailed, failedName.Error.Code);
+
+        var callError = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusTimeout, "timed out")),
+        };
+        using var callErrorService = new LinuxBackgroundService(() => callError);
+        var failedCall = await callErrorService.RequestBackgroundAsync(
+            new BackgroundRequest("reason", HandleToken: "token"),
+            TestContext.Current.CancellationToken);
+        Assert.True(failedCall.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusTimeout, failedCall.Error.Code);
+        Assert.Equal(0, callError.ActiveSubscriptions);
+        Assert.Equal(1, callError.DisposedSubscriptions);
+    }
+
+    [Fact]
+    public async Task Request_background_reports_a_non_path_reply_as_a_failure()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Success(new DBusValue.Empty()),
+        };
+        using var service = new LinuxBackgroundService(() => session);
+
+        var result = await service.RequestBackgroundAsync(
+            new BackgroundRequest("reason", HandleToken: "token"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusFailed, result.Error.Code);
+        Assert.Equal(0, session.ActiveSubscriptions);
     }
 
     [Fact]
@@ -281,5 +404,21 @@ public sealed class LinuxBackgroundServiceTests
         var missing = await unavailable.SetStatusAsync("Ready", TestContext.Current.CancellationToken);
         Assert.True(missing.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusUnavailable, missing.Error.Code);
+    }
+
+    [Fact]
+    public async Task Set_status_rejects_a_control_only_message_as_invalid()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = call => Result<DBusValue>.Success(new DBusValue.Unsigned(2)),
+        };
+        using var service = new LinuxBackgroundService(() => session);
+
+        var result = await service.SetStatusAsync("\u0001", TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(CoreErrorCodes.BackgroundInvalidRequest, result.Error.Code);
+        Assert.Empty(session.Calls);
     }
 }
