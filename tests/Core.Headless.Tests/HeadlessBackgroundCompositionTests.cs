@@ -54,6 +54,14 @@ public sealed class HeadlessBackgroundCompositionTests
         Assert.True(status.IsSuccess);
         Assert.Equal(["Headless ready"], fake.Statuses);
 
+        var capabilities = await platform.Background!.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+        Assert.True(capabilities.IsSuccess);
+        Assert.True(capabilities.Value.PortalAvailable);
+        Assert.True(capabilities.Value.StatusSupported);
+        var cleared = await platform.Background!.ClearStatusAsync(TestContext.Current.CancellationToken);
+        Assert.True(cleared.IsSuccess);
+        Assert.Equal(1, fake.ClearedStatusCount);
+
         fake.StatusResult = Result<bool>.Failure(new CoreError(CoreErrorCodes.DbusUnavailable, "no bus"));
         var failed = await platform.Background!.SetStatusAsync("Headless blocked", TestContext.Current.CancellationToken);
         Assert.True(failed.IsFailure);
@@ -82,8 +90,21 @@ public sealed class HeadlessBackgroundCompositionTests
 
         public Result<bool> StatusResult { get; set; } = Result<bool>.Success(true);
 
+        public int ClearedStatusCount { get; private set; }
+
         public ValueTask<Result<bool>> IsTrayAvailableAsync(CancellationToken cancellationToken = default) =>
             ValueTask.FromResult(Result<bool>.Success(true));
+
+        public ValueTask<Result<BackgroundCapabilities>> GetCapabilitiesAsync(
+            CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Result<BackgroundCapabilities>.Success(new BackgroundCapabilities(
+                PortalAvailable: true,
+                PortalVersion: 2,
+                BackgroundSupported: true,
+                AutostartSupported: true,
+                StatusSupported: true,
+                TrayAvailable: true,
+                NotificationsAvailable: true)));
 
         public ValueTask<Result<BackgroundRequestResult>> RequestBackgroundAsync(
             BackgroundRequest request,
@@ -93,6 +114,12 @@ public sealed class HeadlessBackgroundCompositionTests
         public ValueTask<Result<bool>> SetStatusAsync(string message, CancellationToken cancellationToken = default)
         {
             Statuses.Add(message);
+            return ValueTask.FromResult(StatusResult);
+        }
+
+        public ValueTask<Result<bool>> ClearStatusAsync(CancellationToken cancellationToken = default)
+        {
+            ClearedStatusCount++;
             return ValueTask.FromResult(StatusResult);
         }
 

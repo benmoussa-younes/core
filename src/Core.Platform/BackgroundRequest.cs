@@ -7,4 +7,5 @@ public sealed record BackgroundRequest(
     string Reason,
     bool Autostart = false,
     string ParentWindow = "",
-    string? HandleToken = null);
+    string? HandleToken = null,
+    TimeSpan? ResponseTimeout = null);

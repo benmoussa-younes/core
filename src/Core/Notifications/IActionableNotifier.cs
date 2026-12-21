@@ -5,13 +5,23 @@ using Core.Results;
 
 namespace Core.Notifications;
 
-public interface IActionableNotifier : ISystemNotifier
+public interface IActionableNotifier : ISystemNotifier, INotifierStatus
 {
     event Action<NotificationActionEvent>? ActionInvoked;
 
-    ValueTask<Result<bool>> NotifyAsync(
+    event Action<NotificationClosedEvent>? NotificationClosed;
+
+    ValueTask<Result<uint>> NotifyAsync(
         string title,
         string body,
         IReadOnlyList<NotificationAction> actions,
+        CancellationToken cancellationToken = default);
+
+    ValueTask<Result<uint>> NotifyAsync(
+        NotificationRequest request,
+        CancellationToken cancellationToken = default);
+
+    ValueTask<Result<bool>> CloseNotificationAsync(
+        uint notificationId,
         CancellationToken cancellationToken = default);
 }

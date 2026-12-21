@@ -24,7 +24,7 @@ public sealed class SessionBusNotifierTests
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
-        Assert.True(result.Value);
+        Assert.Equal(7u, result.Value);
         var call = Assert.Single(session.Calls);
         Assert.Equal("org.freedesktop.Notifications", call.Destination);
         Assert.Equal("/org/freedesktop/Notifications", call.Path);
@@ -42,6 +42,75 @@ public sealed class SessionBusNotifierTests
         Assert.Equal(-1, Assert.IsType<DBusValue.Signed>(call.Arguments[7]).Value);
         Assert.Contains(session.Rules, rule => rule.Member == "ActionInvoked");
         Assert.Contains(session.Rules, rule => rule.Member == "NotificationClosed");
+    }
+
+    [Fact]
+    public async Task The_notification_id_replace_and_close_are_exposed()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = call => call.Member switch
+            {
+                "Notify" => Result<DBusValue>.Success(new DBusValue.Unsigned(42)),
+                "CloseNotification" => Result<DBusValue>.Success(new DBusValue.Empty()),
+                _ => Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusFailed, "unexpected")),
+            },
+        };
+        using var notifier = new SessionBusNotifier("Core Test", () => session);
+
+        var first = await notifier.NotifyAsync(
+            "Title",
+            "Body",
+            [new NotificationAction("disconnect", "Disconnect")],
+            TestContext.Current.CancellationToken);
+        var replaced = await notifier.NotifyAsync(
+            new NotificationRequest("Title", "Updated", [new NotificationAction("open", "Open")], ReplaceId: 42),
+            TestContext.Current.CancellationToken);
+        var closed = await notifier.CloseNotificationAsync(42, TestContext.Current.CancellationToken);
+
+        Assert.True(first.IsSuccess);
+        Assert.Equal(42u, first.Value);
+        Assert.True(replaced.IsSuccess);
+        Assert.Equal(42u, replaced.Value);
+        Assert.True(closed.IsSuccess);
+        var notifyCalls = session.Calls.Where(call => call.Member == "Notify").ToArray();
+        Assert.Equal(2, notifyCalls.Length);
+        Assert.Equal(0u, Assert.IsType<DBusValue.Unsigned>(notifyCalls[0].Arguments[1]).Value);
+        Assert.Equal(42u, Assert.IsType<DBusValue.Unsigned>(notifyCalls[1].Arguments[1]).Value);
+        var closeCall = Assert.Single(session.Calls, call => call.Member == "CloseNotification");
+        Assert.Equal("org.freedesktop.Notifications", closeCall.Interface);
+        Assert.Equal(42u, Assert.IsType<DBusValue.Unsigned>(Assert.Single(closeCall.Arguments)).Value);
+    }
+
+    [Fact]
+    public async Task Notification_closed_is_raised_and_availability_uses_name_has_owner()
+    {
+        var session = new FakeDBusSession();
+        session.CallHandler = call => call.Member switch
+        {
+            "NameHasOwner" => Result<DBusValue>.Success(new DBusValue.Flag(
+                ((DBusValue.Text)call.Arguments[0]).Value == "org.freedesktop.Notifications")),
+            "Notify" => Result<DBusValue>.Success(new DBusValue.Unsigned(7)),
+            _ => Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusFailed, "unexpected")),
+        };
+        using var notifier = new SessionBusNotifier("Core Test", () => session);
+        var closed = new List<NotificationClosedEvent>();
+        notifier.NotificationClosed += closed.Add;
+
+        var available = await notifier.IsAvailableAsync(TestContext.Current.CancellationToken);
+        var sent = await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
+        session.Emit(
+            "org.freedesktop.Notifications",
+            "NotificationClosed",
+            new DBusValue.Structure([new DBusValue.Unsigned(7), new DBusValue.Unsigned(2)]));
+        session.Emit("org.freedesktop.Notifications", "NotificationClosed", new DBusValue.Text("malformed"));
+
+        Assert.True(available.IsSuccess);
+        Assert.True(available.Value);
+        Assert.True(sent.IsSuccess);
+        var ownerCall = Assert.Single(session.Calls, call => call.Member == "NameHasOwner");
+        Assert.Equal("org.freedesktop.Notifications", Assert.IsType<DBusValue.Text>(ownerCall.Arguments[0]).Value);
+        Assert.Equal([new NotificationClosedEvent(7, 2)], closed);
     }
 
     [Fact]

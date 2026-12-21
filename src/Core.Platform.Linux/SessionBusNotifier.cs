@@ -38,6 +38,8 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
 
     public event Action<NotificationActionEvent>? ActionInvoked;
 
+    public event Action<NotificationClosedEvent>? NotificationClosed;
+
     public async ValueTask NotifyAsync(
         string title,
         string body,
@@ -46,10 +48,10 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(body);
 
-        _ = await NotifyCoreAsync(title, body, [], cancellationToken).ConfigureAwait(false);
+        _ = await NotifyCoreAsync(new NotificationRequest(title, body), cancellationToken).ConfigureAwait(false);
     }
 
-    public async ValueTask<Result<bool>> NotifyAsync(
+    public ValueTask<Result<uint>> NotifyAsync(
         string title,
         string body,
         IReadOnlyList<NotificationAction> actions,
@@ -59,7 +61,137 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
         ArgumentNullException.ThrowIfNull(body);
         ArgumentNullException.ThrowIfNull(actions);
 
-        return await NotifyCoreAsync(title, body, actions, cancellationToken).ConfigureAwait(false);
+        return NotifyAsync(new NotificationRequest(title, body, actions), cancellationToken);
+    }
+
+    public async ValueTask<Result<uint>> NotifyAsync(
+        NotificationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Title);
+        ArgumentNullException.ThrowIfNull(request.Body);
+
+        return await NotifyCoreAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async ValueTask<Result<bool>> CloseNotificationAsync(
+        uint notificationId,
+        CancellationToken cancellationToken = default)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return Result<bool>.Failure(UnavailableError());
+        }
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return Result<bool>.Failure(UnavailableError());
+            }
+
+            var session = _session ??= CreateSession();
+            if (session is null)
+            {
+                return Result<bool>.Failure(UnavailableError());
+            }
+
+            var call = new DBusMethodCall(
+                Service,
+                ObjectPath,
+                Interface,
+                "CloseNotification",
+                [new DBusValue.Unsigned(notificationId)]);
+            var result = await session.CallAsync(call, _timeout, cancellationToken).ConfigureAwait(false);
+            if (result.IsFailure)
+            {
+                if (ShouldReset(result.Error))
+                {
+                    ResetSessionLocked();
+                }
+
+                return Result<bool>.Failure(result.Error);
+            }
+
+            return Result<bool>.Success(true);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            ResetSessionLocked();
+            return Result<bool>.Failure(TimeoutError());
+        }
+        catch (Exception exception) when (IsSessionFailure(exception))
+        {
+            ResetSessionLocked();
+            return Result<bool>.Failure(UnavailableError());
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async ValueTask<Result<bool>> IsAvailableAsync(CancellationToken cancellationToken = default)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return Result<bool>.Failure(UnavailableError());
+        }
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return Result<bool>.Failure(UnavailableError());
+            }
+
+            var session = _session ??= CreateSession();
+            if (session is null)
+            {
+                return Result<bool>.Failure(UnavailableError());
+            }
+
+            var call = new DBusMethodCall(
+                "org.freedesktop.DBus",
+                "/org/freedesktop/DBus",
+                "org.freedesktop.DBus",
+                "NameHasOwner",
+                [new DBusValue.Text(Service)],
+                DBusReplyKind.Boolean);
+            var result = await session.CallAsync(call, _timeout, cancellationToken).ConfigureAwait(false);
+            if (result.IsFailure)
+            {
+                if (ShouldReset(result.Error))
+                {
+                    ResetSessionLocked();
+                }
+
+                return Result<bool>.Failure(result.Error);
+            }
+
+            return result.Value is DBusValue.Flag flag
+                ? Result<bool>.Success(flag.Value)
+                : Result<bool>.Failure(new CoreError(
+                    CoreErrorCodes.DbusFailed,
+                    "The notification availability reply was malformed."));
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            ResetSessionLocked();
+            return Result<bool>.Failure(TimeoutError());
+        }
+        catch (Exception exception) when (IsSessionFailure(exception))
+        {
+            ResetSessionLocked();
+            return Result<bool>.Failure(UnavailableError());
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     public void Dispose()
@@ -107,30 +239,28 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
             or SocketException
             or ObjectDisposedException;
 
-    private async ValueTask<Result<bool>> NotifyCoreAsync(
-        string title,
-        string body,
-        IReadOnlyList<NotificationAction> actions,
+    private async ValueTask<Result<uint>> NotifyCoreAsync(
+        NotificationRequest request,
         CancellationToken cancellationToken)
     {
         if (Volatile.Read(ref _disposed) != 0)
         {
-            return Result<bool>.Failure(UnavailableError());
+            return Result<uint>.Failure(UnavailableError());
         }
 
-        var notificationActions = BuildActions(actions);
+        var notificationActions = BuildActions(request.Actions ?? []);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             if (Volatile.Read(ref _disposed) != 0)
             {
-                return Result<bool>.Failure(UnavailableError());
+                return Result<uint>.Failure(UnavailableError());
             }
 
             var session = _session ??= CreateSession();
             if (session is null)
             {
-                return Result<bool>.Failure(UnavailableError());
+                return Result<uint>.Failure(UnavailableError());
             }
 
             var subscribed = await EnsureSubscriptionsAsync(session, cancellationToken).ConfigureAwait(false);
@@ -141,7 +271,7 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
                     ResetSessionLocked();
                 }
 
-                return Result<bool>.Failure(subscribed.Error);
+                return Result<uint>.Failure(subscribed.Error);
             }
 
             var call = new DBusMethodCall(
@@ -151,10 +281,10 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
                 "Notify",
                 [
                     new DBusValue.Text(LogRedaction.SingleLine(_applicationName, 128)),
-                    new DBusValue.Unsigned(0),
+                    new DBusValue.Unsigned(request.ReplaceId),
                     new DBusValue.Text(string.Empty),
-                    new DBusValue.Text(LogRedaction.SingleLine(title, 256)),
-                    new DBusValue.Text(LogRedaction.SingleLine(body, 4_096)),
+                    new DBusValue.Text(LogRedaction.SingleLine(request.Title, 256)),
+                    new DBusValue.Text(LogRedaction.SingleLine(request.Body, 4_096)),
                     new DBusValue.TextArray(notificationActions),
                     new DBusValue.Dictionary(new Dictionary<string, DBusValue>(StringComparer.Ordinal)),
                     new DBusValue.Signed(-1),
@@ -168,25 +298,24 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
                     ResetSessionLocked();
                 }
 
-                return Result<bool>.Failure(result.Error);
+                return Result<uint>.Failure(result.Error);
             }
 
-            if (result.Value is not DBusValue.Unsigned)
-            {
-                return Result<bool>.Failure(new CoreError(CoreErrorCodes.DbusFailed, "The notification reply was malformed."));
-            }
-
-            return Result<bool>.Success(true);
+            return result.Value is DBusValue.Unsigned id
+                ? Result<uint>.Success(id.Value)
+                : Result<uint>.Failure(new CoreError(
+                    CoreErrorCodes.DbusFailed,
+                    "The notification reply was malformed."));
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             ResetSessionLocked();
-            return Result<bool>.Failure(TimeoutError());
+            return Result<uint>.Failure(TimeoutError());
         }
         catch (Exception exception) when (IsSessionFailure(exception))
         {
             ResetSessionLocked();
-            return Result<bool>.Failure(UnavailableError());
+            return Result<uint>.Failure(UnavailableError());
         }
         finally
         {
@@ -224,7 +353,7 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
             "NotificationClosed",
             DBusReplyKind.NotificationClosed);
         var closed = await session
-            .SubscribeAsync(closedRule, static _ => { }, _timeout, cancellationToken)
+            .SubscribeAsync(closedRule, OnNotificationClosed, _timeout, cancellationToken)
             .ConfigureAwait(false);
         if (closed.IsFailure)
         {
@@ -249,6 +378,24 @@ internal sealed class SessionBusNotifier : IActionableNotifier, IDisposable
         try
         {
             ActionInvoked?.Invoke(new NotificationActionEvent(id, action));
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private void OnNotificationClosed(DBusValue body)
+    {
+        if (body is not DBusValue.Structure { Fields.Count: 2 } structure ||
+            structure.Fields[0] is not DBusValue.Unsigned { Value: var id } ||
+            structure.Fields[1] is not DBusValue.Unsigned { Value: var reason })
+        {
+            return;
+        }
+
+        try
+        {
+            NotificationClosed?.Invoke(new NotificationClosedEvent(id, reason));
         }
         catch (Exception)
         {

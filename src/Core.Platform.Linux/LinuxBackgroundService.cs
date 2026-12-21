@@ -16,24 +16,31 @@ internal sealed class LinuxBackgroundService : IBackgroundService
     private const string RequestInterface = "org.freedesktop.portal.Request";
     private const string PropertiesInterface = "org.freedesktop.DBus.Properties";
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan DefaultResponseTimeout = TimeSpan.FromSeconds(60);
 
     private readonly Func<ILinuxDBusSession?> _sessionFactory;
     private readonly TimeSpan _timeout;
+    private readonly TimeSpan _responseTimeout;
     private readonly object _sessionGate = new();
     private ILinuxDBusSession? _session;
     private int _disposed;
 
     public LinuxBackgroundService()
-        : this(TmdsDBusSession.TryCreate, DefaultTimeout)
+        : this(TmdsDBusSession.TryCreate, DefaultTimeout, DefaultResponseTimeout)
     {
     }
 
-    internal LinuxBackgroundService(Func<ILinuxDBusSession?> sessionFactory, TimeSpan? timeout = null)
+    internal LinuxBackgroundService(
+        Func<ILinuxDBusSession?> sessionFactory,
+        TimeSpan? timeout = null,
+        TimeSpan? responseTimeout = null)
     {
         ArgumentNullException.ThrowIfNull(sessionFactory);
         _sessionFactory = sessionFactory;
         _timeout = timeout ?? DefaultTimeout;
+        _responseTimeout = responseTimeout ?? DefaultResponseTimeout;
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(_timeout, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(_responseTimeout, TimeSpan.Zero);
     }
 
     public async ValueTask<Result<bool>> IsTrayAvailableAsync(CancellationToken cancellationToken = default)
@@ -63,6 +70,37 @@ internal sealed class LinuxBackgroundService : IBackgroundService
             : Result<bool>.Failure(FailedError());
     }
 
+    public async ValueTask<Result<BackgroundCapabilities>> GetCapabilitiesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var session = GetSession();
+        if (session is null)
+        {
+            return Result<BackgroundCapabilities>.Success(EmptyCapabilities());
+        }
+
+        var tray = await ProbeNameOwnerAsync(session, WatcherName, cancellationToken).ConfigureAwait(false);
+        var notifications = await ProbeNameOwnerAsync(
+            session,
+            "org.freedesktop.Notifications",
+            cancellationToken).ConfigureAwait(false);
+        var version = await GetPortalVersionAsync(session, cancellationToken).ConfigureAwait(false);
+        if (version.IsFailure)
+        {
+            ResetSessionIfUnhealthy(session, version.Error);
+            return Result<BackgroundCapabilities>.Success(EmptyCapabilities(tray, notifications));
+        }
+
+        return Result<BackgroundCapabilities>.Success(new BackgroundCapabilities(
+            PortalAvailable: true,
+            PortalVersion: version.Value,
+            BackgroundSupported: version.Value >= 1,
+            AutostartSupported: version.Value >= 1,
+            StatusSupported: version.Value >= 2,
+            TrayAvailable: tray,
+            NotificationsAvailable: notifications));
+    }
+
     public async ValueTask<Result<BackgroundRequestResult>> RequestBackgroundAsync(
         BackgroundRequest request,
         CancellationToken cancellationToken = default)
@@ -82,6 +120,12 @@ internal sealed class LinuxBackgroundService : IBackgroundService
             handleToken = string.Concat("core_", Guid.NewGuid().ToString("N"));
         }
         else if (!IsValidHandleToken(handleToken))
+        {
+            return Result<BackgroundRequestResult>.Failure(InvalidRequestError());
+        }
+
+        var responseTimeout = request.ResponseTimeout ?? _responseTimeout;
+        if (responseTimeout <= TimeSpan.Zero)
         {
             return Result<BackgroundRequestResult>.Failure(InvalidRequestError());
         }
@@ -158,7 +202,7 @@ internal sealed class LinuxBackgroundService : IBackgroundService
         DBusValue body;
         try
         {
-            body = await response.Task.WaitAsync(_timeout, cancellationToken).ConfigureAwait(false);
+            body = await response.Task.WaitAsync(responseTimeout, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -187,6 +231,14 @@ internal sealed class LinuxBackgroundService : IBackgroundService
             return Result<bool>.Failure(InvalidRequestError());
         }
 
+        return await SendStatusAsync(sanitized, cancellationToken).ConfigureAwait(false);
+    }
+
+    public ValueTask<Result<bool>> ClearStatusAsync(CancellationToken cancellationToken = default) =>
+        SendStatusAsync(string.Empty, cancellationToken);
+
+    private async ValueTask<Result<bool>> SendStatusAsync(string message, CancellationToken cancellationToken)
+    {
         var session = GetSession();
         if (session is null)
         {
@@ -209,7 +261,7 @@ internal sealed class LinuxBackgroundService : IBackgroundService
 
         var options = new Dictionary<string, DBusValue>(StringComparer.Ordinal)
         {
-            ["message"] = new DBusValue.Text(sanitized),
+            ["message"] = new DBusValue.Text(message),
         };
         var call = new DBusMethodCall(
             PortalService,
@@ -243,6 +295,40 @@ internal sealed class LinuxBackgroundService : IBackgroundService
 
         session?.Dispose();
     }
+
+    private async ValueTask<bool> ProbeNameOwnerAsync(
+        ILinuxDBusSession session,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        var call = new DBusMethodCall(
+            "org.freedesktop.DBus",
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "NameHasOwner",
+            [new DBusValue.Text(name)],
+            DBusReplyKind.Boolean);
+        var result = await session.CallAsync(call, _timeout, cancellationToken).ConfigureAwait(false);
+        if (result.IsFailure)
+        {
+            ResetSessionIfUnhealthy(session, result.Error);
+            return false;
+        }
+
+        return result.Value is DBusValue.Flag flag && flag.Value;
+    }
+
+    private static BackgroundCapabilities EmptyCapabilities(
+        bool trayAvailable = false,
+        bool notificationsAvailable = false) =>
+        new(
+            PortalAvailable: false,
+            PortalVersion: 0,
+            BackgroundSupported: false,
+            AutostartSupported: false,
+            StatusSupported: false,
+            TrayAvailable: trayAvailable,
+            NotificationsAvailable: notificationsAvailable);
 
     private async ValueTask<Result<uint>> GetPortalVersionAsync(
         ILinuxDBusSession session,

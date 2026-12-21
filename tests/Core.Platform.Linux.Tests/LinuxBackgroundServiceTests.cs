@@ -287,15 +287,33 @@ public sealed class LinuxBackgroundServiceTests
         {
             CallHandler = call => Result<DBusValue>.Success(new DBusValue.Path("/org/freedesktop/portal/desktop/request/1_42/token")),
         };
-        using var service = new LinuxBackgroundService(() => session, TimeSpan.FromMilliseconds(40));
+        using var service = new LinuxBackgroundService(() => session);
 
         var result = await service.RequestBackgroundAsync(
-            new BackgroundRequest("reason", HandleToken: "token"),
+            new BackgroundRequest(
+                "reason",
+                HandleToken: "token",
+                ResponseTimeout: TimeSpan.FromMilliseconds(40)),
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusTimeout, result.Error.Code);
         Assert.Equal(1, session.DisposedSubscriptions);
+    }
+
+    [Fact]
+    public async Task Request_background_rejects_a_non_positive_response_timeout()
+    {
+        var session = new FakeDBusSession();
+        using var service = new LinuxBackgroundService(() => session);
+
+        var result = await service.RequestBackgroundAsync(
+            new BackgroundRequest("reason", ResponseTimeout: TimeSpan.Zero),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(CoreErrorCodes.BackgroundInvalidRequest, result.Error.Code);
+        Assert.Empty(session.Calls);
     }
 
     [Fact]
@@ -543,6 +561,95 @@ public sealed class LinuxBackgroundServiceTests
 
         using var unavailable = new LinuxBackgroundService(() => null);
         var missing = await unavailable.SetStatusAsync("Ready", TestContext.Current.CancellationToken);
+        Assert.True(missing.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnavailable, missing.Error.Code);
+    }
+
+    [Fact]
+    public async Task Capabilities_report_portal_version_tray_and_notifications()
+    {
+        var session = new FakeDBusSession();
+        session.CallHandler = call =>
+        {
+            if (call.Member == "NameHasOwner")
+            {
+                var name = ((DBusValue.Text)call.Arguments[0]).Value;
+                return Result<DBusValue>.Success(new DBusValue.Flag(
+                    name == "org.kde.StatusNotifierWatcher"));
+            }
+
+            return Result<DBusValue>.Success(new DBusValue.Unsigned(2));
+        };
+        using var service = new LinuxBackgroundService(() => session);
+
+        var result = await service.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var capabilities = result.Value;
+        Assert.True(capabilities.PortalAvailable);
+        Assert.Equal(2u, capabilities.PortalVersion);
+        Assert.True(capabilities.BackgroundSupported);
+        Assert.True(capabilities.AutostartSupported);
+        Assert.True(capabilities.StatusSupported);
+        Assert.True(capabilities.TrayAvailable);
+        Assert.False(capabilities.NotificationsAvailable);
+
+        var v1 = new FakeDBusSession
+        {
+            CallHandler = call => call.Member == "NameHasOwner"
+                ? Result<DBusValue>.Success(new DBusValue.Flag(false))
+                : Result<DBusValue>.Success(new DBusValue.Unsigned(1)),
+        };
+        using var v1Service = new LinuxBackgroundService(() => v1);
+        var v1Result = await v1Service.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+        Assert.True(v1Result.IsSuccess);
+        Assert.True(v1Result.Value.PortalAvailable);
+        Assert.Equal(1u, v1Result.Value.PortalVersion);
+        Assert.True(v1Result.Value.BackgroundSupported);
+        Assert.True(v1Result.Value.AutostartSupported);
+        Assert.False(v1Result.Value.StatusSupported);
+
+        using var unavailable = new LinuxBackgroundService(() => null);
+        var missing = await unavailable.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+        Assert.True(missing.IsSuccess);
+        Assert.False(missing.Value.PortalAvailable);
+        Assert.Equal(0u, missing.Value.PortalVersion);
+        Assert.False(missing.Value.TrayAvailable);
+        Assert.False(missing.Value.NotificationsAvailable);
+    }
+
+    [Fact]
+    public async Task Clear_status_sends_an_empty_message_and_requires_version_two()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = call => call.Member == "Get"
+                ? Result<DBusValue>.Success(new DBusValue.Unsigned(2))
+                : Result<DBusValue>.Success(new DBusValue.Empty()),
+        };
+        using var service = new LinuxBackgroundService(() => session);
+
+        var result = await service.ClearStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var setStatus = Assert.Single(session.Calls, call => call.Member == "SetStatus");
+        var options = Assert.IsType<DBusValue.Dictionary>(Assert.Single(setStatus.Arguments));
+        Assert.Equal(string.Empty, Assert.IsType<DBusValue.Text>(options.Entries["message"]).Value);
+
+        var v1 = new FakeDBusSession
+        {
+            CallHandler = call => call.Member == "Get"
+                ? Result<DBusValue>.Success(new DBusValue.Unsigned(1))
+                : Result<DBusValue>.Success(new DBusValue.Empty()),
+        };
+        using var v1Service = new LinuxBackgroundService(() => v1);
+        var unsupported = await v1Service.ClearStatusAsync(TestContext.Current.CancellationToken);
+        Assert.True(unsupported.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusUnsupported, unsupported.Error.Code);
+        Assert.DoesNotContain(v1.Calls, call => call.Member == "SetStatus");
+
+        using var unavailable = new LinuxBackgroundService(() => null);
+        var missing = await unavailable.ClearStatusAsync(TestContext.Current.CancellationToken);
         Assert.True(missing.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusUnavailable, missing.Error.Code);
     }

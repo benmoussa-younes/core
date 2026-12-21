@@ -31,6 +31,8 @@ public static class CoreErrorCodes
 
     public const string BackgroundUnavailable = "background.unavailable";
 
+    public const string NotificationUnavailable = "notification.unavailable";
+
     public const string ExecutionNotFound = "execution.not_found";
 
     public const string ExecutionStartFailed = "execution.start_failed";
