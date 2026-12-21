@@ -102,6 +102,17 @@ internal sealed class FakeBackgroundService : IBackgroundService
     }
 }
 
+internal sealed class FakePlainNotifier : ISystemNotifier
+{
+    public List<(string Title, string Body)> Notifications { get; } = [];
+
+    public ValueTask NotifyAsync(string title, string body, CancellationToken cancellationToken = default)
+    {
+        Notifications.Add((title, body));
+        return ValueTask.CompletedTask;
+    }
+}
+
 internal sealed class FakeActionableNotifier : IActionableNotifier, IDisposable
 {
     public event Action<NotificationActionEvent>? ActionInvoked;

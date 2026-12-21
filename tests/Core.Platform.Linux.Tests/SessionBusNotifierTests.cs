@@ -8,6 +8,16 @@ namespace Core.Platform.Linux.Tests;
 
 public sealed class SessionBusNotifierTests
 {
+    private static void AssertSafeText(string value, int maximumLength)
+    {
+        Assert.InRange(value.Length, 1, maximumLength);
+        Assert.DoesNotContain(value, character =>
+            char.IsControl(character) ||
+            character is '\u2028' or '\u2029' ||
+            character is >= '\u202A' and <= '\u202E' ||
+            character is >= '\u2066' and <= '\u2069');
+    }
+
     [Fact]
     public async Task A_notification_includes_the_default_action_and_product_actions()
     {
@@ -344,6 +354,170 @@ public sealed class SessionBusNotifierTests
         var retry = await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
         Assert.True(retry.IsSuccess);
         Assert.Single(session.Calls);
+    }
+
+    [Fact]
+    public async Task A_notification_timeout_resets_the_session_and_returns_dbus_timeout()
+    {
+        var first = new FakeDBusSession
+        {
+            AsyncCallHandler = async (_, cancellationToken) =>
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+                return Result<DBusValue>.Success(new DBusValue.Unsigned(1));
+            },
+        };
+        var second = new FakeDBusSession
+        {
+            CallHandler = _ => Result<DBusValue>.Success(new DBusValue.Unsigned(2)),
+        };
+        var queue = new Queue<FakeDBusSession>([first, second]);
+        var created = 0;
+        using var notifier = new SessionBusNotifier(
+            "Core Test",
+            () =>
+            {
+                created++;
+                return queue.Count > 0 ? queue.Dequeue() : null;
+            },
+            TimeSpan.FromMilliseconds(40));
+
+        var timedOut = await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
+
+        Assert.True(timedOut.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusTimeout, timedOut.Error.Code);
+        Assert.True(first.Disposed);
+        Assert.Equal(0, first.ActiveSubscriptions);
+        Assert.Equal(2, first.DisposedSubscriptions);
+
+        var retried = await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
+        Assert.True(retried.IsSuccess);
+        Assert.Equal(2u, retried.Value);
+        Assert.Equal(2, created);
+        Assert.Single(second.Calls, call => call.Member == "Notify");
+    }
+
+    [Fact]
+    public async Task A_cancelled_notification_propagates_operation_cancelled_without_resetting_the_session()
+    {
+        var session = new FakeDBusSession
+        {
+            AsyncCallHandler = async (_, cancellationToken) =>
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+                return Result<DBusValue>.Success(new DBusValue.Unsigned(1));
+            },
+        };
+        using var notifier = new SessionBusNotifier("Core Test", () => session);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(30));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => notifier.NotifyAsync(
+            "Title",
+            "Body",
+            [],
+            cancellation.Token).AsTask());
+
+        Assert.False(session.Disposed);
+        Assert.Equal(2, session.ActiveSubscriptions);
+
+        session.AsyncCallHandler = null;
+        session.CallHandler = _ => Result<DBusValue>.Success(new DBusValue.Unsigned(3));
+        var retried = await notifier.NotifyAsync("Title", "Body", [], TestContext.Current.CancellationToken);
+        Assert.True(retried.IsSuccess);
+        Assert.Equal(3u, retried.Value);
+        Assert.Equal(2, session.Calls.Count(call => call.Member == "Notify"));
+    }
+
+    [Fact]
+    public async Task Notification_fields_are_single_line_sanitized_and_bounded()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = _ => Result<DBusValue>.Success(new DBusValue.Unsigned(1)),
+        };
+        using var notifier = new SessionBusNotifier(
+            string.Concat("Core\nTest\u202E", new string('a', 150)),
+            () => session);
+
+        var result = await notifier.NotifyAsync(
+            new NotificationRequest(
+                string.Concat("Ti\ntle\u202E", new string('t', 300)),
+                string.Concat("Bo\rdy\t", new string('b', 5_000)),
+                [
+                    new NotificationAction(
+                        string.Concat("dis\nconnect", new string('i', 80)),
+                        string.Concat("Dis\tconnect", new string('l', 150))),
+                ]),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var call = Assert.Single(session.Calls);
+        var applicationName = Assert.IsType<DBusValue.Text>(call.Arguments[0]).Value;
+        var title = Assert.IsType<DBusValue.Text>(call.Arguments[3]).Value;
+        var body = Assert.IsType<DBusValue.Text>(call.Arguments[4]).Value;
+        var actions = Assert.IsType<DBusValue.TextArray>(call.Arguments[5]).Values;
+
+        AssertSafeText(applicationName, 128);
+        Assert.StartsWith("Core\\nTest\\u202E", applicationName, StringComparison.Ordinal);
+        AssertSafeText(title, 256);
+        Assert.StartsWith("Ti\\ntle\\u202E", title, StringComparison.Ordinal);
+        AssertSafeText(body, 4_096);
+        Assert.StartsWith("Bo\\rdy\\t", body, StringComparison.Ordinal);
+        Assert.Equal(4, actions.Count);
+        Assert.Equal(NotificationAction.DefaultId, actions[0]);
+        AssertSafeText(actions[2], 64);
+        Assert.StartsWith("dis\\nconnect", actions[2], StringComparison.Ordinal);
+        AssertSafeText(actions[3], 128);
+        Assert.StartsWith("Dis\\tconnect", actions[3], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Malformed_availability_replies_fail_as_dbus_failed()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = _ => Result<DBusValue>.Success(new DBusValue.Text("not a boolean")),
+        };
+        using var notifier = new SessionBusNotifier("Core Test", () => session);
+
+        var result = await notifier.IsAvailableAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusFailed, result.Error.Code);
+        Assert.False(session.Disposed);
+    }
+
+    [Fact]
+    public async Task Closing_a_notification_reports_failures_and_resets_an_unhealthy_session()
+    {
+        var first = new FakeDBusSession
+        {
+            CallHandler = _ => Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusTimeout, "timed out")),
+        };
+        var second = new FakeDBusSession
+        {
+            CallHandler = _ => Result<DBusValue>.Success(new DBusValue.Empty()),
+        };
+        var queue = new Queue<FakeDBusSession>([first, second]);
+        var created = 0;
+        using var notifier = new SessionBusNotifier(
+            "Core Test",
+            () =>
+            {
+                created++;
+                return queue.Count > 0 ? queue.Dequeue() : null;
+            });
+
+        var failed = await notifier.CloseNotificationAsync(42, TestContext.Current.CancellationToken);
+
+        Assert.True(failed.IsFailure);
+        Assert.Equal(CoreErrorCodes.DbusTimeout, failed.Error.Code);
+        Assert.True(first.Disposed);
+
+        var closed = await notifier.CloseNotificationAsync(42, TestContext.Current.CancellationToken);
+        Assert.True(closed.IsSuccess);
+        Assert.Equal(2, created);
+        Assert.Single(second.Calls, call => call.Member == "CloseNotification");
     }
 
     [Fact]

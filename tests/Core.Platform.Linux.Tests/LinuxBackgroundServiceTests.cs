@@ -186,6 +186,50 @@ public sealed class LinuxBackgroundServiceTests
     }
 
     [Fact]
+    public async Task Request_background_sanitizes_and_bounds_the_parent_window()
+    {
+        var session = new FakeDBusSession();
+        session.CallHandler = call =>
+        {
+            if (call.Member == "RequestBackground")
+            {
+                session.Emit(
+                    "org.freedesktop.portal.Request",
+                    "Response",
+                    new DBusValue.Structure(
+                    [
+                        new DBusValue.Unsigned(0),
+                        new DBusValue.Dictionary(new Dictionary<string, DBusValue>(StringComparer.Ordinal)
+                        {
+                            ["background"] = new DBusValue.Flag(true),
+                        }),
+                    ]));
+                return Result<DBusValue>.Success(
+                    new DBusValue.Path("/org/freedesktop/portal/desktop/request/1_42/token"));
+            }
+
+            return Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusFailed, "unexpected call"));
+        };
+        using var service = new LinuxBackgroundService(() => session);
+        var parent = string.Concat("way\nland\t", new string('p', 150), "\u202E");
+
+        var result = await service.RequestBackgroundAsync(
+            new BackgroundRequest("reason", ParentWindow: parent, HandleToken: "token"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var call = Assert.Single(session.Calls);
+        var forwarded = Assert.IsType<DBusValue.Text>(call.Arguments[0]).Value;
+        Assert.InRange(forwarded.Length, 1, 128);
+        Assert.StartsWith("way land p", forwarded, StringComparison.Ordinal);
+        Assert.DoesNotContain(forwarded, character =>
+            char.IsControl(character) ||
+            character is '\u2028' or '\u2029' ||
+            character is >= '\u202A' and <= '\u202E' ||
+            character is >= '\u2066' and <= '\u2069');
+    }
+
+    [Fact]
     public async Task Request_background_generates_a_valid_token_and_omits_false_autostart()
     {
         var session = new FakeDBusSession();
@@ -281,13 +325,42 @@ public sealed class LinuxBackgroundServiceTests
     }
 
     [Fact]
-    public async Task Request_background_times_out_as_an_expected_failure()
+    public async Task Request_background_times_out_resets_the_session_and_retries()
     {
-        var session = new FakeDBusSession
+        var first = new FakeDBusSession
         {
-            CallHandler = call => Result<DBusValue>.Success(new DBusValue.Path("/org/freedesktop/portal/desktop/request/1_42/token")),
+            CallHandler = _ => Result<DBusValue>.Success(
+                new DBusValue.Path("/org/freedesktop/portal/desktop/request/1_42/token")),
         };
-        using var service = new LinuxBackgroundService(() => session);
+        var second = new FakeDBusSession();
+        second.CallHandler = call =>
+        {
+            if (call.Member == "RequestBackground")
+            {
+                second.Emit(
+                    "org.freedesktop.portal.Request",
+                    "Response",
+                    new DBusValue.Structure(
+                    [
+                        new DBusValue.Unsigned(0),
+                        new DBusValue.Dictionary(new Dictionary<string, DBusValue>(StringComparer.Ordinal)
+                        {
+                            ["background"] = new DBusValue.Flag(true),
+                        }),
+                    ]));
+                return Result<DBusValue>.Success(
+                    new DBusValue.Path("/org/freedesktop/portal/desktop/request/1_42/token"));
+            }
+
+            return Result<DBusValue>.Failure(new CoreError(CoreErrorCodes.DbusFailed, "unexpected call"));
+        };
+        var queue = new Queue<FakeDBusSession>([first, second]);
+        var created = 0;
+        using var service = new LinuxBackgroundService(() =>
+        {
+            created++;
+            return queue.Count > 0 ? queue.Dequeue() : null;
+        });
 
         var result = await service.RequestBackgroundAsync(
             new BackgroundRequest(
@@ -298,6 +371,36 @@ public sealed class LinuxBackgroundServiceTests
 
         Assert.True(result.IsFailure);
         Assert.Equal(CoreErrorCodes.DbusTimeout, result.Error.Code);
+        Assert.True(first.Disposed);
+        Assert.Equal(0, first.ActiveSubscriptions);
+        Assert.Equal(1, first.DisposedSubscriptions);
+        Assert.Equal(1, created);
+
+        var retried = await service.RequestBackgroundAsync(
+            new BackgroundRequest("reason", HandleToken: "token"),
+            TestContext.Current.CancellationToken);
+        Assert.True(retried.IsSuccess);
+        Assert.Equal(2, created);
+        Assert.Single(second.Calls, call => call.Member == "RequestBackground");
+    }
+
+    [Fact]
+    public async Task Request_background_propagates_caller_cancellation_and_disposes_the_subscription()
+    {
+        var session = new FakeDBusSession
+        {
+            CallHandler = _ => Result<DBusValue>.Success(
+                new DBusValue.Path("/org/freedesktop/portal/desktop/request/1_42/token")),
+        };
+        using var service = new LinuxBackgroundService(() => session);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(30));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.RequestBackgroundAsync(
+            new BackgroundRequest("reason", HandleToken: "token"),
+            cancellation.Token).AsTask());
+
+        Assert.False(session.Disposed);
+        Assert.Equal(0, session.ActiveSubscriptions);
         Assert.Equal(1, session.DisposedSubscriptions);
     }
 
@@ -633,6 +736,13 @@ public sealed class LinuxBackgroundServiceTests
         Assert.True(capabilities.StatusSupported);
         Assert.True(capabilities.TrayAvailable);
         Assert.False(capabilities.NotificationsAvailable);
+        Assert.Equal(3, session.Calls.Count);
+        Assert.Equal(2, session.Calls.Count(call => call.Member == "NameHasOwner"));
+        var versionCall = Assert.Single(session.Calls, call => call.Member == "Get");
+        Assert.Equal("org.freedesktop.DBus.Properties", versionCall.Interface);
+        Assert.DoesNotContain(
+            session.Calls,
+            call => call.Member is "RequestBackground" or "SetStatus" or "CloseNotification" or "Notify");
 
         var v1 = new FakeDBusSession
         {
@@ -648,6 +758,10 @@ public sealed class LinuxBackgroundServiceTests
         Assert.True(v1Result.Value.BackgroundSupported);
         Assert.True(v1Result.Value.AutostartSupported);
         Assert.False(v1Result.Value.StatusSupported);
+        Assert.Equal(3, v1.Calls.Count);
+        Assert.DoesNotContain(
+            v1.Calls,
+            call => call.Member is "RequestBackground" or "SetStatus" or "CloseNotification" or "Notify");
 
         using var unavailable = new LinuxBackgroundService(() => null);
         var missing = await unavailable.GetCapabilitiesAsync(TestContext.Current.CancellationToken);

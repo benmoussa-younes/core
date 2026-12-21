@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using Avalonia.Platform;
+using Core.UI.Chrome;
 using Core.UI.Platform;
 
 namespace Core.UI.Tests;
 
+[Collection("headless")]
 public sealed class PortalWindowIdentityTests
 {
     [Fact]
@@ -13,6 +15,25 @@ public sealed class PortalWindowIdentityTests
     {
         Assert.Equal("x11:1A2B", PortalWindowIdentity.FromHandle(new FakeHandle(0x1A2B, "XID")));
         Assert.Equal("x11:1A2B", PortalWindowIdentity.FromHandle(new FakeHandle(0x1A2B, "xid")));
+    }
+
+    [Fact]
+    public async Task From_window_rejects_null_and_uses_the_platform_handle()
+    {
+        Assert.Throws<ArgumentNullException>(() => PortalWindowIdentity.FromWindow(null!));
+
+        await Headless.Dispatch(() =>
+        {
+            var window = new CoreWindow(new FakeTrayService());
+            try
+            {
+                Assert.Equal(string.Empty, PortalWindowIdentity.FromWindow(window));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
     }
 
     [Fact]

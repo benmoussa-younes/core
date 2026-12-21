@@ -679,16 +679,68 @@ public sealed class CoreHostTests : IDisposable
             var status = await plain.Background.SetStatusAsync("Ready", TestContext.Current.CancellationToken);
             Assert.True(status.IsFailure);
             Assert.Equal(CoreErrorCodes.BackgroundUnavailable, status.Error.Code);
+            var clear = await plain.Background.ClearStatusAsync(TestContext.Current.CancellationToken);
+            Assert.True(clear.IsFailure);
+            Assert.Equal(CoreErrorCodes.BackgroundUnavailable, clear.Error.Code);
             var request = await plain.Background.RequestBackgroundAsync(
                 new BackgroundRequest("reason"),
                 TestContext.Current.CancellationToken);
             Assert.True(request.IsFailure);
             Assert.Equal(CoreErrorCodes.BackgroundUnavailable, request.Error.Code);
+            var capabilities = await plain.Background.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+            Assert.True(capabilities.IsSuccess);
+            Assert.False(capabilities.Value.PortalAvailable);
+            Assert.False(capabilities.Value.StatusSupported);
+            Assert.False(capabilities.Value.TrayAvailable);
+            var refresh = await plain.Background.RefreshTrayAvailabilityAsync(TestContext.Current.CancellationToken);
+            Assert.True(refresh.IsFailure);
+            Assert.Equal(CoreErrorCodes.BackgroundUnavailable, refresh.Error.Code);
             plain.CreateWindow();
             plain.Background.ShowTray("Core", new CommandSet([new AppCommand("quit", "Quit")]));
             var icons = TrayIcon.GetIcons(Application.Current!);
             Assert.True(icons is null || icons.Count == 0);
             await plain.ShutdownAsync();
+            var afterShutdown = await plain.Background.ClearStatusAsync(TestContext.Current.CancellationToken);
+            Assert.True(afterShutdown.IsFailure);
+            Assert.Equal(CoreErrorCodes.BackgroundUnavailable, afterShutdown.Error.Code);
+        });
+    }
+
+    [Fact]
+    public async Task The_background_notifications_degrade_without_an_actionable_notifier()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var plainNotifier = new FakePlainNotifier();
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(
+                new FakeBackgroundService(),
+                plainNotifier))).Value;
+            Assert.IsNotAssignableFrom<IActionableNotifier>(host.Notifier);
+
+            var sent = await host.Background.NotifyAsync(
+                new NotificationRequest("Title", "Body"),
+                TestContext.Current.CancellationToken);
+            var closed = await host.Background.CloseNotificationAsync(
+                1,
+                TestContext.Current.CancellationToken);
+
+            Assert.True(sent.IsFailure);
+            Assert.Equal(CoreErrorCodes.NotificationUnavailable, sent.Error.Code);
+            Assert.True(closed.IsFailure);
+            Assert.Equal(CoreErrorCodes.NotificationUnavailable, closed.Error.Code);
+
+            await host.ShutdownAsync();
+
+            var afterSend = await host.Background.NotifyAsync(
+                new NotificationRequest("Title", "Body"),
+                TestContext.Current.CancellationToken);
+            var afterClose = await host.Background.CloseNotificationAsync(
+                1,
+                TestContext.Current.CancellationToken);
+            Assert.True(afterSend.IsFailure);
+            Assert.Equal(CoreErrorCodes.BackgroundUnavailable, afterSend.Error.Code);
+            Assert.True(afterClose.IsFailure);
+            Assert.Equal(CoreErrorCodes.BackgroundUnavailable, afterClose.Error.Code);
         });
     }
 
