@@ -114,6 +114,7 @@ function reset_fixture() -> boolean {
     made = git(["config", "user.email", "test@example.invalid"]) and made
     made = git(["config", "user.name", "lint-comments test"]) and made
     made = git(["config", "commit.gpgsign", "false"]) and made
+    made = git(["config", "core.hooksPath", "/dev/null"]) and made
     made = git(["add", "."]) and made
     made = git(["commit", "-q", "-m", "base"]) and made
     return made
