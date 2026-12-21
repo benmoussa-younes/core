@@ -13,17 +13,34 @@ namespace Core.UI.Tray;
 public sealed class TrayService : ITrayService, IDisposable
 {
     private readonly WindowIcon? _icon;
+    private readonly Func<bool>? _availabilityProbe;
     private Action<string> _activated;
     private TrayIcon? _tray;
     private IReadOnlyList<AppCommand>? _rendered;
+    private bool? _available;
     private int _disposed;
 
-    public TrayService(WindowIcon? icon, Action<string> activated)
+    public TrayService(WindowIcon? icon, Action<string> activated, Func<bool>? isAvailable = null)
     {
         ArgumentNullException.ThrowIfNull(activated);
 
         _icon = icon;
         _activated = activated;
+        _availabilityProbe = isAvailable;
+    }
+
+    public bool IsAvailable
+    {
+        get
+        {
+            if (_availabilityProbe is null)
+            {
+                return true;
+            }
+
+            _available ??= _availabilityProbe();
+            return _available.Value;
+        }
     }
 
     public Action<string> Activated
@@ -42,6 +59,11 @@ public sealed class TrayService : ITrayService, IDisposable
         ArgumentNullException.ThrowIfNull(toolTip);
         ArgumentNullException.ThrowIfNull(menu);
         UiServices.Dispatcher.VerifyAccess();
+
+        if (!IsAvailable)
+        {
+            return;
+        }
 
         var tray = _tray ??= new TrayIcon();
 

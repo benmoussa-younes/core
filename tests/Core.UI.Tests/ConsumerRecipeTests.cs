@@ -113,6 +113,59 @@ public sealed class ConsumerRecipeTests
     }
 
     [Fact]
+    public async Task The_background_recipe_opts_in_and_uses_the_host_port()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var root = Path.Combine(
+                Path.GetTempPath(),
+                string.Concat("core-bg-recipe-", Guid.NewGuid().ToString("N")));
+            Directory.CreateDirectory(root);
+
+            try
+            {
+                var background = new FakeBackgroundService { TrayAvailable = false };
+                var environment = new XdgEnvironment(
+                    root,
+                    Path.Combine(root, "config"),
+                    Path.Combine(root, "state"),
+                    Path.Combine(root, "data"),
+                    Path.Combine(root, "cache"),
+                    Path.Combine(root, "run"),
+                    null,
+                    null);
+                var platform = new CorePlatform(
+                    new XdgPathResolver(environment),
+                    new FakeBackgroundHostServices(background, new FakeActionableNotifier()));
+                var host = CoreHost.Create(new CoreHostOptions(
+                    "core",
+                    "background-recipe",
+                    SingleInstance: false,
+                    Platform: platform,
+                    CloseBehavior: CloseBehavior.Background)).Value;
+                var window = host.CreateWindow();
+                window.Show();
+                window.RequestClose();
+
+                Assert.Equal(CloseBehavior.Background, window.CloseBehavior);
+                Assert.False(window.Tray.IsAvailable);
+                Assert.False(window.IsVisible);
+                Assert.Same(background, host.Background);
+                Assert.True((await host.Background!.SetStatusAsync(
+                    "Ready",
+                    TestContext.Current.CancellationToken)).IsSuccess);
+                Assert.Equal(["Ready"], background.StatusMessages);
+
+                await host.ShutdownAsync();
+            }
+            finally
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        });
+    }
+
+    [Fact]
     public void The_theme_recipe_names_the_shipped_includes()
     {
         var repositoryRoot = FindRepositoryRoot();

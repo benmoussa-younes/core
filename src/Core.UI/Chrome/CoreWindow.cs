@@ -233,6 +233,8 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
 
     public event Func<ValueTask>? QuitRequested;
 
+    public event Action? BackgroundRequested;
+
     public Func<ValueTask<bool>>? ConfirmClose { get; set; }
 
     public Func<ValueTask<bool>>? ConfirmQuit { get; set; }
@@ -754,9 +756,9 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
 
     internal void RequestClose()
     {
-        if (CloseBehavior == CloseBehavior.HideToTray)
+        if (CloseBehavior == CloseBehavior.Background)
         {
-            Hide();
+            EnterBackground();
             return;
         }
 
@@ -770,13 +772,13 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
             return;
         }
 
-        if (CloseBehavior == CloseBehavior.HideToTray
+        if (CloseBehavior == CloseBehavior.Background
             && !e.IsProgrammatic
             && e.CloseReason is not WindowCloseReason.ApplicationShutdown
                 and not WindowCloseReason.OSShutdown)
         {
             e.Cancel = true;
-            Hide();
+            EnterBackground();
             return;
         }
 
@@ -786,6 +788,12 @@ public class CoreWindow : Window, IApplicationHost, INavigationHost, IDisposable
         {
             _ = CloseWithShutdownAsync(ConfirmClose);
         }
+    }
+
+    private void EnterBackground()
+    {
+        Hide();
+        BackgroundRequested?.Invoke();
     }
 
     private async Task CloseWithShutdownAsync(Func<ValueTask<bool>>? confirm)

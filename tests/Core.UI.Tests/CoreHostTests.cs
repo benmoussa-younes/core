@@ -3,8 +3,12 @@
 
 using System.Text;
 using Avalonia;
+using Avalonia.Controls;
 using Core.UI.Hosting;
 using Core.Diagnostics;
+using Core.Mvp.Presentation;
+using Core.Mvp.Services;
+using Core.Notifications;
 using Core.Platform.Linux;
 using Core.Platform;
 using Core.Primitives;
@@ -461,6 +465,167 @@ public sealed class CoreHostTests : IDisposable
     }
 
     [Fact]
+    public async Task Background_close_hides_the_window_keeps_the_host_alive_and_raises_the_event()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var background = new FakeBackgroundService();
+            var host = CreateHost(
+                platform: FakePlatform(new FakeBackgroundHostServices(background)),
+                closeBehavior: CloseBehavior.Background).Value;
+            var window = host.CreateWindow();
+            var requested = false;
+            window.BackgroundRequested += () => requested = true;
+            window.Show();
+
+            window.RequestClose();
+
+            Assert.False(window.IsVisible);
+            Assert.True(requested);
+            Assert.False(host.Stopping.IsCancellationRequested);
+
+            await host.ShutdownAsync();
+            Assert.True(background.Disposed);
+        });
+    }
+
+    [Fact]
+    public async Task Activation_shows_a_hidden_window_and_raises_the_existing_events()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(new FakeBackgroundService())))
+                .Value;
+            var window = host.CreateWindow();
+            window.CloseBehavior = CloseBehavior.Background;
+            window.Show();
+            window.HideWindow();
+            var requested = false;
+            var activated = false;
+            host.ActivationRequested += () => requested = true;
+            host.Activated += _ => activated = true;
+
+            host.OnActivated(ReadOnlyMemory<byte>.Empty);
+
+            Assert.True(window.IsVisible);
+            Assert.True(requested);
+
+            window.HideWindow();
+            host.OnActivated(Encoding.UTF8.GetBytes("document.md"));
+
+            Assert.True(window.IsVisible);
+            Assert.True(activated);
+
+            await host.ShutdownAsync();
+        });
+    }
+
+    [Fact]
+    public async Task Tray_availability_follows_the_background_probe_and_no_ops_when_unavailable()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var unavailable = new FakeBackgroundService { TrayAvailable = false };
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(unavailable))).Value;
+            var window = host.CreateWindow();
+
+            Assert.False(window.Tray.IsAvailable);
+            window.Tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            var icons = TrayIcon.GetIcons(Application.Current!);
+            Assert.True(icons is null || icons.Count == 0);
+            await host.ShutdownAsync();
+
+            var available = new FakeBackgroundService { TrayAvailable = true };
+            var second = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(available))).Value;
+            var visible = second.CreateWindow();
+
+            Assert.True(visible.Tray.IsAvailable);
+            visible.Tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
+            await second.ShutdownAsync();
+            Assert.Empty(TrayIcon.GetIcons(Application.Current!)!);
+        });
+    }
+
+    [Fact]
+    public async Task The_host_exposes_the_background_status_update_and_degrades_without_the_port()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var background = new FakeBackgroundService();
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background))).Value;
+            Assert.Same(background, host.Background);
+            Assert.True((await host.Background!.SetStatusAsync("Ready", TestContext.Current.CancellationToken)).IsSuccess);
+            Assert.Equal(["Ready"], background.StatusMessages);
+            await host.ShutdownAsync();
+
+            var plain = CreateHost(platform: FakePlatform(new FakeHostServices(new FakeActionableNotifier()))).Value;
+            Assert.Null(plain.Background);
+            var window = plain.CreateWindow();
+            Assert.False(window.Tray.IsAvailable);
+            window.Tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            var icons = TrayIcon.GetIcons(Application.Current!);
+            Assert.True(icons is null || icons.Count == 0);
+            await plain.ShutdownAsync();
+        });
+    }
+
+    [Fact]
+    public async Task Host_options_default_to_quit_and_accept_background_opt_in()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var services = new FakeBackgroundHostServices(new FakeBackgroundService());
+            var platform = new XdgPathResolver(Environment());
+            var defaultHost = CoreHost.Create(new CoreHostOptions(
+                "core",
+                "default-close",
+                SingleInstance: false,
+                Platform: new CorePlatform(platform, services))).Value;
+            var defaultWindow = defaultHost.CreateWindow();
+            Assert.Equal(CloseBehavior.Quit, defaultWindow.CloseBehavior);
+            await defaultHost.ShutdownAsync();
+
+            var backgroundHost = CoreHost.Create(new CoreHostOptions(
+                "core",
+                "background-close",
+                SingleInstance: false,
+                Platform: new CorePlatform(platform, services),
+                CloseBehavior: CloseBehavior.Background)).Value;
+            var backgroundWindow = backgroundHost.CreateWindow();
+            Assert.Equal(CloseBehavior.Background, backgroundWindow.CloseBehavior);
+            await backgroundHost.ShutdownAsync();
+        });
+    }
+
+    [Fact]
+    public async Task Notification_default_action_shows_the_window_and_product_actions_are_forwarded()
+    {
+        await Headless.Dispatch(async () =>
+        {
+            var background = new FakeBackgroundService();
+            var notifier = new FakeActionableNotifier();
+            var host = CreateHost(platform: FakePlatform(new FakeBackgroundHostServices(background, notifier))).Value;
+            var window = host.CreateWindow();
+            window.Show();
+            window.HideWindow();
+            var events = new List<NotificationActionEvent>();
+            host.NotificationActionInvoked += events.Add;
+
+            notifier.Raise(new NotificationActionEvent(5, NotificationAction.DefaultId));
+
+            Assert.True(window.IsVisible);
+
+            notifier.Raise(new NotificationActionEvent(5, "disconnect"));
+
+            Assert.Equal([new NotificationActionEvent(5, "disconnect")], events);
+
+            await host.ShutdownAsync();
+            Assert.True(notifier.Disposed);
+        });
+    }
+
+    [Fact]
     public async Task Shutdown_restores_the_application_crash_handler()
     {
         await Headless.Dispatch(async () =>
@@ -478,14 +643,22 @@ public sealed class CoreHostTests : IDisposable
         });
     }
 
-    private Result<CoreHost> CreateHost(string application = "host-test", bool singleInstance = false) =>
+    private Result<CoreHost> CreateHost(
+        string application = "host-test",
+        bool singleInstance = false,
+        CorePlatform? platform = null,
+        CloseBehavior closeBehavior = CloseBehavior.Quit) =>
         CoreHost.Create(new CoreHostOptions(
             "core",
             application,
             SingleInstance: singleInstance,
-            Platform: Platform()));
+            Platform: platform ?? Platform(),
+            CloseBehavior: closeBehavior));
 
     private CorePlatform Platform() => LinuxPlatform.Create(new XdgPathResolver(Environment()));
+
+    private CorePlatform FakePlatform(ICoreHostServices services) =>
+        new(new XdgPathResolver(Environment()), services);
 
     private static CorePlatform Platform(XdgEnvironment environment) =>
         LinuxPlatform.Create(new XdgPathResolver(environment));

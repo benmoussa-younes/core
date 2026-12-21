@@ -171,6 +171,36 @@ public sealed class TrayServiceTests
     }
 
     [Fact]
+    public async Task An_unavailable_tray_is_a_safe_noop()
+    {
+        await Headless.Dispatch(() =>
+        {
+            using var tray = new TrayService(null, _ => { }, () => false);
+
+            Assert.False(tray.IsAvailable);
+            tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+            tray.Hide();
+
+            var icons = TrayIcon.GetIcons(Application.Current!);
+            Assert.True(icons is null || icons.Count == 0);
+        });
+    }
+
+    [Fact]
+    public async Task An_available_probe_keeps_the_tray_working()
+    {
+        await Headless.Dispatch(() =>
+        {
+            using var tray = new TrayService(null, _ => { }, () => true);
+
+            Assert.True(tray.IsAvailable);
+            tray.Show("Core", new CommandSet([new AppCommand("quit", "Quit")]));
+
+            Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
+        });
+    }
+
+    [Fact]
     public async Task Show_reuses_the_menu_when_the_commands_are_unchanged()
     {
         await Headless.Dispatch(() =>

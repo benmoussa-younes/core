@@ -8,6 +8,7 @@ using Core.UI.Chrome;
 using Core.UI.Tray;
 using Core.Diagnostics;
 using Core.Execution;
+using Core.Mvp.Services;
 using Core.Notifications;
 using Core.Paths;
 using Core.Platform;
@@ -23,6 +24,9 @@ public sealed class CoreHost : IAsyncDisposable
     private readonly IProcessRunner _processes;
     private readonly ISystemLinkLauncher _links;
     private readonly ISystemNotifier _notifier;
+    private readonly IBackgroundService? _background;
+    private readonly IActionableNotifier? _actionableNotifier;
+    private readonly CloseBehavior _closeBehavior;
     private readonly CancellationTokenSource _stopping = new();
     private readonly object _shutdownGate = new();
     private TrayService? _tray;
@@ -39,7 +43,9 @@ public sealed class CoreHost : IAsyncDisposable
         ISingleInstance? singleInstance,
         IProcessRunner processes,
         ISystemLinkLauncher links,
-        ISystemNotifier notifier)
+        ISystemNotifier notifier,
+        IBackgroundService? background,
+        CloseBehavior closeBehavior)
     {
         Paths = diagnostics.Paths;
         _diagnostics = diagnostics;
@@ -47,6 +53,14 @@ public sealed class CoreHost : IAsyncDisposable
         _processes = processes;
         _links = links;
         _notifier = notifier;
+        _background = background;
+        _closeBehavior = closeBehavior;
+        _actionableNotifier = notifier as IActionableNotifier;
+
+        if (_actionableNotifier is not null)
+        {
+            _actionableNotifier.ActionInvoked += OnNotificationActionInvoked;
+        }
 
         if (singleInstance is not null)
         {
@@ -68,6 +82,8 @@ public sealed class CoreHost : IAsyncDisposable
 
     public ISystemNotifier Notifier => _notifier;
 
+    public IBackgroundService? Background => _background;
+
     public ISingleInstance? SingleInstance => _singleInstance;
 
     public CancellationToken Stopping => _stopping.Token;
@@ -80,6 +96,8 @@ public sealed class CoreHost : IAsyncDisposable
     public event Action<byte[]>? Activated;
 
     public event Action<string>? TrayCommandInvoked;
+
+    public event Action<NotificationActionEvent>? NotificationActionInvoked;
 
     public event Func<ValueTask>? QuitRequested;
 
@@ -149,7 +167,9 @@ public sealed class CoreHost : IAsyncDisposable
                 singleInstance,
                 services.Processes,
                 services.Links,
-                services.CreateNotifier(options.Application)));
+                services.CreateNotifier(options.Application),
+                options.Platform.Background,
+                options.CloseBehavior));
         }
         catch (ArgumentException exception)
         {
@@ -213,8 +233,11 @@ public sealed class CoreHost : IAsyncDisposable
             throw new InvalidOperationException("The window has already been created.");
         }
 
-        _tray = new TrayService(trayIcon, id => DispatchToUi(() => TrayCommandInvoked?.Invoke(id)));
-        _window = new CoreWindow(_tray);
+        _tray = new TrayService(trayIcon, id => DispatchToUi(() => TrayCommandInvoked?.Invoke(id)), TrayAvailable);
+        _window = new CoreWindow(_tray)
+        {
+            CloseBehavior = _closeBehavior,
+        };
         _window.QuitRequested += ForwardQuitAsync;
         return _window;
     }
@@ -294,6 +317,11 @@ public sealed class CoreHost : IAsyncDisposable
         {
             Detach();
 
+            if (_actionableNotifier is not null)
+            {
+                _actionableNotifier.ActionInvoked -= OnNotificationActionInvoked;
+            }
+
             try
             {
                 _tray?.Dispose();
@@ -302,17 +330,34 @@ public sealed class CoreHost : IAsyncDisposable
             {
                 try
                 {
-                    _singleInstance?.Dispose();
+                    if (_notifier is IDisposable disposableNotifier)
+                    {
+                        disposableNotifier.Dispose();
+                    }
                 }
                 finally
                 {
                     try
                     {
-                        _diagnostics.Dispose();
+                        _background?.Dispose();
                     }
                     finally
                     {
-                        _stopping.Dispose();
+                        try
+                        {
+                            _singleInstance?.Dispose();
+                        }
+                        finally
+                        {
+                            try
+                            {
+                                _diagnostics.Dispose();
+                            }
+                            finally
+                            {
+                                _stopping.Dispose();
+                            }
+                        }
                     }
                 }
             }
@@ -336,7 +381,16 @@ public sealed class CoreHost : IAsyncDisposable
             return;
         }
 
-        DispatchToUi(() => Raise(copy));
+        DispatchToUi(() =>
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
+            _window?.ShowWindow();
+            Raise(copy);
+        });
 
         void Raise(byte[] bytes)
         {
@@ -353,6 +407,49 @@ public sealed class CoreHost : IAsyncDisposable
 
             Activated?.Invoke(bytes);
         }
+    }
+
+    private bool TrayAvailable()
+    {
+        if (_background is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            var result = _background.IsTrayAvailableAsync().AsTask().GetAwaiter().GetResult();
+            return result.IsSuccess && result.Value;
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or ObjectDisposedException or TimeoutException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private void OnNotificationActionInvoked(NotificationActionEvent action)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        DispatchToUi(() =>
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
+            if (string.Equals(action.Action, NotificationAction.DefaultId, StringComparison.Ordinal))
+            {
+                _window?.ShowWindow();
+                return;
+            }
+
+            NotificationActionInvoked?.Invoke(action);
+        });
     }
 
     private void Detach()
