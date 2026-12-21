@@ -4,6 +4,7 @@
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
+using Core.UI.Adwaita;
 
 namespace Core.UI.Hosting;
 
@@ -12,9 +13,34 @@ internal static class VerdantFluentTheme
     public static FluentTheme Create()
     {
         var theme = new FluentTheme();
-        theme.Palettes.Add(ThemeVariant.Light, Light());
-        theme.Palettes.Add(ThemeVariant.Dark, Dark());
+        var light = Light();
+        var dark = Dark();
+        theme.Palettes.Add(ThemeVariant.Light, light);
+        theme.Palettes.Add(ThemeVariant.Dark, dark);
+        Apply(theme, AccentTone.ForLight(AccentTone.DefaultLightAccent), AccentTone.ForDark(AccentTone.DefaultDarkAccent));
         return theme;
+    }
+
+    public static void Apply(FluentTheme? theme, AccentTones light, AccentTones dark)
+    {
+        if (theme is null)
+        {
+            return;
+        }
+
+        if (theme.Palettes.TryGetValue(ThemeVariant.Light, out var lightPalette))
+        {
+            lightPalette.Accent = light.Accent;
+            lightPalette.ListLow = light.Wash;
+            lightPalette.ListMedium = light.Selection;
+        }
+
+        if (theme.Palettes.TryGetValue(ThemeVariant.Dark, out var darkPalette))
+        {
+            darkPalette.Accent = dark.Accent;
+            darkPalette.ListLow = dark.Wash;
+            darkPalette.ListMedium = dark.Selection;
+        }
     }
 
     private static ColorPaletteResources Light() => new()

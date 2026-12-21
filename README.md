@@ -11,7 +11,9 @@ Avalonia shell.
   data and a single themable Avalonia shell (`Core.UI`), so each product owns
   its domain instead of its own tokens, fonts and control styles.
 - Every consumer gets the shared Light/Dark theme by default, including the
-  Verdant Signal palette.
+  Verdant Signal palette. The six catalog accents derive their Light and Dark
+  tokens and Fluent palettes dynamically; the default emerald pair stays
+  `#047857` Light and `#6FC7A6` Dark.
 - Source-only: a product references the projects it needs from a sibling
   checkout or a pinned submodule; no NuGet package is published.
 - The projects are `Core`, `Core.Platform`, `Core.Platform.Linux`, `Core.IO`,

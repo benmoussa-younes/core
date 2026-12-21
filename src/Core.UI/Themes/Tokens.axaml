@@ -19,8 +19,8 @@
             <SolidColorBrush x:Key="AccentWashBrush" Color="#ECF4F0" />
             <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="FocusBrush" Color="#047857" />
-            <SolidColorBrush x:Key="HoverBrush" Color="#E0EFE9" />
-            <SolidColorBrush x:Key="SelectionBrush" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="HoverBrush" Color="#E1EEE9" />
+            <SolidColorBrush x:Key="SelectionBrush" Color="#C5DFD6" />
             <SolidColorBrush x:Key="WarnBrush" Color="#9A5B00" />
             <SolidColorBrush x:Key="WarnWashBrush" Color="#FDF3E3" />
             <SolidColorBrush x:Key="DangerBrush" Color="#B3261E" />
@@ -30,7 +30,7 @@
             <SolidColorBrush x:Key="SuccessWashBrush" Color="#ECF4F0" />
             <SolidColorBrush x:Key="CodeBgBrush" Color="#0F1F1B" />
             <SolidColorBrush x:Key="CodeInkBrush" Color="#D9EDE5" />
-            <SolidColorBrush x:Key="CodeAccentBrush" Color="#7ECCAE" />
+            <SolidColorBrush x:Key="CodeAccentBrush" Color="#6FC7A6" />
             <SolidColorBrush x:Key="InlineBgBrush" Color="#E7EEEA" />
             <SolidColorBrush x:Key="ScrimBrush" Color="#8C14201C" />
             <SolidColorBrush x:Key="ScrimForegroundBrush" Color="#FBFCFA" />
@@ -50,14 +50,14 @@
             <SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="AccentTextBrush" Color="#065F46" />
             <SolidColorBrush x:Key="HighlightBrush" Color="#ECF4F0" />
-            <SolidColorBrush x:Key="SelectedBrush" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="SelectedBrush" Color="#C5DFD6" />
             <SolidColorBrush x:Key="ErrorBrush" Color="#B3261E" />
             <SolidColorBrush x:Key="DestructiveBrush" Color="#B3261E" />
             <SolidColorBrush x:Key="WarningBrush" Color="#9A5B00" />
 
             <SolidColorBrush x:Key="DatePickerButtonBackground" Color="#ECF4F0" />
-            <SolidColorBrush x:Key="DatePickerButtonBackgroundPointerOver" Color="#E0EFE9" />
-            <SolidColorBrush x:Key="DatePickerButtonBackgroundPressed" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="DatePickerButtonBackgroundPointerOver" Color="#E1EEE9" />
+            <SolidColorBrush x:Key="DatePickerButtonBackgroundPressed" Color="#C5DFD6" />
             <SolidColorBrush x:Key="DatePickerButtonBackgroundDisabled" Color="#F7F8F6" />
             <SolidColorBrush x:Key="DatePickerButtonBorderBrush" Color="#D5DDD9" />
             <SolidColorBrush x:Key="DatePickerButtonBorderBrushPointerOver" Color="#7D8D86" />
@@ -71,10 +71,10 @@
             <SolidColorBrush x:Key="DatePickerSpacerFillDisabled" Color="#D5DDD9" />
             <SolidColorBrush x:Key="DatePickerFlyoutPresenterBackground" Color="#FBFCFA" />
             <SolidColorBrush x:Key="DatePickerFlyoutPresenterBorderBrush" Color="#D5DDD9" />
-            <SolidColorBrush x:Key="DatePickerFlyoutPresenterHighlightFill" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="DatePickerFlyoutPresenterHighlightFill" Color="#C5DFD6" />
             <SolidColorBrush x:Key="TimePickerButtonBackground" Color="#ECF4F0" />
-            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver" Color="#E0EFE9" />
-            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver" Color="#E1EEE9" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed" Color="#C5DFD6" />
             <SolidColorBrush x:Key="TimePickerButtonBackgroundDisabled" Color="#F7F8F6" />
             <SolidColorBrush x:Key="TimePickerButtonBorderBrush" Color="#D5DDD9" />
             <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver" Color="#7D8D86" />
@@ -87,7 +87,7 @@
             <SolidColorBrush x:Key="TimePickerSpacerFill" Color="#D5DDD9" />
             <SolidColorBrush x:Key="TimePickerFlyoutPresenterBackground" Color="#FBFCFA" />
             <SolidColorBrush x:Key="TimePickerFlyoutPresenterBorderBrush" Color="#D5DDD9" />
-            <SolidColorBrush x:Key="TimePickerFlyoutPresenterHighlightFill" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="TimePickerFlyoutPresenterHighlightFill" Color="#C5DFD6" />
             <Color x:Key="ScrollBarThumbBackgroundColor">#7D8D86</Color>
             <Color x:Key="ScrollBarPanningThumbBackgroundColor">#7D8D86</Color>
             <SolidColorBrush x:Key="ScrollBarBackground" Color="Transparent" />
@@ -103,7 +103,7 @@
             <SolidColorBrush x:Key="ScrollBarBorderBrush" Color="Transparent" />
             <SolidColorBrush x:Key="ScrollBarButtonBackground" Color="Transparent" />
             <SolidColorBrush x:Key="ScrollBarButtonBackgroundPointerOver" Color="#ECF4F0" />
-            <SolidColorBrush x:Key="ScrollBarButtonBackgroundPressed" Color="#BFE6D4" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackgroundPressed" Color="#C5DFD6" />
             <SolidColorBrush x:Key="ScrollBarButtonBackgroundDisabled" Color="Transparent" />
             <SolidColorBrush x:Key="ScrollBarButtonBorderBrush" Color="Transparent" />
             <SolidColorBrush x:Key="ScrollBarButtonArrowForeground" Color="#4A5A54" />
@@ -124,11 +124,11 @@
             <SolidColorBrush x:Key="RuleStrongBrush" Color="#708A80" />
             <SolidColorBrush x:Key="AccentBrush" Color="#6FC7A6" />
             <SolidColorBrush x:Key="AccentStrongBrush" Color="#8BD6BA" />
-            <SolidColorBrush x:Key="AccentWashBrush" Color="#1F3A32" />
-            <SolidColorBrush x:Key="OnAccentBrush" Color="#06130F" />
+            <SolidColorBrush x:Key="AccentWashBrush" Color="#203930" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#000000" />
             <SolidColorBrush x:Key="FocusBrush" Color="#6FC7A6" />
-            <SolidColorBrush x:Key="HoverBrush" Color="#2F433B" />
-            <SolidColorBrush x:Key="SelectionBrush" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="HoverBrush" Color="#30433C" />
+            <SolidColorBrush x:Key="SelectionBrush" Color="#2B5948" />
             <SolidColorBrush x:Key="WarnBrush" Color="#D8A85E" />
             <SolidColorBrush x:Key="WarnWashBrush" Color="#3B2C18" />
             <SolidColorBrush x:Key="DangerBrush" Color="#F2A29B" />
@@ -138,7 +138,7 @@
             <SolidColorBrush x:Key="SuccessWashBrush" Color="#1F3F36" />
             <SolidColorBrush x:Key="CodeBgBrush" Color="#121F1B" />
             <SolidColorBrush x:Key="CodeInkBrush" Color="#DCE8E2" />
-            <SolidColorBrush x:Key="CodeAccentBrush" Color="#7ECCAE" />
+            <SolidColorBrush x:Key="CodeAccentBrush" Color="#6FC7A6" />
             <SolidColorBrush x:Key="InlineBgBrush" Color="#2A3B34" />
             <SolidColorBrush x:Key="ScrimBrush" Color="#B308120F" />
             <SolidColorBrush x:Key="ScrimForegroundBrush" Color="#DCE8E2" />
@@ -155,17 +155,17 @@
             <SolidColorBrush x:Key="RowNumberBrush" Color="#121F1B" />
             <SolidColorBrush x:Key="GridLineBrush" Color="#3A4F47" />
             <SolidColorBrush x:Key="PrimaryBrush" Color="#6FC7A6" />
-            <SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#06130F" />
+            <SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#000000" />
             <SolidColorBrush x:Key="AccentTextBrush" Color="#6FC7A6" />
-            <SolidColorBrush x:Key="HighlightBrush" Color="#1F3A32" />
-            <SolidColorBrush x:Key="SelectedBrush" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="HighlightBrush" Color="#203930" />
+            <SolidColorBrush x:Key="SelectedBrush" Color="#2B5948" />
             <SolidColorBrush x:Key="ErrorBrush" Color="#F2A29B" />
             <SolidColorBrush x:Key="DestructiveBrush" Color="#F2A29B" />
             <SolidColorBrush x:Key="WarningBrush" Color="#D8A85E" />
 
-            <SolidColorBrush x:Key="DatePickerButtonBackground" Color="#2A3B34" />
-            <SolidColorBrush x:Key="DatePickerButtonBackgroundPointerOver" Color="#2F433B" />
-            <SolidColorBrush x:Key="DatePickerButtonBackgroundPressed" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="DatePickerButtonBackground" Color="#203930" />
+            <SolidColorBrush x:Key="DatePickerButtonBackgroundPointerOver" Color="#30433C" />
+            <SolidColorBrush x:Key="DatePickerButtonBackgroundPressed" Color="#2B5948" />
             <SolidColorBrush x:Key="DatePickerButtonBackgroundDisabled" Color="#22302B" />
             <SolidColorBrush x:Key="DatePickerButtonBorderBrush" Color="#3A4F47" />
             <SolidColorBrush x:Key="DatePickerButtonBorderBrushPointerOver" Color="#708A80" />
@@ -179,10 +179,10 @@
             <SolidColorBrush x:Key="DatePickerSpacerFillDisabled" Color="#3A4F47" />
             <SolidColorBrush x:Key="DatePickerFlyoutPresenterBackground" Color="#2E4039" />
             <SolidColorBrush x:Key="DatePickerFlyoutPresenterBorderBrush" Color="#3A4F47" />
-            <SolidColorBrush x:Key="DatePickerFlyoutPresenterHighlightFill" Color="#2A5A4B" />
-            <SolidColorBrush x:Key="TimePickerButtonBackground" Color="#2A3B34" />
-            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver" Color="#2F433B" />
-            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="DatePickerFlyoutPresenterHighlightFill" Color="#2B5948" />
+            <SolidColorBrush x:Key="TimePickerButtonBackground" Color="#203930" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver" Color="#30433C" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed" Color="#2B5948" />
             <SolidColorBrush x:Key="TimePickerButtonBackgroundDisabled" Color="#22302B" />
             <SolidColorBrush x:Key="TimePickerButtonBorderBrush" Color="#3A4F47" />
             <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver" Color="#708A80" />
@@ -195,7 +195,7 @@
             <SolidColorBrush x:Key="TimePickerSpacerFill" Color="#3A4F47" />
             <SolidColorBrush x:Key="TimePickerFlyoutPresenterBackground" Color="#2E4039" />
             <SolidColorBrush x:Key="TimePickerFlyoutPresenterBorderBrush" Color="#3A4F47" />
-            <SolidColorBrush x:Key="TimePickerFlyoutPresenterHighlightFill" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="TimePickerFlyoutPresenterHighlightFill" Color="#2B5948" />
             <Color x:Key="ScrollBarThumbBackgroundColor">#708A80</Color>
             <Color x:Key="ScrollBarPanningThumbBackgroundColor">#708A80</Color>
             <SolidColorBrush x:Key="ScrollBarBackground" Color="Transparent" />
@@ -205,13 +205,13 @@
             <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="#3A4F47" />
             <SolidColorBrush x:Key="ScrollBarTrackFill" Color="Transparent" />
             <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="Transparent" />
-            <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#2A3B34" />
+            <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#203930" />
             <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="Transparent" />
             <SolidColorBrush x:Key="ScrollBarForeground" Color="#708A80" />
             <SolidColorBrush x:Key="ScrollBarBorderBrush" Color="Transparent" />
             <SolidColorBrush x:Key="ScrollBarButtonBackground" Color="Transparent" />
-            <SolidColorBrush x:Key="ScrollBarButtonBackgroundPointerOver" Color="#2A3B34" />
-            <SolidColorBrush x:Key="ScrollBarButtonBackgroundPressed" Color="#2A5A4B" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackgroundPointerOver" Color="#203930" />
+            <SolidColorBrush x:Key="ScrollBarButtonBackgroundPressed" Color="#2B5948" />
             <SolidColorBrush x:Key="ScrollBarButtonBackgroundDisabled" Color="Transparent" />
             <SolidColorBrush x:Key="ScrollBarButtonBorderBrush" Color="Transparent" />
             <SolidColorBrush x:Key="ScrollBarButtonArrowForeground" Color="#A6BAB2" />

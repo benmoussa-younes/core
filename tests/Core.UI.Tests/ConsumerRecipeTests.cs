@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Core.UI.Chrome;
 using Core.UI.Hosting;
 using Core.UI.Tray;
@@ -99,16 +101,25 @@ public sealed class ConsumerRecipeTests
     [Fact]
     public async Task The_application_recipe_builds_and_takes_the_brand_accent()
     {
-        var (name, accent) = await Headless.Dispatch(() =>
+        var values = await Headless.Dispatch(() =>
         {
             var application = new GreetingApp();
             application.SetAccent(Color.Parse("#10B981"));
 
-            return (application.Name, Assert.IsType<SolidColorBrush>(application.Resources["PrimaryBrush"]).Color);
+            return new
+            {
+                application.Name,
+                Light = Resolve(application, "PrimaryBrush", ThemeVariant.Light),
+                Dark = Resolve(application, "PrimaryBrush", ThemeVariant.Dark),
+                LightOn = Resolve(application, "PrimaryForegroundBrush", ThemeVariant.Light),
+                DarkOn = Resolve(application, "PrimaryForegroundBrush", ThemeVariant.Dark),
+            };
         });
 
-        Assert.Equal("core-recipe", name);
-        Assert.Equal(Color.Parse("#10B981"), accent);
+        Assert.Equal("core-recipe", values.Name);
+        Assert.NotEqual(values.Light, values.Dark);
+        Assert.True(Contrast(values.Light, values.LightOn) >= 4.5);
+        Assert.True(Contrast(values.Dark, values.DarkOn) >= 4.5);
         Assert.NotNull(CoreAppBuilder.Configure<GreetingApp>("core-recipe"));
     }
 
@@ -228,6 +239,35 @@ public sealed class ConsumerRecipeTests
         {
             Directory.Delete(directory, recursive: true);
         }
+    }
+
+    private static Color Resolve(Application application, string key, ThemeVariant variant)
+    {
+        if (application.TryFindResource(key, variant, out var value) && value is ISolidColorBrush brush)
+        {
+            return brush.Color;
+        }
+
+        throw new KeyNotFoundException(key);
+    }
+
+    private static double Contrast(Color first, Color second)
+    {
+        static double Linear(byte channel)
+        {
+            var value = channel / 255.0;
+            return value <= 0.04045
+                ? value / 12.92
+                : Math.Pow((value + 0.055) / 1.055, 2.4);
+        }
+
+        static double Luminance(Color color) =>
+            (0.2126 * Linear(color.R)) + (0.7152 * Linear(color.G)) + (0.0722 * Linear(color.B));
+
+        var firstLuminance = Luminance(first);
+        var secondLuminance = Luminance(second);
+        return (Math.Max(firstLuminance, secondLuminance) + 0.05)
+            / (Math.Min(firstLuminance, secondLuminance) + 0.05);
     }
 
     private static string FindRepositoryRoot()

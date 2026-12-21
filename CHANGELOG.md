@@ -8,8 +8,25 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- The six catalog accents (`AccentEmerald`, `AccentBlue`, `AccentViolet`,
+  `AccentAmber`, `AccentRose`, `AccentCyan`) each define Light and Dark anchor
+  colours and derive complete accent token sets: `AccentBrush`,
+  `AccentStrongBrush`, `AccentWashBrush`, `AccentTextBrush`, `OnAccentBrush`,
+  `FocusBrush`, `HoverBrush`, `SelectionBrush`, `SelectedBrush`,
+  `PrimaryBrush`, `PrimaryForegroundBrush`, picker/scrollbar/selection
+  surfaces and `CodeAccentBrush`. `OnAccent` and `PrimaryForegroundBrush` are
+  chosen by contrast to meet WCAG AA.
+
 ### Changed
 
+- `CoreApplication.ApplyAccent`/`SetAccent` and `AppearanceService` update
+  Light and Dark accent tokens and both Fluent palettes independently;
+  `AppearanceService.Apply` restores the default emerald pair when the stored
+  accent key is missing or unknown. The default remains Light `#047857`,
+  Dark `#6FC7A6`.
+- Avalonia packages updated to 12.2.2.
 - The legacy mark document and brand wording are removed from the README,
   showcase and third-party notes; the showcase uses the owner namespace.
 - The release workflow's publishing job requires the protected `release`

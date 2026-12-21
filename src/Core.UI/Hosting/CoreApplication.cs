@@ -137,7 +137,9 @@ public abstract class CoreApplication : Application
             throw new ArgumentException($"'{key}' is not in the accent palette.", nameof(key));
         }
 
-        SetAccent(ThemeResources.ResolveColor(key));
+        var light = AccentTone.ForLight(ThemeResources.ResolveColor(key, ThemeVariant.Light));
+        var dark = AccentTone.ForDark(ThemeResources.ResolveColor(key, ThemeVariant.Dark));
+        ApplyAccentTones(light, dark);
     }
 
     internal static ThemeVariant StartupVariant(PlatformThemeVariant? platformVariant) =>
@@ -162,26 +164,63 @@ public abstract class CoreApplication : Application
 
     public void SetAccent(Color accent)
     {
-        var onAccent = ContrastRatio(accent, Colors.Black) >= ContrastRatio(accent, Colors.White)
-            ? Colors.Black
-            : Colors.White;
-
-        Resources["PrimaryBrush"] = new SolidColorBrush(accent);
-        Resources["PrimaryForegroundBrush"] = new SolidColorBrush(onAccent);
-        Resources["AccentBrush"] = new SolidColorBrush(accent);
-        Resources["OnAccentBrush"] = new SolidColorBrush(onAccent);
-        Resources["FocusBrush"] = new SolidColorBrush(accent);
-        Resources["HoverBrush"] = new SolidColorBrush(Color.FromArgb(0x1A, accent.R, accent.G, accent.B));
-        Resources["SelectedBrush"] = new SolidColorBrush(Color.FromArgb(0x40, accent.R, accent.G, accent.B));
-
-        if (_fluentTheme is not null)
-        {
-            foreach (var palette in _fluentTheme.Palettes.Values)
-            {
-                palette.Accent = accent;
-            }
-        }
+        var light = AccentTone.ForLight(accent);
+        var dark = AccentTone.ForDark(accent);
+        ApplyAccentTones(light, dark);
     }
+
+    private void ApplyAccentTones(AccentTones light, AccentTones dark)
+    {
+        var lightResources = AccentResources(ThemeVariant.Light);
+        var darkResources = AccentResources(ThemeVariant.Dark);
+        ApplyAccentResources(lightResources, light, dark.Accent);
+        ApplyAccentResources(darkResources, dark, dark.Accent);
+        VerdantFluentTheme.Apply(_fluentTheme, light, dark);
+    }
+
+    private ResourceDictionary AccentResources(ThemeVariant variant)
+    {
+        if (Resources.ThemeDictionaries.TryGetValue(variant, out var provider) &&
+            provider is ResourceDictionary existing)
+        {
+            return existing;
+        }
+
+        var created = new ResourceDictionary();
+        Resources.ThemeDictionaries[variant] = created;
+        return created;
+    }
+
+    private static void ApplyAccentResources(ResourceDictionary resources, AccentTones tones, Color codeAccent)
+    {
+        SetBrush(resources, "AccentBrush", tones.Accent);
+        SetBrush(resources, "AccentStrongBrush", tones.Strong);
+        SetBrush(resources, "AccentWashBrush", tones.Wash);
+        SetBrush(resources, "OnAccentBrush", tones.OnAccent);
+        SetBrush(resources, "FocusBrush", tones.Accent);
+        SetBrush(resources, "HoverBrush", tones.Hover);
+        SetBrush(resources, "SelectionBrush", tones.Selection);
+        SetBrush(resources, "PrimaryBrush", tones.Accent);
+        SetBrush(resources, "PrimaryForegroundBrush", tones.OnAccent);
+        SetBrush(resources, "AccentTextBrush", tones.Text);
+        SetBrush(resources, "HighlightBrush", tones.Wash);
+        SetBrush(resources, "SelectedBrush", tones.Selection);
+        SetBrush(resources, "CodeAccentBrush", codeAccent);
+        SetBrush(resources, "DatePickerButtonBackground", tones.Wash);
+        SetBrush(resources, "DatePickerButtonBackgroundPointerOver", tones.Hover);
+        SetBrush(resources, "DatePickerButtonBackgroundPressed", tones.Selection);
+        SetBrush(resources, "DatePickerFlyoutPresenterHighlightFill", tones.Selection);
+        SetBrush(resources, "TimePickerButtonBackground", tones.Wash);
+        SetBrush(resources, "TimePickerButtonBackgroundPointerOver", tones.Hover);
+        SetBrush(resources, "TimePickerButtonBackgroundPressed", tones.Selection);
+        SetBrush(resources, "TimePickerFlyoutPresenterHighlightFill", tones.Selection);
+        SetBrush(resources, "ScrollBarTrackFillPointerOver", tones.Wash);
+        SetBrush(resources, "ScrollBarButtonBackgroundPointerOver", tones.Wash);
+        SetBrush(resources, "ScrollBarButtonBackgroundPressed", tones.Selection);
+    }
+
+    private static void SetBrush(ResourceDictionary resources, string key, Color color) =>
+        resources[key] = new SolidColorBrush(color);
 
     private static void WireUnhandledExceptions()
     {
@@ -221,30 +260,6 @@ public abstract class CoreApplication : Application
         {
             application.ReportUnhandledException(e.Exception);
         }
-    }
-
-    private static double RelativeLuminance(Color color)
-    {
-        static double Linear(byte channel)
-        {
-            var value = channel / 255.0;
-            return value <= 0.04045
-                ? value / 12.92
-                : Math.Pow((value + 0.055) / 1.055, 2.4);
-        }
-
-        return (0.2126 * Linear(color.R))
-            + (0.7152 * Linear(color.G))
-            + (0.0722 * Linear(color.B));
-    }
-
-    private static double ContrastRatio(Color first, Color second)
-    {
-        var firstLuminance = RelativeLuminance(first);
-        var secondLuminance = RelativeLuminance(second);
-
-        return (Math.Max(firstLuminance, secondLuminance) + 0.05)
-            / (Math.Min(firstLuminance, secondLuminance) + 0.05);
     }
 
     private void ApplyThemeOverrides(ThemeOptions? options)

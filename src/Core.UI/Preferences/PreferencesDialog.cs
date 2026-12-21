@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Core.UI.Adwaita;
 using Core.UI.Dialogs;
 using Core.Mvp.Services;
@@ -85,6 +86,7 @@ public sealed class PreferencesDialog : CoreDialog
 
         card.Children.Add(close);
         DialogContent = card;
+        ActualThemeVariantChanged += (_, _) => RefreshAccentSwatches();
     }
 
     internal RadioButton SystemRadio { get; }
@@ -118,6 +120,28 @@ public sealed class PreferencesDialog : CoreDialog
         _ => SystemRadio,
     };
 
+    private void RefreshAccentSwatches()
+    {
+        foreach (var (key, button) in _accentButtons)
+        {
+            if (button.Content is Ellipse ellipse)
+            {
+                ellipse.Fill = new SolidColorBrush(SwatchColor(key));
+            }
+        }
+    }
+
+    private Color SwatchColor(string key)
+    {
+        var variant = ActualThemeVariant;
+        if (variant != ThemeVariant.Default)
+        {
+            return ThemeResources.ResolveColor(key, variant);
+        }
+
+        return AccentPalette.Find(key)!.Color;
+    }
+
     private Button AccentButton(AccentDefinition entry)
     {
         var dot = new Ellipse
@@ -125,7 +149,7 @@ public sealed class PreferencesDialog : CoreDialog
             Width = 18,
             Height = 18,
             StrokeThickness = 1,
-            Fill = new SolidColorBrush(entry.Color),
+            Fill = new SolidColorBrush(SwatchColor(entry.Key)),
         };
         ThemeResources.Bind(dot, Shape.StrokeProperty, "BorderBrush");
 
